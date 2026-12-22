@@ -13,6 +13,8 @@ const atkinson = Atkinson_Hyperlegible_Next({
 export const metadata: Metadata = {
   title: { default: "HoldLine", template: "%s · HoldLine" },
   description: "Help getting through to someone you love who is being scammed and won't believe it.",
+  // Stop phones turning scammers' numbers and addresses into tap-to-call links.
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport: Viewport = {

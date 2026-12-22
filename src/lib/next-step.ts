@@ -8,6 +8,7 @@ export type NextStepInput = {
   moneyMovingNow: boolean;
   bankContacted: "yes" | "no" | "unknown";
   anyPaymentMadeOrPlanned: boolean;
+  plannedPayment?: boolean;
   unansweredPeopleChecks: number;
   peopleToAsk: number; // named people with no check sent yet
   talkPractised: boolean;
@@ -37,9 +38,10 @@ export function nextStep(i: NextStepInput, caseId: string): NextStep {
   if (i.anyPaymentMadeOrPlanned && i.bankContacted !== "yes")
     return {
       id: "contact_bank",
-      title: "Tell the bank, using the number on the card",
-      why:
-        i.bankContacted === "no"
+      title: i.plannedPayment ? "Tell the bank before the next payment goes" : "Tell the bank, using the number on the card",
+      why: i.plannedPayment
+        ? "Another payment is planned. If the bank knows now, it can watch for it, and you can call together using the number on the card."
+        : i.bankContacted === "no"
           ? "A payment was made or is planned, and the bank hasn't been told yet. Banks can sometimes stop or recall payments."
           : "A payment was made or is planned, and we don't know if the bank has been told. Banks can sometimes stop or recall payments.",
       action: { label: "See what to say to the bank", href: `/emergency?case=${caseId}` },

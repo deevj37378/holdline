@@ -27,10 +27,16 @@ const REMOTE_LABELS: Record<Remote, string> = {
   not_sure: "Not sure",
 };
 
-type Partial = { country?: CountryCode; method?: PaymentMethod; when?: When; remoteAccess?: Remote };
+type Partial = { country?: CountryCode; method?: PaymentMethod; when?: When; remoteAccess?: Remote; caller?: "self" | "relative" };
 
-export function EmergencyFlow({ countries }: { countries: { code: CountryCode; name: string }[] }) {
-  const [a, setA] = useState<Partial>({});
+export function EmergencyFlow({
+  countries,
+  initial = {},
+}: {
+  countries: { code: CountryCode; name: string }[];
+  initial?: Partial;
+}) {
+  const [a, setA] = useState<Partial>({ caller: "self", ...initial });
   const complete = a.country && a.method && a.when && a.remoteAccess;
   const plan = useMemo(() => (complete ? buildPlan(a as EmergencyInput) : null), [a, complete]);
   const countryName = countries.find((c) => c.code === a.country)?.name;
@@ -43,7 +49,10 @@ export function EmergencyFlow({ countries }: { countries: { code: CountryCode; n
         </p>
         {plan?.emergencyNumber && (
           <p className="mt-1 text-danger">
-            In {countryName}: <a className="font-bold text-danger" href={`tel:${plan.emergencyNumber}`}>{plan.emergencyNumber}</a>
+            In {countryName}:{" "}
+            <a className="btn mt-2 border-danger bg-white font-bold text-danger" href={`tel:${plan.emergencyNumber}`}>
+              Call {plan.emergencyNumber}
+            </a>
           </p>
         )}
       </div>
@@ -107,13 +116,17 @@ export function EmergencyFlow({ countries }: { countries: { code: CountryCode; n
                         <li key={c.id} className="rounded-lg bg-sunk p-3">
                           <div className="font-semibold">{c.label}</div>
                           {c.phone && (
-                            <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="text-[1.2rem] font-bold">
-                              {c.phone}
+                            <a
+                              href={`tel:${c.phone.replace(/\s/g, "")}`}
+                              className="btn btn-primary mt-2 w-full text-[1.15rem] sm:w-auto"
+                              aria-label={`Call ${c.phone}: ${c.label}`}
+                            >
+                              Call {c.phone}
                             </a>
                           )}
                           {c.url && !c.url.startsWith("mailto:") && (
-                            <div>
-                              <a href={c.url} rel="noopener noreferrer" target="_blank">{c.url.replace(/^https:\/\//, "")}</a>
+                            <div className="mt-1">
+                              <a href={c.url} rel="noopener noreferrer" target="_blank" className="inline-flex min-h-12 items-center">{c.url.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>
                             </div>
                           )}
                           {c.note && <p className="mt-1 text-[0.95rem] text-ink-soft">{c.note}</p>}
@@ -127,6 +140,20 @@ export function EmergencyFlow({ countries }: { countries: { code: CountryCode; n
                         <h4 className="font-bold">What to say on the call</h4>
                         <CopyButton text={plan.bankScript} label="Copy the script" />
                       </div>
+                      <fieldset className="mt-2">
+                        <legend className="text-[0.95rem] font-semibold">Who is calling the bank?</legend>
+                        <div className="mt-1 flex flex-wrap gap-2">
+                          {(["self", "relative"] as const).map((v) => (
+                            <label key={v} className="choice">
+                              <input type="radio" name="caller" className="h-5 w-5 shrink-0" checked={a.caller === v} onChange={() => setA({ ...a, caller: v })} />
+                              {v === "self" ? "The account holder" : "Me, with them on the call"}
+                            </label>
+                          ))}
+                        </div>
+                        {a.caller === "relative" && (
+                          <p className="mt-2 text-[0.95rem] text-ink-soft">Banks usually need to speak to the account holder, so try to have them with you on speaker.</p>
+                        )}
+                      </fieldset>
                       <p className="mt-2 whitespace-pre-line">{plan.bankScript}</p>
                     </div>
                   )}
@@ -187,7 +214,7 @@ function Question<T extends string>({
               value={o.value}
               checked={value === o.value}
               onChange={() => onChange(o.value)}
-              className="h-5 w-5 accent-[var(--ink)]"
+              className="h-5 w-5 shrink-0 accent-[var(--ink)]"
             />
             {o.label}
           </label>

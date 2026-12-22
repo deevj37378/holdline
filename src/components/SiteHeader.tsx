@@ -21,10 +21,10 @@ export function SiteHeader({ caseId, right }: { caseId?: string; right?: React.R
 export function SiteFooter() {
   return (
     <footer className="mt-16 border-t border-rule no-print">
-      <div className="mx-auto flex max-w-5xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-[0.9rem] text-ink-soft">
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/evidence">How well does it work?</Link>
-        <Link href="/emergency">Emergency steps</Link>
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 px-4 py-4 text-[0.9rem] text-ink-soft">
+        <Link href="/privacy" className="inline-flex min-h-12 items-center">Privacy</Link>
+        <Link href="/evidence" className="inline-flex min-h-12 items-center">How well does it work?</Link>
+        <Link href="/emergency" className="inline-flex min-h-12 items-center">Emergency steps</Link>
         <span>Not legal, medical or financial advice. In danger now, call your local emergency number.</span>
       </div>
     </footer>

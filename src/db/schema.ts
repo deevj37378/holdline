@@ -292,3 +292,52 @@ export const activity = pgTable(
   },
   (t) => [index("activity_case_idx").on(t.caseId)],
 );
+
+/* ---------- Rehearsal ---------- */
+
+export type Persona = { believes: string[]; toldToSay: string[]; fears: string[]; callsThem: string };
+
+export const rehearsal = pgTable(
+  "rehearsal",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull(),
+    difficulty: text("difficulty").notNull(),
+    mode: text("mode").notNull().default("ai"), // ai | scripted
+    persona: jsonb("persona").$type<Persona>().notNull(),
+    parentId: text("parent_id"),
+    branchedAtTurn: integer("branched_at_turn"),
+    outcome: text("outcome").notNull().default("continuing"),
+    rewrite: jsonb("rewrite").$type<{ turnIdx: number; original: string; rewritten: string; why: string } | null>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [index("rehearsal_case_idx").on(t.caseId)],
+);
+
+export type TaggedMove = { move: string; quote: string };
+export type EngineState = { trust: number; defensiveness: number; willingness_to_pause: number };
+
+export const rehearsalTurn = pgTable(
+  "rehearsal_turn",
+  {
+    id: text("id").primaryKey(),
+    rehearsalId: text("rehearsal_id")
+      .notNull()
+      .references(() => rehearsal.id, { onDelete: "cascade" }),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    idx: integer("idx").notNull(),
+    speaker: text("speaker").notNull(), // relative | person
+    text: text("text").notNull(),
+    moves: jsonb("moves").$type<TaggedMove[]>().notNull().default([]),
+    stateAfter: jsonb("state_after").$type<EngineState>().notNull(),
+    outcome: text("outcome").notNull().default("continuing"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("rehearsal_turn_r_idx").on(t.rehearsalId, t.idx)],
+);

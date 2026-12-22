@@ -14,7 +14,7 @@ export default async function CasesPage() {
   const cases = await listCases(s.user.id);
   return (
     <>
-      <SiteHeader right={<Link href="/account" className="font-semibold">{isGuest ? "Guest · save your work" : "Account"}</Link>} />
+      <SiteHeader right={<Link href="/account" className="inline-flex min-h-12 items-center font-semibold">{isGuest ? "Guest · save your work" : "Account"}</Link>} />
       <main id="main" className="mx-auto max-w-3xl px-4 pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[1.9rem] font-bold">Your cases</h1>

@@ -37,6 +37,8 @@ export type ClaimFields = {
 export type ProcessRule = {
   id: string;
   title: string;
+  /** Plain statement shown first, so it doesn't read as one organisation's opinion. */
+  generalStatement: string;
   /** What the published policy says, verbatim. */
   policy: string;
   publisher: string;
@@ -54,6 +56,7 @@ const anyOf = <T>(xs: readonly T[], v: T) => xs.includes(v);
 export const PROCESS_RULES: ProcessRule[] = [
   {
     id: "safe-account",
+    generalStatement: "Banks and the police publish that they never ask people to move money to a \"safe account\".",
     title: "Banks and police don't ask you to move money to a 'safe account'",
     policy: "Your bank or the police will never ask you to transfer money to a safe account or ask for your full PIN, password or passcode.",
     publisher: "Ulster Bank",
@@ -66,6 +69,7 @@ export const PROCESS_RULES: ProcessRule[] = [
   },
   {
     id: "hand-over-card",
+    generalStatement: "Banks and the police publish that they never collect cards, PINs or cash.",
     title: "Banks and police don't collect cards, PINs or cash",
     policy:
       "Your bank, retailers, the police and fraud investigation teams will never ask you to hand over your card, PIN or buy items for collection.",
@@ -81,6 +85,7 @@ export const PROCESS_RULES: ProcessRule[] = [
   },
   {
     id: "gift-card-payment",
+    generalStatement: "Real businesses and government agencies don't take payment in gift cards.",
     title: "Real businesses and government agencies don't take payment in gift cards",
     policy: "No real business or government agency will ever tell you to buy a gift card to pay them.",
     publisher: "US Federal Trade Commission",
@@ -95,6 +100,7 @@ export const PROCESS_RULES: ProcessRule[] = [
   },
   {
     id: "crypto-payment",
+    generalStatement: "Real businesses and governments don't demand payment in cryptocurrency.",
     title: "Real businesses and governments don't demand payment in cryptocurrency",
     policy:
       "No legitimate business or government will ever email, text, or message you on social media to ask for money. And they will never demand that you buy or pay with cryptocurrency.",
@@ -109,6 +115,7 @@ export const PROCESS_RULES: ProcessRule[] = [
   },
   {
     id: "microsoft-unsolicited",
+    generalStatement: "Microsoft says it doesn't make unsolicited support calls.",
     title: "Microsoft doesn't make unsolicited support calls",
     policy: "Microsoft does not make unsolicited calls to offer technical support or ask for personal or financial information.",
     publisher: "Microsoft",
@@ -125,6 +132,7 @@ export const PROCESS_RULES: ProcessRule[] = [
   },
   {
     id: "ftc-move-money",
+    generalStatement: "The FTC says it never tells anyone to move money to protect it.",
     title: "The FTC never tells you to move money to protect it",
     policy: "The FTC will never tell you to move your money to “protect” it.",
     publisher: "US Federal Trade Commission",

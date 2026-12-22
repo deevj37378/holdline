@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { clientIp } from "@/lib/request";
@@ -9,8 +9,29 @@ import { extractCase } from "@/lib/ai/extract";
 import { extractionToDraft, validateDraft, type Draft } from "@/lib/cases/draft";
 import { addEvent, createCaseFromDraft, deleteCase, recheckClaim, updateFacts } from "@/lib/cases/repo";
 import { detectInjection } from "@/lib/text/injection";
+import { hit } from "@/lib/ai/guard";
+import { NotFoundError } from "@/lib/cases/access";
+import { AuthError } from "@/lib/auth";
 
-const str = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").slice(0, max);
+/**
+ * Database errors can carry query parameters (case text) in their message.
+ * Never let them reach the logs or the browser: log a code, throw a plain message.
+ */
+async function guarded<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    unstable_rethrow(e); // redirect() and notFound() use throws
+    if (e instanceof NotFoundError || e instanceof AuthError) throw e;
+    const code = (e as { code?: string; cause?: { code?: string } })?.cause?.code ?? (e as { code?: string })?.code ?? "unknown";
+    console.error(JSON.stringify({ action: name, failed: true, code }));
+    throw new Error("Something went wrong and nothing was changed. Please try again.");
+  }
+}
+
+class LimitError extends Error {}
+
+const str = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").replace(/\u0000/g, "").slice(0, max);
 
 export type ReadResult =
   | { ok: true; draft: Draft; dropped: { claims: number; paymentQuotes: number }; usedAi: boolean; aiMessage?: string }
@@ -32,10 +53,10 @@ export async function readCaseAction(form: FormData): Promise<ReadResult> {
   const shots = await checkScreenshots(files);
   if (!shots.ok) return { ok: false, error: shots.error };
 
-  const base = { personName, notes, messages, notesBy: relativeName, messagesBy: "The sender" };
+  const base = { personName, notes, messages, notesBy: relativeName, messagesBy: "The sender", hadImages: shots.images.length > 0 };
   const emptyDraft: Draft = extractionToDraft(
     { screenshotText: "", people: [], organisations: [], payments: [], claims: [], gaps: [], instructionsAimedAtAI: [] },
-    base,
+    { ...base, hadImages: false },
   );
   emptyDraft.people = [{ name: personName, role: "person_at_risk", description: null }];
   emptyDraft.warnings = detectInjection(notes + "\n" + messages).map((f) => `The text ${f}. Genuine messages don't talk to AI tools.`);
@@ -56,38 +77,42 @@ export async function readCaseAction(form: FormData): Promise<ReadResult> {
 /** Step 2: save the reviewed draft. Every rule is re-applied on the server. */
 export async function saveCaseAction(draft: Draft, relativeName: string): Promise<{ ok: false; error: string } | void> {
   const user = await requireUser();
-  const r = await createCaseFromDraft({ id: user.id, name: user.name }, draft, { relativeName: String(relativeName).slice(0, 60) });
+  if (!(await hit("save", user.id, 30))) return { ok: false, error: "That's a lot of saves in a short time. Please wait a few minutes." };
+  const r = await guarded("save_case", () =>
+    createCaseFromDraft({ id: user.id, name: user.name }, draft, { relativeName: String(relativeName).slice(0, 60) }),
+  );
   if (!r.ok) return r;
   redirect(`/cases/${r.caseId}`);
 }
 
 export async function addEventAction(caseId: string, form: FormData) {
   const user = await requireUser();
-  await addEvent(caseId, user.id, { text: str(form, "text", 1000), occurredOn: str(form, "occurredOn", 60) || null });
+  await guarded("add_event", () => addEvent(caseId, user.id, { text: str(form, "text", 1000), occurredOn: str(form, "occurredOn", 60) || null }));
   revalidatePath(`/cases/${caseId}`);
 }
 
 export async function updateFactsAction(caseId: string, form: FormData) {
   const user = await requireUser();
   const bank = str(form, "bankContacted", 10);
-  await updateFacts(caseId, user.id, {
+  await guarded("update_facts", () => updateFacts(caseId, user.id, {
     bankContacted: bank === "yes" || bank === "no" || bank === "unknown" ? bank : undefined,
     dangerToLife: form.has("dangerToLife") ? form.get("dangerToLife") === "on" : undefined,
     moneyMovingNow: form.has("moneyMovingNow") ? form.get("moneyMovingNow") === "on" : undefined,
     talkHad: form.has("talkHad") ? form.get("talkHad") === "yes" : undefined,
-  });
+  }));
   revalidatePath(`/cases/${caseId}`);
 }
 
 export async function recheckClaimAction(caseId: string, claimId: string) {
   const user = await requireUser();
-  await recheckClaim(caseId, claimId, user.id);
+  if (!(await hit("recheck", user.id, 60))) throw new LimitError("Please wait a few minutes before checking again.");
+  await guarded("recheck", () => recheckClaim(caseId, claimId, user.id));
   revalidatePath(`/cases/${caseId}`);
 }
 
 export async function deleteCaseAction(caseId: string, form: FormData) {
   const user = await requireUser();
   if (form.get("confirm") !== "delete") return;
-  await deleteCase(caseId, user.id);
+  await guarded("delete_case", () => deleteCase(caseId, user.id));
   redirect("/cases");
 }

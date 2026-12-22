@@ -1,3 +1,4 @@
+import { domainToASCII } from "node:url";
 import { compareToOfficial, defang } from "./domain";
 import { matchingRules, type ClaimFields } from "./process-rules";
 import type { ClaimStatus } from "./status";
@@ -18,7 +19,7 @@ export function processChecks(c: ClaimFields): CheckDraft[] {
   return matchingRules(c).map((r) => ({
     kind: "process",
     status: "contradicted",
-    summary: `${r.publisher} says: “${r.policy}”`,
+    summary: `${r.generalStatement} For example, ${r.publisher} says: “${r.policy}”`,
     whatWasChecked: `Compared what was asked with ${r.publisher}'s published policy (read ${r.checkedOn}).`,
     cannotProve: r.cannotProve,
     sourceUrl: r.sourceUrl,
@@ -31,12 +32,14 @@ const DAY = 86_400_000;
 
 export function domainCheck(registrable: string, rdap: RdapResult | null, now = new Date()): CheckDraft {
   const cmp = compareToOfficial(registrable);
-  const shown = defang(registrable);
+  const ascii = domainToASCII(registrable);
+  const shown = ascii && ascii !== registrable ? `${defang(registrable)} (written ${defang(ascii)})` : defang(registrable);
   if (cmp.kind === "official") {
     return {
       kind: "domain",
-      status: "supported",
-      summary: `${shown} is the real address of ${cmp.official.org}.`,
+      // A real address proves little: scammers often mention real sites. Never shown as "Matches".
+      status: "cannot_confirm",
+      summary: `${shown} is the real address of ${cmp.official.org}. Scammers often mention real addresses, so this doesn't confirm who sent the message.`,
       whatWasChecked: "Compared the address with our list of official addresses.",
       cannotProve: "That the message really came from them. Anyone can paste a real address into a message.",
       sourceUrl: cmp.official.sourceUrl,
@@ -75,8 +78,8 @@ export function domainCheck(registrable: string, rdap: RdapResult | null, now = 
   }
   const why =
     !rdap || !rdap.ok
-      ? rdap && !rdap.ok && rdap.reason === "invalid"
-        ? "This address can't be looked up (it's a reserved example address)."
+      ? rdap && !rdap.ok && rdap.reason === "reserved"
+        ? "This is a reserved example address, so there's no registry record to look up."
         : "The registry didn't give a registration date."
       : "The registry record has no registration date.";
   return {

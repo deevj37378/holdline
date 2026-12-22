@@ -52,6 +52,8 @@ export const auth = betterAuth({
   plugins: [
     anonymous({
       emailDomainName: "guest.holdline.invalid",
+      // Deleting a guest would orphan their cases; cases are deleted explicitly or by the 90-day job.
+      disableDeleteAnonymousUser: true,
       generateName: () => "Guest",
       onLinkAccount: async ({ anonymousUser, newUser }) => {
         await transferGuestData(anonymousUser.user.id, newUser.user.id);

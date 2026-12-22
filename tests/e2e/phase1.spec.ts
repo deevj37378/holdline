@@ -32,15 +32,22 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
   await expect(c1.getByText("Found in the text")).toBeVisible();
   await c1.getByLabel("Who said it").fill("Caller saying they're Northbank");
   await c1.getByLabel("In plain words").fill("Asked her to move her savings to a 'safe account'.");
-  await c1.getByText("Details used by the checks").click();
   await c1.getByLabel("Who they say they are").selectOption("bank");
-  await c1.getByLabel("Organisation name").fill("Northbank");
   await c1.getByLabel("What they asked for").selectOption("move_money_to_protect");
+  await c1.getByText("More details (optional)").click();
+  await c1.getByLabel("Organisation name").fill("Northbank");
 
-  // Claim 2: the website
-  await page.getByRole("button", { name: "Add a claim" }).click();
+  // Claim 2: the website, made by selecting words in the pasted message
+  const msg = page.locator("#src-messages");
+  await msg.evaluate((el: HTMLTextAreaElement) => {
+    const t = "Log in at northbank-secure.example";
+    const i = el.value.indexOf(t);
+    el.focus();
+    el.setSelectionRange(i, i + t.length);
+  });
+  await page.getByRole("button", { name: "Make these words a claim" }).nth(1).click();
   const c2 = page.getByRole("group", { name: "Claim 2" });
-  await c2.getByLabel("Exact words").fill("Log in at northbank-secure.example");
+  await expect(c2.getByLabel("Exact words")).toHaveValue("Log in at northbank-secure.example");
   await c2.getByLabel("Who said it").fill("Caller saying they're Northbank");
   await c2.getByLabel("In plain words").fill("Gave a website to log in to.");
 
@@ -60,6 +67,7 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
 
   // Next step is the bank (a payment exists, bank status unknown)
   await expect(page.getByText("Tell the bank, using the number on the card")).toBeVisible();
+  await expect(page.getByText("Payment made: 4,000 GBP")).toBeVisible();
   await expect(page.getByText("Why this?")).toBeVisible();
   // Two claims saved (the invented quote was dropped), both contradicted
   const badges = page.locator("#claims").getByText("Doesn't match", { exact: true });
@@ -89,6 +97,7 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
   await other.close();
 
   // Delete
+  await page.getByText("Case settings").click();
   await page.getByLabel('Type "delete" to confirm').fill("delete");
   await page.getByRole("button", { name: "Delete everything" }).click();
   await expect(page).toHaveURL(/\/cases$/);

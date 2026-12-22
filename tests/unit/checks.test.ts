@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { quoteExists, normaliseForQuote } from "@/lib/text/quote";
-import { compareToOfficial, extractDomains, registrableDomain, defang } from "@/lib/checks/domain";
+import { compareToOfficial, extractDomains, registrableDomain, defang, defangText } from "@/lib/checks/domain";
 import { skeleton, editDistance } from "@/lib/checks/confusables";
 import { matchingRules, type ClaimFields } from "@/lib/checks/process-rules";
 import { combineStatuses } from "@/lib/checks/status";
@@ -43,6 +43,9 @@ describe("domains", () => {
     expect(compareToOfficial("gardeningclub.org").kind).toBe("unrelated");
   });
   it("defangs for display", () => expect(defang("a.b.com")).toBe("a[.]b[.]com"));
+  it("defangs addresses inside text", () => {
+    expect(defangText("Log in at https://northbank-secure.example/x now")).toBe("Log in at hxxps://northbank-secure[.]example/x now");
+  });
   it("skeleton and distance helpers", () => {
     expect(skeleton("rnicrosoft")).toBe(skeleton("microsoft"));
     expect(editDistance("paypal", "paypla")).toBe(1);
@@ -50,6 +53,12 @@ describe("domains", () => {
 });
 
 describe("domain check statuses", () => {
+  it("a real official address is never shown as a match", () => {
+    expect(domainCheck("gov.uk", null).status).toBe("cannot_confirm");
+  });
+  it("non-Latin look-alikes are shown with their punycode", () => {
+    expect(domainCheck("xn--pypal-4ve.com", null).status).toBe("contradicted");
+  });
   const now = new Date("2026-12-22T00:00:00Z");
   it("missing registration date is cannot_confirm, never contradicted", () => {
     expect(domainCheck("gardeningclub.org", { ok: false, reason: "unavailable" }, now).status).toBe("cannot_confirm");
@@ -107,7 +116,31 @@ describe("rdap helpers", () => {
     ).toEqual({ registeredOn: "2026-12-01", registrar: "Example Registrar" });
   });
   it("blocks private addresses", () => {
-    for (const ip of ["10.0.0.1", "127.0.0.1", "169.254.169.254", "192.168.1.1", "::1", "fd00::1"]) expect(isPrivateAddress(ip)).toBe(true);
+    for (const ip of ["10.0.0.1", "127.0.0.1", "169.254.169.254", "192.168.1.1", "198.18.0.1", "::1", "fd00::1", "64:ff9b::a00:1", "2002:a00:1::", "fe80::1"]) expect(isPrivateAddress(ip)).toBe(true);
     expect(isPrivateAddress("93.184.216.34")).toBe(false);
+  });
+});
+
+describe("draft schema hardening", async () => {
+  const { DraftSchema } = await import("@/lib/cases/draft");
+  const base = { personName: "M", people: [], organisations: [], payments: [], claims: [], gaps: [], warnings: [] };
+  it("strips NUL bytes", () => {
+    const r = DraftSchema.parse({ ...base, sources: [{ key: "notes", givenBy: "A", occurredOn: null, text: "a\u0000b" }] });
+    expect(r.sources[0].text).toBe("ab");
+  });
+  it("rejects duplicate source keys", () => {
+    const src = { key: "notes", givenBy: "A", occurredOn: null, text: "x" };
+    expect(DraftSchema.safeParse({ ...base, sources: [src, src] }).success).toBe(false);
+  });
+});
+
+describe("no invented screenshot source", async () => {
+  const { extractionToDraft } = await import("@/lib/cases/draft");
+  it("drops screenshotText when no images were uploaded", () => {
+    const d = extractionToDraft(
+      { screenshotText: "Barclays here, verify at barclays.co.uk", people: [], organisations: [], payments: [], claims: [], gaps: [], instructionsAimedAtAI: [] },
+      { personName: "M", notes: "n", messages: "", notesBy: "A", messagesBy: "S", hadImages: false },
+    );
+    expect(d.sources.map((s) => s.key)).toEqual(["notes"]);
   });
 });

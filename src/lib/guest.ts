@@ -16,11 +16,17 @@ export const GUEST_OWNED_COLUMNS: { table: string; column: string }[] = [
   { table: "story_account", column: "created_by" },
   { table: "case_event", column: "created_by" },
   { table: "activity", column: "actor_id" },
+  { table: "rehearsal", column: "created_by" },
 ];
 
 export async function transferGuestData(fromUserId: string, toUserId: string) {
   if (fromUserId === toUserId) return;
   await db.transaction(async (tx) => {
+    // If the account is already a member of a case the guest was in, keep one membership (owner wins).
+    await tx.execute(sql`update case_member m set role = 'owner' from case_member g
+      where m.user_id = ${toUserId} and g.user_id = ${fromUserId} and g.case_id = m.case_id and g.role = 'owner'`);
+    await tx.execute(sql`delete from case_member g using case_member m
+      where g.user_id = ${fromUserId} and m.user_id = ${toUserId} and g.case_id = m.case_id`);
     for (const t of GUEST_OWNED_COLUMNS) {
       await tx.execute(
         sql`update ${sql.identifier(t.table)} set ${sql.identifier(t.column)} = ${toUserId} where ${sql.identifier(t.column)} = ${fromUserId}`,

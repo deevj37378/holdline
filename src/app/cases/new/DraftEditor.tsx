@@ -8,6 +8,21 @@ import { ACTION_LABEL, METHOD_LABEL, ORG_TYPE_LABEL, PERSON_ROLE_LABEL, SOURCE_L
 
 const PERSON_ROLES = Object.keys(PERSON_ROLE_LABEL) as (keyof typeof PERSON_ROLE_LABEL)[];
 
+function blankClaim(source: SourceKey): DraftClaim {
+  return {
+    quote: "",
+    source,
+    summary: "",
+    saidBy: "",
+    speakerOrgType: "unknown",
+    speakerOrgName: null,
+    requestedAction: "none",
+    paymentMethod: "unknown",
+    namedPerson: null,
+    suggestedRuleId: "none",
+  };
+}
+
 export function DraftEditor({
   initial,
   usedAi,
@@ -30,7 +45,8 @@ export function DraftEditor({
   const [d, setD] = useState<Draft>(initial);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const sourceText = (k: SourceKey) => d.sources.find((s) => s.key === k)?.text ?? "";
-  const badQuotes = d.claims.filter((c) => !quoteExists(c.quote, sourceText(c.source))).length;
+  const badQuotes = d.claims.filter((c) => c.quote.trim() && !quoteExists(c.quote, sourceText(c.source))).length;
+  const [hint, setHint] = useState<string | null>(null);
 
   return (
     <div className="grid gap-8">
@@ -71,7 +87,7 @@ export function DraftEditor({
         </section>
       )}
 
-      <Section title="What we read" hint="You can correct the text. Quotes below must still appear in it.">
+      <Section title="What you gave us" hint="You can correct the text. Tip: select some words in it, then press \u201cMake these words a claim\u201d.">
         {d.sources.map((s, i) => (
           <div key={s.key} className="grid gap-2">
             <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">
@@ -80,12 +96,40 @@ export function DraftEditor({
             </div>
             <label className="grid gap-1">
               <span className="sr-only">{SOURCE_LABEL[s.key]} text</span>
-              <textarea className="field min-h-28" rows={5} maxLength={20000} value={s.text} onChange={(e) => set("sources", d.sources.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+              <textarea
+                id={`src-${s.key}`}
+                className="field min-h-28"
+                rows={5}
+                maxLength={20000}
+                value={s.text}
+                onChange={(e) => set("sources", d.sources.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
+              />
             </label>
+            <button
+              type="button"
+              className="btn btn-quiet justify-self-start"
+              onClick={() => {
+                const ta = document.getElementById(`src-${s.key}`) as HTMLTextAreaElement | null;
+                const picked = ta ? ta.value.slice(ta.selectionStart, ta.selectionEnd).trim() : "";
+                if (picked.length < 3) {
+                  setHint(`Select a few words in \u201c${SOURCE_LABEL[s.key]}\u201d first.`);
+                  return;
+                }
+                setHint(null);
+                set("claims", [...d.claims, { ...blankClaim(s.key), quote: picked.slice(0, 500) }]);
+              }}
+            >
+              Make these words a claim
+            </button>
           </div>
         ))}
       </Section>
 
+      {hint && (
+        <p role="status" className="font-semibold text-differ">
+          {hint}
+        </p>
+      )}
       <Section
         title={`Claims (${d.claims.length})`}
         hint="Things someone said that matter or could be checked. Each needs the exact words."
@@ -106,23 +150,7 @@ export function DraftEditor({
           <button
             type="button"
             className="btn btn-quiet justify-self-start"
-            onClick={() =>
-              set("claims", [
-                ...d.claims,
-                {
-                  quote: "",
-                  source: d.sources[d.sources.length - 1].key,
-                  summary: "",
-                  saidBy: "",
-                  speakerOrgType: "unknown",
-                  speakerOrgName: null,
-                  requestedAction: "none",
-                  paymentMethod: "unknown",
-                  namedPerson: null,
-                  suggestedRuleId: "none",
-                },
-              ])
-            }
+            onClick={() => set("claims", [...d.claims, blankClaim(d.sources[d.sources.length - 1].key)])}
           >
             Add a claim
           </button>
@@ -136,7 +164,7 @@ export function DraftEditor({
             <fieldset key={i} className="card grid gap-3 p-4 sm:grid-cols-3">
               <legend className="sr-only">Payment {i + 1}</legend>
               <SelectField label="Made or planned" value={p.status} options={[["made", "Already made"], ["planned", "Planned"]]} onChange={(v) => up({ status: v as "made" | "planned" })} />
-              <TextField label="Amount" value={p.amount ?? ""} max={30} onChange={(v) => up({ amount: v || null })} />
+              <TextField label="Amount" value={p.amount ?? ""} max={30} inputMode="decimal" onChange={(v) => up({ amount: v || null })} />
               <TextField label="Currency" value={p.currency ?? ""} max={10} placeholder="e.g. GBP" onChange={(v) => up({ currency: v || null })} />
               <TextField label="Paid to" value={p.payee ?? ""} max={120} onChange={(v) => up({ payee: v || null })} />
               <SelectField label="How" value={p.method} options={PAYMENT_METHODS.map((m) => [m, METHOD_LABEL[m]])} onChange={(v) => up({ method: v as typeof p.method })} />
@@ -165,9 +193,13 @@ export function DraftEditor({
           <div key={`p${i}`} className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
             <TextField label="Name" value={p.name} max={80} onChange={(v) => set("people", d.people.map((x, j) => (j === i ? { ...x, name: v } : x)))} />
             <SelectField label="Role" value={p.role} options={PERSON_ROLES.map((r) => [r, PERSON_ROLE_LABEL[r]])} onChange={(v) => set("people", d.people.map((x, j) => (j === i ? { ...x, role: v as typeof p.role } : x)))} />
-            <button type="button" className="btn btn-quiet" onClick={() => set("people", d.people.filter((_, j) => j !== i))} aria-label={`Remove ${p.name || "person"}`}>
-              Remove
-            </button>
+            {p.role !== "person_at_risk" ? (
+              <button type="button" className="btn btn-quiet" onClick={() => set("people", d.people.filter((_, j) => j !== i))} aria-label={`Remove ${p.name || "person"}`}>
+                Remove
+              </button>
+            ) : (
+              <span />
+            )}
           </div>
         ))}
         {d.organisations.map((o, i) => (
@@ -259,20 +291,22 @@ function ClaimEditor({
         onChange={(e) => up({ quote: e.target.value })}
         aria-describedby={`${qid}-st`}
       />
-      <p id={`${qid}-st`} className={found ? "text-[0.9rem] text-ok" : "text-[0.9rem] font-semibold text-differ"}>
-        {found ? "✓ Found in the text" : "✗ Not found in the text yet. Copy the words exactly."}
+      <p id={`${qid}-st`} className={found || !c.quote.trim() ? "text-[0.9rem] text-ok" : "text-[0.9rem] font-semibold text-differ"} aria-live="polite">
+        {!c.quote.trim() ? "" : found ? "✓ Found in the text" : "✗ Not found in the text yet. Copy the words exactly."}
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label="Where it's from" value={c.source} options={sources.map((s) => [s, SOURCE_LABEL[s]])} onChange={(v) => up({ source: v as SourceKey })} />
         <TextField label="Who said it" value={c.saidBy} max={80} onChange={(v) => up({ saidBy: v })} />
       </div>
       <TextField label="In plain words" value={c.summary} max={240} onChange={(v) => up({ summary: v })} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SelectField label="Who they say they are" value={c.speakerOrgType} options={ORG_TYPES.map((t) => [t, ORG_TYPE_LABEL[t]])} onChange={(v) => up({ speakerOrgType: v as DraftClaim["speakerOrgType"] })} />
+        <SelectField label="What they asked for" value={c.requestedAction} options={REQUESTED_ACTIONS.map((a) => [a, ACTION_LABEL[a]])} onChange={(v) => up({ requestedAction: v as DraftClaim["requestedAction"] })} />
+      </div>
       <details className="rounded-lg bg-sunk p-3">
-        <summary className="cursor-pointer font-semibold">Details used by the checks</summary>
+        <summary className="cursor-pointer font-semibold">More details (optional)</summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <SelectField label="Who they say they are" value={c.speakerOrgType} options={ORG_TYPES.map((t) => [t, ORG_TYPE_LABEL[t]])} onChange={(v) => up({ speakerOrgType: v as DraftClaim["speakerOrgType"] })} />
           <TextField label="Organisation name" value={c.speakerOrgName ?? ""} max={100} onChange={(v) => up({ speakerOrgName: v || null })} />
-          <SelectField label="What they asked for" value={c.requestedAction} options={REQUESTED_ACTIONS.map((a) => [a, ACTION_LABEL[a]])} onChange={(v) => up({ requestedAction: v as DraftClaim["requestedAction"] })} />
           <SelectField label="Payment method" value={c.paymentMethod} options={PAYMENT_METHODS.map((m) => [m, METHOD_LABEL[m]])} onChange={(v) => up({ paymentMethod: v as DraftClaim["paymentMethod"] })} />
           <TextField label="A real person who could confirm it (optional)" value={c.namedPerson ?? ""} max={80} onChange={(v) => up({ namedPerson: v || null })} />
         </div>
@@ -296,11 +330,25 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   );
 }
 
-function TextField({ label, value, max, placeholder, onChange }: { label: string; value: string; max: number; placeholder?: string; onChange: (v: string) => void }) {
+function TextField({
+  label,
+  value,
+  max,
+  placeholder,
+  inputMode,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  max: number;
+  placeholder?: string;
+  inputMode?: "decimal" | "text";
+  onChange: (v: string) => void;
+}) {
   return (
     <label className="grid gap-1">
       <span className="font-semibold">{label}</span>
-      <input className="field" value={value} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input className="field" value={value} maxLength={max} placeholder={placeholder} inputMode={inputMode} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }

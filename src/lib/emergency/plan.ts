@@ -22,6 +22,8 @@ export type EmergencyInput = {
   method: PaymentMethod;
   when: When;
   remoteAccess: Remote;
+  /** Who will speak to the bank. Banks usually need the account holder on the call. */
+  caller?: "self" | "relative";
 };
 
 export type Step = {
@@ -192,6 +194,7 @@ export function buildPlan(input: EmergencyInput): EmergencyPlan {
 }
 
 export function bankScript(input: EmergencyInput): string {
+  if (input.caller === "relative") return relativeBankScript(input);
   const what =
     input.when === "about_to_pay"
       ? "I think I'm being asked to make a payment as part of a scam, and I want to stop it."
@@ -204,6 +207,23 @@ export function bankScript(input: EmergencyInput): string {
     "Please stop or recall the payment if you can, and put a fraud marker on my account.",
     input.remoteAccess !== "no" ? "Someone may have had remote access to my device, so please check my online banking too." : null,
     "Can you give me a reference number for this call?",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** For a relative. Banks usually need the account holder, so the script brings them onto the call. */
+function relativeBankScript(input: EmergencyInput): string {
+  const method = METHOD_LABELS[input.method].toLowerCase();
+  return [
+    "Hello. I need your fraud team, please. I'm calling with a family member who holds an account with you.",
+    input.when === "about_to_pay"
+      ? "We think they're being asked to make a payment as part of a scam, and we want to stop it."
+      : "We think they've made a payment because of a scam.",
+    `It was by ${method}. They're here with me and can confirm who they are.`,
+    "Please stop or recall the payment if you can, and put a fraud marker on the account.",
+    input.remoteAccess !== "no" ? "Someone may have had remote access to their device, so please check their online banking too." : null,
+    "Can you give us a reference number for this call?",
   ]
     .filter(Boolean)
     .join("\n");

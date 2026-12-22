@@ -13,6 +13,7 @@ import { METHOD_LABEL } from "@/lib/labels";
 import type { ClaimPaymentMethod } from "@/lib/checks/process-rules";
 import { addEventAction, deleteCaseAction, recheckClaimAction, updateFactsAction } from "../actions";
 import { BreakGlyph } from "../new/DraftEditor";
+import { defangText } from "@/lib/checks/domain";
 
 export const metadata: Metadata = { title: "Case", robots: { index: false } };
 
@@ -34,6 +35,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       moneyMovingNow: c.moneyMovingNow,
       bankContacted: c.bankContacted as "yes" | "no" | "unknown",
       anyPaymentMadeOrPlanned: v.payments.length > 0,
+      plannedPayment: v.payments.some((p) => p.status === "planned"),
       unansweredPeopleChecks: 0,
       peopleToAsk: 0,
       talkPractised: Boolean(c.talkPractisedAt),
@@ -54,7 +56,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <SiteHeader caseId={c.id} right={<Link href="/cases" className="font-semibold">Your cases</Link>} />
+      <SiteHeader caseId={c.id} right={<Link href="/cases" className="inline-flex min-h-12 items-center font-semibold">Your cases</Link>} />
       <main id="main" className="mx-auto grid max-w-3xl gap-8 px-4 pb-10 pt-6">
         <div>
           {c.isSample && <p className="eyebrow mb-1 text-accent">Sample case</p>}
@@ -126,6 +128,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                     <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} />
                   ),
                 )}
+                {v.payments
+                  .filter((p) => !p.accountId)
+                  .map((p) => (
+                    <PaymentItem key={p.id} p={p} />
+                  ))}
               </HoldLine>
             )}
           </div>
@@ -165,8 +172,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         </section>
 
         {v.access.role === "owner" && (
-          <section aria-labelledby="del-h" className="card border-rule p-5">
-            <h2 id="del-h" className="text-[1.2rem] font-bold">Delete this case</h2>
+          <details className="card border-rule p-5">
+            <summary className="cursor-pointer font-bold">Case settings</summary>
+            <h2 id="del-h" className="mt-4 text-[1.2rem] font-bold">Delete this case</h2>
             <p className="mt-1 text-ink-soft">This removes everything in it for everyone, straight away. It can&apos;t be undone. Cases are also deleted automatically 90 days after the last activity.</p>
             <form action={deleteCaseAction.bind(null, c.id)} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
               <label className="grid gap-1">
@@ -175,7 +183,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               </label>
               <button className="btn btn-quiet border-danger text-danger">Delete everything</button>
             </form>
-          </section>
+          </details>
         )}
       </main>
       <SiteFooter />
@@ -188,18 +196,23 @@ type View = Awaited<ReturnType<typeof getCaseView>>;
 function AccountItems({ a, v, caseId }: { a: View["accounts"][number]; v: View; caseId: string }) {
   const claims = v.claims.filter((c) => c.accountId === a.id);
   const payments = v.payments.filter((p) => p.accountId === a.id);
-  const kindLabel = a.kind === "message" ? "Message" : a.kind === "shared_by_person" ? `${a.givenBy} shared` : "What you were told";
+  const kindLabel =
+    a.kind === "message"
+      ? `Message ${a.givenTo ?? "they"} received`
+      : a.kind === "shared_by_person"
+        ? `What ${a.givenBy} shared`
+        : `Notes by ${a.givenBy}`;
   return (
     <>
       <HoldLineItem node="said">
         <p className="text-[0.9rem] text-ink-faint">
-          {kindLabel} · from {a.givenBy}
-          {a.givenTo ? ` to ${a.givenTo}` : ""}
+          {kindLabel}
+          {a.kind === "message" && a.givenBy !== "The sender" ? ` · from ${a.givenBy}` : ""}
           {a.occurredOn ? ` · ${a.occurredOn}` : ""}
         </p>
         <details className="mt-1">
           <summary className="cursor-pointer font-semibold">Show the full text</summary>
-          <p className="mt-2 whitespace-pre-line rounded-lg bg-sunk p-3 text-[0.95rem]">{a.text}</p>
+          <p className="mt-2 whitespace-pre-line rounded-lg bg-sunk p-3 text-[0.95rem]">{defangText(a.text)}</p>
         </details>
         {claims.length > 0 && (
           <ul className="mt-3 grid gap-3">
@@ -210,17 +223,24 @@ function AccountItems({ a, v, caseId }: { a: View["accounts"][number]; v: View; 
         )}
       </HoldLineItem>
       {payments.map((p) => (
-        <HoldLineItem key={p.id} node={p.status === "made" ? "payment" : "planned"}>
-          <p className="font-bold">
-            {p.status === "made" ? "Payment made" : "Payment planned"}
-            {p.amount ? `: ${p.amount}${p.currency ? ` ${p.currency}` : ""}` : ""}
-          </p>
-          <p className="text-ink-soft">
-            {[p.payee && `to ${p.payee}`, p.method && p.method !== "unknown" && METHOD_LABEL[p.method as ClaimPaymentMethod], p.date].filter(Boolean).join(" · ") || "Details not known yet"}
-          </p>
-        </HoldLineItem>
+        <PaymentItem key={p.id} p={p} />
       ))}
     </>
+  );
+}
+
+function PaymentItem({ p }: { p: View["payments"][number] }) {
+  return (
+    <HoldLineItem node={p.status === "made" ? "payment" : "planned"}>
+      <p className="font-bold">
+        {p.status === "made" ? "Payment made" : "Payment planned"}
+        {p.amount ? `: ${p.amount}${p.currency ? ` ${p.currency}` : ""}` : ""}
+      </p>
+      <p className="text-ink-soft">
+        {[p.payee && `to ${p.payee}`, p.method && p.method !== "unknown" && METHOD_LABEL[p.method as ClaimPaymentMethod], p.date].filter(Boolean).join(" · ") ||
+          "Details not known yet"}
+      </p>
+    </HoldLineItem>
   );
 }
 
@@ -230,12 +250,12 @@ function ClaimCard({ cl, checks, caseId }: { cl: View["claims"][number]; checks:
       <details>
         <summary className="cursor-pointer list-none">
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="font-semibold">{cl.summary}</p>
+            <p className="font-semibold">{defangText(cl.summary)}</p>
             <StatusBadge status={cl.status as ClaimStatus} />
           </div>
           <p className="mt-1 text-[0.9rem] text-ink-faint">Said by {cl.saidBy} · <span className="underline">Show the quote and checks</span></p>
         </summary>
-        <blockquote className="mt-3 border-l-4 border-line pl-3 italic">&ldquo;{cl.quote}&rdquo;</blockquote>
+        <blockquote className="mt-3 border-l-4 border-line pl-3 italic">&ldquo;{defangText(cl.quote)}&rdquo;</blockquote>
         {checks.length === 0 ? (
           <p className="mt-3 text-ink-soft">No automatic check applies to this claim. {cl.namedPerson ? `${cl.namedPerson} could be asked directly.` : "Someone may be able to check it by phone."}</p>
         ) : (

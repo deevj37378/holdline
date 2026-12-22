@@ -60,12 +60,13 @@ export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="grid gap-1">
+        <label className="grid content-start gap-1">
           <span className="font-semibold">What do you call the person you&apos;re worried about?</span>
           <input name="personName" required maxLength={60} className="field" placeholder="e.g. Mum, or Margaret" autoComplete="off" />
         </label>
         <label className="grid gap-1">
           <span className="font-semibold">Your first name</span>
+          <span className="text-[0.95rem] text-ink-soft">So family helping you can see who added what.</span>
           <input
             name="relativeName"
             maxLength={60}
@@ -89,14 +90,13 @@ export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState
         <textarea name="messages" rows={5} maxLength={20000} className="field min-h-32" />
       </label>
 
-      <label className="grid gap-1">
-        <span className="font-semibold">Screenshots (optional)</span>
-        <span className="text-[0.95rem] text-ink-soft">
-          Up to 3 images (PNG, JPEG or WebP), 4 MB in total. They&apos;re read once and not stored.
-          {!aiOk && " Reading screenshots needs the AI, which isn't available right now."}
-        </span>
-        <input name="screenshots" type="file" accept="image/png,image/jpeg,image/webp" multiple disabled={!aiOk} className="field py-3" />
-      </label>
+      {aiOk && (
+        <label className="grid gap-1">
+          <span className="font-semibold">Screenshots (optional)</span>
+          <span className="text-[0.95rem] text-ink-soft">Up to 3 images (PNG, JPEG or WebP), 4 MB in total. They&apos;re read once and not stored.</span>
+          <input name="screenshots" type="file" accept="image/png,image/jpeg,image/webp" multiple className="field py-3" />
+        </label>
+      )}
 
       {aiState !== "ok" && (
         <p className="card border-line bg-sunk p-4" role="status">

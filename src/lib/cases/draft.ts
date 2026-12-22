@@ -11,21 +11,22 @@ export type SourceKey = (typeof SOURCE_KEYS)[number];
 export const PERSON_ROLES = ["person_at_risk", "caller_or_sender", "named_person", "family", "other"] as const;
 export const RULE_IDS = ["none", ...PROCESS_RULES.map((r) => r.id)] as [string, ...string[]];
 
-const s = (max: number) => z.string().max(max);
+/** Strings from the browser: NUL bytes removed (Postgres rejects them), length capped. */
+const s = (max: number, min = 0) => z.string().min(min).max(max).transform((v) => v.replace(/\u0000/g, ""));
 
 /** The shape the relative reviews and edits. Also the schema the server re-validates on save. */
 export const DraftSchema = z.object({
-  personName: s(60).min(1),
+  personName: s(60, 1),
   sources: z.array(
     z.object({
       key: z.enum(SOURCE_KEYS),
-      givenBy: s(80).min(1),
+      givenBy: s(80, 1),
       occurredOn: s(60).nullable(),
       text: s(20_000),
     }),
-  ).max(3),
-  people: z.array(z.object({ name: s(80).min(1), role: z.enum(PERSON_ROLES), description: s(200).nullable() })).max(20),
-  organisations: z.array(z.object({ name: s(100).min(1), orgType: z.enum(ORG_TYPES) })).max(20),
+  ).max(3).refine((xs) => new Set(xs.map((x) => x.key)).size === xs.length, "Duplicate source"),
+  people: z.array(z.object({ name: s(80, 1), role: z.enum(PERSON_ROLES), description: s(200).nullable() })).max(20),
+  organisations: z.array(z.object({ name: s(100, 1), orgType: z.enum(ORG_TYPES) })).max(20),
   payments: z.array(
     z.object({
       status: z.enum(["made", "planned"]),
@@ -41,10 +42,10 @@ export const DraftSchema = z.object({
   ).max(20),
   claims: z.array(
     z.object({
-      quote: s(500).min(3),
+      quote: s(500, 3),
       source: z.enum(SOURCE_KEYS),
-      summary: s(240).min(1),
-      saidBy: s(80).min(1),
+      summary: s(240, 1),
+      saidBy: s(80, 1),
       speakerOrgType: z.enum(ORG_TYPES),
       speakerOrgName: s(100).nullable(),
       requestedAction: z.enum(REQUESTED_ACTIONS),
@@ -158,12 +159,13 @@ const clip = (v: string | null, n: number) => (v == null ? null : v.slice(0, n))
 /** Turn a model extraction into a draft the relative can edit. Clips lengths and counts; validateDraft then checks quotes. */
 export function extractionToDraft(
   x: Extraction,
-  base: { personName: string; notes: string; messages: string; notesBy: string; messagesBy: string },
+  base: { personName: string; notes: string; messages: string; notesBy: string; messagesBy: string; hadImages: boolean },
 ): Draft {
   const sources: Draft["sources"] = [];
   if (base.notes.trim()) sources.push({ key: "notes", givenBy: base.notesBy, occurredOn: null, text: base.notes.slice(0, 20_000) });
   if (base.messages.trim()) sources.push({ key: "messages", givenBy: base.messagesBy, occurredOn: null, text: base.messages.slice(0, 20_000) });
-  if (x.screenshotText.trim()) sources.push({ key: "screenshots", givenBy: base.messagesBy, occurredOn: null, text: x.screenshotText.slice(0, 20_000) });
+  // Only when screenshots were actually uploaded: otherwise injected text could invent a "screenshot" source.
+  if (base.hadImages && x.screenshotText.trim()) sources.push({ key: "screenshots", givenBy: base.messagesBy, occurredOn: null, text: x.screenshotText.slice(0, 20_000) });
   return {
     personName: base.personName,
     sources,
