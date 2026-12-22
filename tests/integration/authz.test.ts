@@ -230,3 +230,60 @@ describe("authorisation: rehearsals, links and stories", async () => {
     expect(r.ok).toBe(false);
   });
 });
+
+describe("authorisation: the family circle", async () => {
+  const circle = await import("@/lib/circle/repo");
+  let ownCase = "";
+  let otherCase = "";
+  let claimId = "";
+  let otherClaimId = "";
+
+  beforeAll(async () => {
+    const a = await createCaseFromDraft(anna, { ...draft, claims: [draft.claims[0]] }, { relativeName: "Anna" });
+    const b = await createCaseFromDraft(mallory, { ...draft, claims: [draft.claims[0]] }, { relativeName: "M" });
+    if (!a.ok || !b.ok) throw new Error();
+    ownCase = a.caseId;
+    otherCase = b.caseId;
+    claimId = (await getCaseView(ownCase, anna.id)).claims[0].id;
+    otherClaimId = (await getCaseView(otherCase, mallory.id)).claims[0].id;
+    await db.insert(schema.caseMember).values({ caseId: ownCase, userId: sam.id, role: "helper", displayName: "Sam" });
+  });
+  afterAll(async () => {
+    await db.delete(schema.caseTable).where(inArray(schema.caseTable.id, [ownCase, otherCase]));
+  });
+
+  it("outsiders can't read the circle or add tasks, notes or calls", async () => {
+    await expect(circle.circleView(ownCase, mallory.id)).rejects.toMatchObject({ status: 404 });
+    await expect(circle.addTask(ownCase, mallory.id, { title: "x", kind: "other" })).rejects.toMatchObject({ status: 404 });
+    await expect(circle.addNote(ownCase, mallory.id, "x", true)).rejects.toMatchObject({ status: 404 });
+    await expect(circle.recordCall(ownCase, mallory.id, { claimId, caller: "x", number: "1", foundWhere: "x", whatWasSaid: "", result: "denied" })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("ids from another case can't be used: claims, tasks, assignees", async () => {
+    await expect(circle.recordCall(ownCase, anna.id, { claimId: otherClaimId, caller: "x", number: "1", foundWhere: "x", whatWasSaid: "", result: "denied" })).rejects.toMatchObject({ status: 404 });
+    await expect(circle.addTask(ownCase, anna.id, { title: "x", kind: "other", claimId: otherClaimId })).rejects.toMatchObject({ status: 404 });
+    await expect(circle.addTask(ownCase, anna.id, { title: "x", kind: "other", assigneeUserId: mallory.id })).rejects.toMatchObject({ status: 404 });
+    await circle.addTask(otherCase, mallory.id, { title: "theirs", kind: "other" });
+    const theirTask = (await circle.circleView(otherCase, mallory.id)).tasks[0];
+    await expect(circle.setTaskStatus(ownCase, anna.id, theirTask.id, "done")).rejects.toMatchObject({ status: 404 });
+    await expect(circle.setMainTalker(ownCase, anna.id, mallory.id)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("helpers can't remove people; only authors change a note's sharing", async () => {
+    await circle.removeMember(ownCase, sam.id, anna.id).catch(() => {});
+    expect((await circle.circleView(ownCase, anna.id)).members.length).toBe(2);
+    await circle.addNote(ownCase, anna.id, "Family only note", false);
+    const n = (await circle.circleView(ownCase, anna.id)).notes[0];
+    await expect(circle.setNoteShared(ownCase, sam.id, n.id, true)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("a phone check updates the claim status through code", async () => {
+    const r = await circle.recordCall(ownCase, sam.id, { claimId, caller: "Sam", number: "0300 000 000", foundWhere: "back of the card", whatWasSaid: "They never ask that", result: "denied" });
+    expect(r.ok).toBe(true);
+    const v = await getCaseView(ownCase, anna.id);
+    expect(v.claims[0].status).toBe("contradicted");
+    expect(v.checks.some((k) => k.kind === "call" && k.status === "contradicted")).toBe(true);
+    const bad = await circle.recordCall(ownCase, sam.id, { claimId, caller: "Sam", number: "", foundWhere: "", whatWasSaid: "", result: "denied" });
+    expect(bad.ok).toBe(false);
+  });
+});

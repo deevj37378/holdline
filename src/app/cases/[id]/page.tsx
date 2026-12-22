@@ -14,6 +14,13 @@ import type { ClaimPaymentMethod } from "@/lib/checks/process-rules";
 import { addEventAction, deleteCaseAction, recheckClaimAction, updateFactsAction } from "../actions";
 import { BreakGlyph } from "../new/DraftEditor";
 import { defangText } from "@/lib/checks/domain";
+import { listLinks } from "@/lib/share/repo";
+import { caseDifferences } from "@/lib/story/repo";
+import { DIFFER_NOTE, FACT_LABEL } from "@/lib/story/compare";
+import { AskPerson, CheckTogetherMaker } from "./LinkMakers";
+import { CallCheck } from "./CallCheck";
+import { AddAccountForm, AddFactForm } from "./StoryForms";
+import { revokeLinkAction } from "./share-actions";
 
 export const metadata: Metadata = { title: "Case", robots: { index: false } };
 
@@ -29,6 +36,15 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     throw e;
   }
   const c = v.case;
+  const [links, differences] = await Promise.all([listLinks(c.id, s.user.id), caseDifferences(c.id)]);
+  const live = (l: (typeof links)[number]) => l.state === "waiting";
+  const askedClaims = new Set([...links.filter((l) => l.purpose === "people_check" && !l.revokedAt).map((l) => l.claimId), ...v.checks.filter((k) => k.kind === "people").map((k) => k.claimId)]);
+  const peopleToAsk = v.claims.filter((x) => x.namedPerson && !askedClaims.has(x.id)).length;
+  const accountLabel = (id: string) => {
+    const a = v.accounts.find((x) => x.id === id);
+    if (!a) return "An account";
+    return `${a.kind === "message" ? "Message" : a.kind === "shared_by_person" ? `What ${a.givenBy} shared` : `What ${a.givenBy} said`}${a.givenTo ? ` ${a.kind === "shared_by_person" ? "with" : "to"} ${a.givenTo}` : ""}${a.occurredOn ? `, ${a.occurredOn}` : ""}`;
+  };
   const step = nextStep(
     {
       dangerToLife: c.dangerToLife,
@@ -36,8 +52,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       bankContacted: c.bankContacted as "yes" | "no" | "unknown",
       anyPaymentMadeOrPlanned: v.payments.length > 0 || c.moneyStatus === "sent" || c.moneyStatus === "planned",
       plannedPayment: v.payments.some((p) => p.status === "planned") || c.moneyStatus === "planned",
-      unansweredPeopleChecks: 0,
-      peopleToAsk: 0,
+      unansweredPeopleChecks: links.filter((l) => l.purpose === "people_check" && live(l)).length,
+      peopleToAsk,
       talkPractised: Boolean(c.talkPractisedAt),
       talkHad: Boolean(c.talkHadAt),
     },
@@ -81,11 +97,12 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <nav aria-label="Case tools" className="flex flex-wrap gap-3">
           <Link href={`/cases/${c.id}/rehearse`} className="btn btn-quiet">Practise talking to {c.personName}</Link>
           <Link href={`/cases/${c.id}/call-card`} className="btn btn-quiet">Call card</Link>
+          <Link href={`/cases/${c.id}/circle`} className="btn btn-quiet">Family helpers ({v.members.length})</Link>
         </nav>
 
         <section aria-labelledby="facts-h" className="card p-5">
           <h2 id="facts-h" className="text-[1.2rem] font-bold">A few facts only you can tell us</h2>
-          <form action={updateFactsAction.bind(null, c.id)} className="mt-3 grid gap-4">
+          <form key={`${c.moneyStatus}-${c.bankContacted}-${Boolean(c.talkHadAt)}`} action={updateFactsAction.bind(null, c.id)} className="mt-3 grid gap-4">
             <fieldset>
               <legend className="font-semibold">Has any money gone, or is a payment planned?</legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -141,7 +158,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                       <p className="whitespace-pre-line">{it.e.text}</p>
                     </HoldLineItem>
                   ) : (
-                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} />
+                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={differences.some((d) => d.b.accountId === it.a.id)} />
                   ),
                 )}
                 {v.payments
@@ -152,6 +169,69 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               </HoldLine>
             )}
           </div>
+        </section>
+
+        {differences.length > 0 && (
+          <section aria-labelledby="diff-h" className="grid gap-3">
+            <h2 id="diff-h" className="flex items-center gap-2 text-[1.3rem] font-bold text-differ"><BreakGlyph /> These accounts differ</h2>
+            <p>{DIFFER_NOTE}</p>
+            <ul className="grid gap-3">
+              {differences.map((d, i) => (
+                <li key={i} className="card border-2 border-differ bg-differ-bg p-4">
+                  <p className="font-bold">{FACT_LABEL[d.field]}</p>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                    {[d.a, d.b].map((f, j) => (
+                      <figure key={j} className="rounded-lg bg-surface p-3">
+                        <figcaption className="text-[0.9rem] text-ink-faint">{accountLabel(f.accountId)}</figcaption>
+                        <blockquote className="mt-1 italic">&ldquo;{defangText(f.quote)}&rdquo;</blockquote>
+                      </figure>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[0.95rem]">A gentle question to ask: &ldquo;Earlier I heard {d.a.value}, and now {d.b.value}. Can you help me understand?&rdquo;</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="together-h" className="card p-5">
+          <h2 id="together-h" className="text-[1.2rem] font-bold">Check it together with {c.personName}</h2>
+          <p className="mt-1">
+            A link for {c.personName} with a few calm questions in large type. They decide what, if anything, to share with you. The link never shows the case, and it starts by asking whether anyone is watching their screen.
+          </p>
+          <div className="mt-3"><CheckTogetherMaker caseId={c.id} name={c.personName} /></div>
+        </section>
+
+        {links.length > 0 && (
+          <section aria-labelledby="links-h">
+            <h2 id="links-h" className="text-[1.2rem] font-bold">Links you&apos;ve sent</h2>
+            <ul className="mt-2 grid gap-2">
+              {links.map((l) => (
+                <li key={l.id} className="card flex flex-wrap items-center justify-between gap-3 p-3">
+                  <div>
+                    <p className="font-semibold">
+                      {l.purpose === "people_check" ? "Question" : l.purpose === "check_together" ? "Check it together" : "Helper invite"} for {l.recipientName}
+                    </p>
+                    <p className="text-[0.92rem] text-ink-soft">
+                      {l.revokedAt ? "Turned off" : l.usedAt ? `Used ${l.usedAt.toISOString().slice(0, 10)}${l.answer && l.purpose === "people_check" ? ` · answer: ${l.answer === "yes" ? "yes" : l.answer === "no" ? "no" : "asked for a call"}` : ""}` : l.state === "expired" ? "Expired" : `Waiting · works until ${l.expiresAt.toISOString().slice(0, 10)}`}
+                    </p>
+                  </div>
+                  {live(l) && (
+                    <form action={revokeLinkAction.bind(null, c.id, l.id)}>
+                      <button className="btn btn-quiet">Turn off</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="acc-h" id="add-account" className="card p-5">
+          <h2 id="acc-h" className="text-[1.2rem] font-bold">Add another account of the story</h2>
+          <p className="mt-1 text-ink-soft">What {c.personName} told someone else, or a new message. HoldLine compares details like who the money goes to and why, and shows where accounts differ.</p>
+          <AddAccountForm caseId={c.id} personName={c.personName} />
+          <AddFactForm caseId={c.id} accounts={v.accounts.map((a) => ({ id: a.id, label: accountLabel(a.id) }))} />
         </section>
 
         {c.gaps.length > 0 && (
@@ -209,7 +289,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
 type View = Awaited<ReturnType<typeof getCaseView>>;
 
-function AccountItems({ a, v, caseId }: { a: View["accounts"][number]; v: View; caseId: string }) {
+function AccountItems({ a, v, caseId, me, broken }: { a: View["accounts"][number]; v: View; caseId: string; me: string; broken: boolean }) {
   const claims = v.claims.filter((c) => c.accountId === a.id);
   const payments = v.payments.filter((p) => p.accountId === a.id);
   const kindLabel =
@@ -220,7 +300,8 @@ function AccountItems({ a, v, caseId }: { a: View["accounts"][number]; v: View; 
         : `Notes by ${a.givenBy}`;
   return (
     <>
-      <HoldLineItem node="said">
+      <HoldLineItem node={broken ? "differ" : "said"} broken={broken}>
+        {broken && <p className="mb-1 flex items-center gap-1 text-[0.9rem] font-semibold text-differ"><BreakGlyph /> Differs from an earlier account. <a href="#diff-h" className="underline">See how</a></p>}
         <p className="text-[0.9rem] text-ink-faint">
           {kindLabel}
           {a.kind === "message" && a.givenBy !== "The sender" ? ` · from ${a.givenBy}` : ""}
@@ -233,7 +314,7 @@ function AccountItems({ a, v, caseId }: { a: View["accounts"][number]; v: View; 
         {claims.length > 0 && (
           <ul className="mt-3 grid gap-3">
             {claims.map((cl) => (
-              <ClaimCard key={cl.id} cl={cl} checks={v.checks.filter((k) => k.claimId === cl.id)} caseId={caseId} />
+              <ClaimCard key={cl.id} cl={cl} checks={v.checks.filter((k) => k.claimId === cl.id)} caseId={caseId} me={me} personName={v.case.personName} />
             ))}
           </ul>
         )}
@@ -260,7 +341,9 @@ function PaymentItem({ p }: { p: View["payments"][number] }) {
   );
 }
 
-function ClaimCard({ cl, checks, caseId }: { cl: View["claims"][number]; checks: View["checks"]; caseId: string }) {
+const CHECK_KIND: Record<string, string> = { domain: "Website check", process: "Known process", people: "Asked through a link", call: "Phone check" };
+
+function ClaimCard({ cl, checks, caseId, me, personName }: { cl: View["claims"][number]; checks: View["checks"]; caseId: string; me: string; personName: string }) {
   return (
     <li className="card p-4">
       <details>
@@ -280,7 +363,7 @@ function ClaimCard({ cl, checks, caseId }: { cl: View["claims"][number]; checks:
               <li key={k.id} className="rounded-lg bg-sunk p-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={k.status as ClaimStatus} />
-                  <span className="text-[0.85rem] text-ink-faint">{k.kind === "domain" ? "Website check" : k.kind === "process" ? "Known process" : k.kind}</span>
+                  <span className="text-[0.85rem] text-ink-faint">{CHECK_KIND[k.kind] ?? k.kind}</span>
                 </div>
                 <p className="mt-2">{k.summary}</p>
                 <dl className="mt-2 grid gap-1 text-[0.92rem]">
@@ -298,6 +381,17 @@ function ClaimCard({ cl, checks, caseId }: { cl: View["claims"][number]; checks:
             ))}
           </ul>
         )}
+        <div className="mt-3 flex flex-wrap gap-2">
+          {cl.namedPerson && (
+            <AskPerson
+              caseId={caseId}
+              claimId={cl.id}
+              name={cl.namedPerson}
+              suggestion={`Hi ${cl.namedPerson}, it's ${me}, ${personName}'s family. Is this right: “${defangText(cl.summary).replace(/\.$/, "")}”?`}
+            />
+          )}
+          <CallCheck caseId={caseId} claimId={cl.id} org={cl.speakerOrgName} me={me} />
+        </div>
         {cl.domains.length > 0 && (
           <form action={recheckClaimAction.bind(null, caseId, cl.id)} className="mt-3">
             <button className="btn btn-quiet">Check the website again</button>

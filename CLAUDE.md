@@ -2,7 +2,7 @@
 
 Helps a relative get through to someone being scammed who won't believe it. Full spec: `BUILD_PROMPT.md`.
 
-**Current phase:** 2 (Practise the talk) done locally. Next: Phase 3 (The other people). Preview deploy waiting on approval.
+**Current phase:** 3 (The other people) done locally; reviews in progress. Next: Phase 4 (evidence, packs, recovery, threat model). Preview deploy waiting on approval.
 
 ## Rules that always apply
 1. **AI reads and talks. Code decides.** Every status, score, alert and next step comes from deterministic, tested TypeScript.

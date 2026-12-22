@@ -45,9 +45,12 @@ export async function createLink(
 
 const label = (p: Purpose) => (p === "people_check" ? "question" : p === "check_together" ? "“check it together”" : "helper invite");
 
+export type LinkState = "waiting" | "used" | "revoked" | "expired";
+
 export async function listLinks(caseId: string, userId: string) {
   await requireCaseAccess(caseId, userId);
-  return db
+  const now = Date.now();
+  const rows = await db
     .select({
       id: schema.shareLink.id,
       purpose: schema.shareLink.purpose,
@@ -63,6 +66,10 @@ export async function listLinks(caseId: string, userId: string) {
     .from(schema.shareLink)
     .where(eq(schema.shareLink.caseId, caseId))
     .orderBy(desc(schema.shareLink.createdAt));
+  return rows.map((l) => ({
+    ...l,
+    state: (l.revokedAt ? "revoked" : l.usedAt ? "used" : l.expiresAt.getTime() <= now ? "expired" : "waiting") as LinkState,
+  }));
 }
 
 export async function revokeLink(caseId: string, linkId: string, userId: string) {
