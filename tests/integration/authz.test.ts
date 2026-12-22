@@ -307,3 +307,19 @@ describe("removing a helper", async () => {
     await db.delete(schema.caseTable).where(eq(schema.caseTable.id, a.caseId));
   });
 });
+
+describe("90-day retention job", async () => {
+  const { purgeExpired } = await import("@/lib/jobs/purge");
+  it("deletes cases idle for 90 days and keeps recent ones", async () => {
+    const old = await createCaseFromDraft(anna, { ...draft, claims: [] }, { relativeName: "Anna" });
+    const fresh = await createCaseFromDraft(anna, { ...draft, claims: [] }, { relativeName: "Anna" });
+    if (!old.ok || !fresh.ok) throw new Error();
+    await db.update(schema.caseTable).set({ lastActivityAt: new Date(Date.now() - 91 * 86_400_000) }).where(eq(schema.caseTable.id, old.caseId));
+    const r = await purgeExpired();
+    expect(r.cases).toBeGreaterThanOrEqual(1);
+    expect(await db.select().from(schema.caseTable).where(eq(schema.caseTable.id, old.caseId))).toHaveLength(0);
+    expect(await db.select().from(schema.storyAccount).where(eq(schema.storyAccount.caseId, old.caseId))).toHaveLength(0);
+    expect(await db.select().from(schema.caseTable).where(eq(schema.caseTable.id, fresh.caseId))).toHaveLength(1);
+    await db.delete(schema.caseTable).where(eq(schema.caseTable.id, fresh.caseId));
+  });
+});

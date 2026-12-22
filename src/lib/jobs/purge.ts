@@ -1,0 +1,30 @@
+import "server-only";
+import { and, lt, sql } from "drizzle-orm";
+import { db, schema } from "@/db";
+
+export const RETENTION_DAYS = 90;
+
+/**
+ * Daily retention job. Deletes cases with no activity for 90 days (cascades
+ * remove everything in them), plus expired sessions and rate-limit windows.
+ * Safe to run more than once, and safe if triggered early: it only ever
+ * applies the published retention rule.
+ */
+export async function purgeExpired(now = new Date()) {
+  const cutoff = new Date(now.getTime() - RETENTION_DAYS * 86_400_000);
+  const cases = await db.delete(schema.caseTable).where(lt(schema.caseTable.lastActivityAt, cutoff)).returning({ id: schema.caseTable.id });
+  const sessions = await db.delete(schema.session).where(lt(schema.session.expiresAt, now)).returning({ id: schema.session.id });
+  const counters = await db.delete(schema.rateCounter).where(lt(schema.rateCounter.expiresAt, now)).returning({ k: schema.rateCounter.key });
+  // Guest accounts with no case left and no activity for the retention period.
+  const guests = await db
+    .delete(schema.user)
+    .where(
+      and(
+        sql`${schema.user.isAnonymous} = true`,
+        lt(schema.user.updatedAt, cutoff),
+        sql`not exists (select 1 from case_member m where m.user_id = ${schema.user.id})`,
+      ),
+    )
+    .returning({ id: schema.user.id });
+  return { cases: cases.length, sessions: sessions.length, rateCounters: counters.length, guests: guests.length };
+}

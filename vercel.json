@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/jobs/purge/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "purge-expired-cases": {
+      "schedule": "30 3 * * *",
+      "function": "api/jobs/purge"
+    }
+  }
+}

@@ -52,7 +52,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
         <h1 className="text-[2rem] font-bold leading-snug">Hello {name}.</h1>
         <p>{asker} asked if you would look at this together:</p>
         <p className="rounded-xl bg-surface p-4 font-semibold">&ldquo;Can we look at this payment together? You decide what to share.&rdquo;</p>
-        <p>There are up to five short questions. You can type or speak your answers. Nothing is sent unless you choose to send it at the end.</p>
+        <p>There are up to five short questions. You can type or speak your answers. Nothing is sent unless you choose to send it at the end. You don&apos;t have to answer anything, and if anyone is pressuring you to, you can just close this page.</p>
         {notes.length > 0 ? (
           <div className="rounded-xl bg-sunk p-4 text-[1.1rem]">
             <p className="font-semibold">{asker} has written a few things down. These are the ones {asker} chose to share with you:</p>
