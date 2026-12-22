@@ -72,3 +72,45 @@ Confirmed: no IDOR in rehearsals (every lookup scoped by case and rehearsal id),
 | 10 | "victim" on `/method` | Reworded |
 | 11 | Small link, raw `“` in a tip | Fixed |
 | 12 | Next step couldn't know money had gone unless a payment was entered | New fact: "Has any money gone, or is a payment planned?" feeds the next step |
+
+## Phase 3: The other people (2026-12-22)
+
+Two review subagents read the Phase 3 code at commit 716303c. One reviewed security and privacy, and one read the screenshots as Anna (on a phone), Margaret and Tom. Fixes are in the commit after it.
+
+### Security and privacy review
+No high-severity findings. The reviewer confirmed:
+- Every case-scoped id is checked against the case.
+- Tokens are 256-bit and stored hashed.
+- Consuming a link is one atomic update, so a link can't be used twice.
+- Opening a link changes nothing.
+- No read tracking.
+- Public paths make no AI calls.
+- Logs carry no case content.
+
+| # | Finding | Severity | What changed |
+|---|---|---|---|
+| 1 | Shared notes showed before the "is someone watching?" question | Medium | The watch question is now the first screen. It shows only the person's name, with no notes and no asker. Quiet mode says "This link will still work later" |
+| 2 | A scammer holding the link could answer "Yes" and mark a claim supported | Medium | Kept the spec's mapping (yes→supported). The share box now says "Send it to a number you already had…, never one from a message or a caller". The next step says "A link can't prove who answered". Every link check carries "What this can't prove: who pressed the button" |
+| 3 | Answers shared through "Check it together" were shown as the person's own words | Low | Labelled "What Mum shared through a link (a link can't prove who typed it)" |
+| 4 | A removed helper's links kept working | Low | Removing a helper turns off their open links and clears their tasks and main-talker role. Integration test added |
+| 5 | "Turned off a link" was logged even when nothing changed | Low | Logged only when a row changed |
+| 6 | Share URLs could be built from the Host header | Low | In production, share links are built only from `BETTER_AUTH_URL`; otherwise it fails closed |
+| 7 | "feels safe with you" in the rehearsal (rule 2 wording) | Low | Now "feels at ease with you" |
+
+Not changed: helpers can turn off any link in the case. That's deliberate for a small family circle and is recorded in the threat model.
+
+### Phone review (Anna, Margaret, Tom)
+| # | Finding | What changed |
+|---|---|---|
+| 1 | Notes before the watch question | See security #1 |
+| 2 | Tom's question had two greetings, used "Mum", and described him in the third person | Neutral default: "Have you been in touch with Mum in the last few days, about money or anything urgent?" The field hint says to write it the way they'd say it ("Gran" rather than "Mum") |
+| 3 | The share-box note was wrong for invites and for Mum's link, and "only once" sounded like opening it would use it up | Note varies by link type: "It can be used once and stops working after 7 days. Opening it doesn't use it up. You can turn it off any time." |
+| 4 | Next step said a question "can settle it" | "can help check it. A link can't prove who answered" |
+| 5 | Next step went to the timeline, where the button was hidden in a closed claim | Links to `#claim-<id>`. That claim opens by default until someone has been asked |
+| 6 | "Question 1 of 4" then "5 of 5" | "Question n · up to 5" |
+| 7 | "has been keeping notes" felt like a file on her | "You'll only ever see notes that Anna chooses to share with you." |
+| 8 | The gentle question on differences sounded like a cross-examination | "I've got a bit muddled. Is it X or Y? Can you help me understand?" |
+| 9 | "payment" in the Check it together message could alert a scammer watching | Not changed: the spec sets this wording. Noted for the threat model |
+| 10 | "Call me, Anna" read like a sign-off | "Please call me" |
+| 11 | Turning off a link or removing a helper happened on one tap | Asks first, and says what the other person will see |
+| 13 | "Keep this private" didn't say the link still works | "…or open this link again within 7 days if you change your mind." |

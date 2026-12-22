@@ -74,10 +74,12 @@ export async function listLinks(caseId: string, userId: string) {
 
 export async function revokeLink(caseId: string, linkId: string, userId: string) {
   const a = await requireCaseAccess(caseId, userId);
-  await db
+  const r = await db
     .update(schema.shareLink)
     .set({ revokedAt: new Date() })
-    .where(and(eq(schema.shareLink.id, linkId), eq(schema.shareLink.caseId, caseId)));
+    .where(and(eq(schema.shareLink.id, linkId), eq(schema.shareLink.caseId, caseId), isNull(schema.shareLink.revokedAt)))
+    .returning({ id: schema.shareLink.id });
+  if (!r.length) return;
   await activity(caseId, userId, a.displayName, "Turned off a link");
 }
 

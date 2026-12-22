@@ -8,7 +8,7 @@ export function InviteMaker({ caseId }: { caseId: string }) {
   const [res, setRes] = useState<{ url: string; message: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (res) return <ShareBox url={res.url} message={res.message} onDone={() => { setRes(null); setWho(""); }} />;
+  if (res) return <ShareBox url={res.url} message={res.message} note="Whoever joins with this link can see and add to the whole case. Send it only to someone you trust." onDone={() => { setRes(null); setWho(""); }} />;
   return (
     <div className="card grid gap-3 p-4">
       <label className="grid gap-1">

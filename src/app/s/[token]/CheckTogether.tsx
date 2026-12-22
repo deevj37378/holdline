@@ -17,7 +17,7 @@ const hasRecognition = () => {
  * Keeping it private sends nothing and clears the answers.
  */
 export function CheckTogether({ token, asker, name, notes }: { token: string; asker: string; name: string; notes: { by: string; text: string }[] }) {
-  const [stage, setStage] = useState<Stage>("intro");
+  const [stage, setStage] = useState<Stage>("watch");
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
         <p>There are up to five short questions. You can type or speak your answers. Nothing is sent unless you choose to send it at the end.</p>
         {notes.length > 0 ? (
           <div className="rounded-xl bg-sunk p-4 text-[1.1rem]">
-            <p className="font-semibold">{asker} has been keeping notes to help. These are the ones shared with you:</p>
+            <p className="font-semibold">{asker} has written a few things down. These are the ones {asker} chose to share with you:</p>
             <ul className="mt-2 grid list-disc gap-1 pl-6">
               {notes.map((n, i) => (
                 <li key={i}>
@@ -65,9 +65,9 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
             </ul>
           </div>
         ) : (
-          <p className="text-[1.1rem] text-ink-soft">{asker} has been keeping notes to help.</p>
+          <p className="text-[1.1rem] text-ink-soft">You&apos;ll only ever see notes that {asker} chooses to share with you.</p>
         )}
-        <button type="button" className="btn btn-primary min-h-16 justify-self-start text-[1.2rem]" onClick={() => setStage("watch")}>
+        <button type="button" className="btn btn-primary min-h-16 justify-self-start text-[1.2rem]" onClick={() => setStage("question")}>
           Start
         </button>
       </div>
@@ -76,13 +76,13 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
   if (stage === "watch")
     return (
       <div className={big}>
-        <p className="text-ink-soft">Before we start</p>
+        <p className="text-ink-soft">Hello {name}. Before we start</p>
         <h1 className="text-[1.9rem] font-bold leading-snug">Is someone on the phone with you now, or able to see your screen?</h1>
         <div className="grid gap-3">
           <button type="button" className="btn btn-primary min-h-16 text-[1.2rem]" onClick={() => setStage("quiet")}>
             Yes
           </button>
-          <button type="button" className="btn btn-primary min-h-16 text-[1.2rem]" onClick={() => setStage("question")}>
+          <button type="button" className="btn btn-primary min-h-16 text-[1.2rem]" onClick={() => setStage("intro")}>
             No
           </button>
           <button type="button" className="btn btn-quiet min-h-16 text-[1.2rem]" onClick={() => setStage("quiet")}>
@@ -98,8 +98,9 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
       <div className={big}>
         <h1 className="text-[1.9rem] font-bold">That&apos;s fine.</h1>
         <p>You can finish this later. Call someone you trust from another phone.</p>
-        <button type="button" className="btn btn-quiet min-h-16 justify-self-start text-[1.2rem]" onClick={() => setStage("intro")}>
-          Back to the start
+        <p className="text-[1.1rem] text-ink-soft">This link will still work later.</p>
+        <button type="button" className="btn btn-quiet min-h-16 justify-self-start text-[1.2rem]" onClick={() => setStage("watch")}>
+          Start again
         </button>
       </div>
     );
@@ -108,7 +109,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
     return (
       <div className={big}>
         <p className="text-ink-soft">
-          Question {answers.length + 1} of {Math.max(answers.length + 1, 4)}
+          Question {answers.length + 1} · up to 5
         </p>
         <label className="grid gap-3">
           <span className="text-[1.9rem] font-bold leading-snug">{q}</span>
@@ -213,7 +214,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
     return (
       <div className={big}>
         <h1 className="text-[1.9rem] font-bold">Nothing was sent.</h1>
-        <p>Your answers have been cleared from this page. You can close it now.</p>
+        <p>Your answers have been cleared from this page. You can close it now, or open this link again within 7 days if you change your mind.</p>
       </div>
     );
 

@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 const noop = () => () => {};
 
 /** Send a link from the relative's own phone, so it comes from someone the recipient knows. No email service. */
-export function ShareBox({ message, url, onDone }: { message: string; url: string; onDone?: () => void }) {
+export function ShareBox({ message, url, note, onDone }: { message: string; url: string; note: string; onDone?: () => void }) {
   const canShare = useSyncExternalStore(noop, () => typeof navigator !== "undefined" && "share" in navigator, () => false);
   const [copied, setCopied] = useState(false);
   const enc = encodeURIComponent(message);
@@ -40,7 +40,7 @@ export function ShareBox({ message, url, onDone }: { message: string; url: strin
         </button>
       </div>
       <p className="text-[0.85rem] text-ink-soft">
-        The link works for 7 days and only once. It shows only your question, never the case. Keep it out of group chats.
+        {note} It can be used once and stops working after 7 days. Opening it doesn&apos;t use it up. You can turn it off any time under &ldquo;Links you&apos;ve sent&rdquo;.
         <span className="sr-only"> Link: {url}</span>
       </p>
       {onDone && (

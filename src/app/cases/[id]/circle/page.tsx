@@ -6,6 +6,7 @@ import { NotFoundError } from "@/lib/cases/access";
 import { circleView } from "@/lib/circle/repo";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { InviteMaker } from "./InviteMaker";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { addNoteAction, addTaskAction, assignTaskAction, mainTalkerAction, noteSharedAction, removeMemberAction, taskStatusAction } from "../circle-actions";
 
 export const metadata: Metadata = { title: "Family helpers", robots: { index: false } };
@@ -67,7 +68,7 @@ export default async function CirclePage({ params }: { params: Promise<{ id: str
                 </span>
                 {owner && m.role === "helper" && (
                   <form action={removeMemberAction.bind(null, c.id, m.userId)}>
-                    <button className="btn btn-quiet">Remove</button>
+                    <ConfirmButton confirm={`Remove ${m.displayName}? They'll lose access to the case, and links they made will stop working.`}>Remove</ConfirmButton>
                   </form>
                 )}
               </li>

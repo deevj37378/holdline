@@ -11,6 +11,8 @@ export type NextStepInput = {
   plannedPayment?: boolean;
   unansweredPeopleChecks: number;
   peopleToAsk: number; // named people with no check sent yet
+  /** The first claim whose named person hasn't been asked, to jump straight to it. */
+  askClaimId?: string | null;
   talkPractised: boolean;
   talkHad: boolean;
 };
@@ -57,8 +59,8 @@ export function nextStep(i: NextStepInput, caseId: string): NextStep {
     return {
       id: "people_check",
       title: "Ask the person named in the story",
-      why: "The story names a real person who could say whether it's true. One plain question to them can settle it.",
-      action: { label: "Send them a question", href: `${base}#claims` },
+      why: "The story names a real person who could say whether it's true. One plain question to them can help check it. A link can't prove who answered, so send it to a number you already had.",
+      action: { label: "Send them a question", href: i.askClaimId ? `${base}#claim-${i.askClaimId}` : `${base}#claims` },
     };
   if (!i.talkPractised)
     return {

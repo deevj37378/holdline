@@ -17,7 +17,7 @@ export function PeopleCheckAnswer({ token, asker, recipient, question }: { token
           [
             ["yes", "Yes, that's true"],
             ["no", "No, that's not true"],
-            ["call_me", `Call me, ${asker}`],
+            ["call_me", "Please call me"],
           ] as const
         ).map(([v, l]) => (
           <button

@@ -149,8 +149,8 @@ export default async function RehearsalPage({ params }: { params: Promise<{ id: 
 function feelingWords(s: { trust: number; defensiveness: number; willingness_to_pause: number }, name: string) {
   if (s.defensiveness >= 70) return `${name} feels cornered and is close to ending the call.`;
   if (s.defensiveness >= 50) return `${name} is on guard and defending the caller.`;
-  if (s.trust >= 60 && s.willingness_to_pause >= 50) return `${name} feels safe with you and might agree to a pause if you ask.`;
-  if (s.trust >= 60) return `${name} feels safe with you and is opening up.`;
+  if (s.trust >= 60 && s.willingness_to_pause >= 50) return `${name} feels at ease with you and might agree to a pause if you ask.`;
+  if (s.trust >= 60) return `${name} feels at ease with you and is opening up.`;
   if (s.trust >= 45) return `${name} is listening, but still believes the caller.`;
   return `${name} is wary, but still talking.`;
 }

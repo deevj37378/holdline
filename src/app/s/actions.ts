@@ -10,7 +10,8 @@ import { clientIp } from "@/lib/request";
 async function safe<T>(name: string, fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
     const ip = (await clientIp()) ?? "unknown";
-    if (!(await hit("share_post", ip, 60))) return fallback;
+    // Higher outside production so local test runs from one IP don't trip it.
+    if (!(await hit("share_post", ip, process.env.NODE_ENV === "production" ? 60 : 2000))) return fallback;
     return await fn();
   } catch (e) {
     unstable_rethrow(e);

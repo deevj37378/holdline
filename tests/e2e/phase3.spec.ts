@@ -37,7 +37,8 @@ async function stranger(browser: Browser, info: { project: { use: { viewport?: {
 test("people check: a named person answers through a link, and code updates the claim", async ({ page, browser }, info) => {
   await makeCaseWithNamedPerson(page);
   await expect(page.getByText("Ask the person named in the story")).toBeVisible();
-  await page.getByText("Said he is her grandson Tom").click();
+  // The next step jumps straight to the claim, already open.
+  await page.getByRole("link", { name: "Send them a question" }).click();
   await page.getByRole("button", { name: "Send Tom a question" }).click();
   await page.getByRole("button", { name: "Make the link" }).click();
   await expect(page.getByText("Send this from your phone:")).toBeVisible();
@@ -50,6 +51,7 @@ test("people check: a named person answers through a link, and code updates the 
   expect(res?.headers()["referrer-policy"]).toBe("no-referrer");
   expect(res?.headers()["x-robots-tag"]).toContain("noindex");
   await expect(tom.page.getByText("Anna is asking you one question")).toBeVisible();
+  await expect(tom.page.getByRole("heading", { name: /Have you been in touch with Mum/ })).toBeVisible();
   // The page shows only the question, never case details.
   await expect(tom.page.getByText("Mr Hart")).toHaveCount(0);
   await tom.page.screenshot({ path: shot("people-check-answer", info.project.name), fullPage: true });
@@ -77,15 +79,16 @@ test("check it together: quiet mode, then sharing adds their account and shows w
 
   const mum = await stranger(browser, info);
   await mum.page.goto(url);
-  await expect(mum.page.getByRole("heading", { name: "Hello Mum." })).toBeVisible();
-  await mum.page.getByRole("button", { name: "Start" }).click();
+  // The watch question comes first, before any notes or names are shown.
+  await expect(mum.page.getByRole("heading", { name: /Is someone on the phone with you now/ })).toBeVisible();
   await mum.page.getByRole("button", { name: "Yes" }).click();
   await expect(mum.page.getByText("You can finish this later. Call someone you trust from another phone.")).toBeVisible();
   await expect(mum.page.getByText(/scam/i)).toHaveCount(0);
   await mum.page.screenshot({ path: shot("together-quiet", info.project.name), fullPage: true });
-  await mum.page.getByRole("button", { name: "Back to the start" }).click();
-  await mum.page.getByRole("button", { name: "Start" }).click();
+  await mum.page.getByRole("button", { name: "Start again" }).click();
   await mum.page.getByRole("button", { name: "No", exact: true }).click();
+  await expect(mum.page.getByRole("heading", { name: "Hello Mum." })).toBeVisible();
+  await mum.page.getByRole("button", { name: "Start", exact: true }).click();
   await mum.page.getByRole("textbox").fill("The money goes to a solicitor called Ms Grey for Tom's bail.");
   await mum.page.getByRole("button", { name: "Next", exact: true }).click();
   await mum.page.getByRole("button", { name: "Finish now" }).click();
@@ -96,7 +99,7 @@ test("check it together: quiet mode, then sharing adds their account and shows w
   await mum.ctx.close();
 
   await page.reload();
-  await expect(page.getByText("What Mum shared", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^What Mum shared through a link/)).toBeVisible();
   await expect(page.getByText("Mum: Shared their answers")).toBeVisible();
 
   // Facts by hand (no AI in tests): who the money goes to, in each account.
@@ -130,6 +133,7 @@ test("a link can be turned off, and the family circle shares the work", async ({
   await page.getByRole("button", { name: "Make a link for Mum" }).click();
   const url = await linkFromShareBox(page);
   await page.reload();
+  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByText("Turned off", { exact: true })).toBeVisible();
   const other = await stranger(browser, info);

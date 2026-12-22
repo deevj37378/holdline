@@ -287,3 +287,23 @@ describe("authorisation: the family circle", async () => {
     expect(bad.ok).toBe(false);
   });
 });
+
+describe("removing a helper", async () => {
+  const circle = await import("@/lib/circle/repo");
+  const { createLink, peekLink } = await import("@/lib/share/repo");
+  it("turns off their open links and clears what they held", async () => {
+    const a = await createCaseFromDraft(anna, { ...draft, claims: [] }, { relativeName: "Anna" });
+    if (!a.ok) throw new Error();
+    await db.insert(schema.caseMember).values({ caseId: a.caseId, userId: sam.id, role: "helper", displayName: "Sam" });
+    const { token } = await createLink(a.caseId, sam.id, { purpose: "check_together", recipientName: "Mum" });
+    await circle.setMainTalker(a.caseId, anna.id, sam.id);
+    await circle.addTask(a.caseId, anna.id, { title: "t", kind: "other", assigneeUserId: sam.id });
+    await circle.removeMember(a.caseId, anna.id, sam.id);
+    expect(await peekLink(token)).toBeNull();
+    const v = await circle.circleView(a.caseId, anna.id);
+    expect(v.case.mainTalkerUserId).toBeNull();
+    expect(v.tasks[0].assigneeUserId).toBeNull();
+    await expect(circle.circleView(a.caseId, sam.id)).rejects.toMatchObject({ status: 404 });
+    await db.delete(schema.caseTable).where(eq(schema.caseTable.id, a.caseId));
+  });
+});

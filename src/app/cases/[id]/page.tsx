@@ -21,6 +21,7 @@ import { AskPerson, CheckTogetherMaker } from "./LinkMakers";
 import { CallCheck } from "./CallCheck";
 import { AddAccountForm, AddFactForm } from "./StoryForms";
 import { revokeLinkAction } from "./share-actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const metadata: Metadata = { title: "Case", robots: { index: false } };
 
@@ -43,7 +44,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const accountLabel = (id: string) => {
     const a = v.accounts.find((x) => x.id === id);
     if (!a) return "An account";
-    return `${a.kind === "message" ? "Message" : a.kind === "shared_by_person" ? `What ${a.givenBy} shared` : `What ${a.givenBy} said`}${a.givenTo ? ` ${a.kind === "shared_by_person" ? "with" : "to"} ${a.givenTo}` : ""}${a.occurredOn ? `, ${a.occurredOn}` : ""}`;
+    return `${a.kind === "message" ? "Message" : a.kind === "shared_by_person" ? `What ${a.givenBy} shared (through a link)` : `What ${a.givenBy} said`}${a.givenTo ? ` ${a.kind === "shared_by_person" ? "with" : "to"} ${a.givenTo}` : ""}${a.occurredOn ? `, ${a.occurredOn}` : ""}`;
   };
   const step = nextStep(
     {
@@ -54,6 +55,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       plannedPayment: v.payments.some((p) => p.status === "planned") || c.moneyStatus === "planned",
       unansweredPeopleChecks: links.filter((l) => l.purpose === "people_check" && live(l)).length,
       peopleToAsk,
+      askClaimId: v.claims.find((x) => x.namedPerson && !askedClaims.has(x.id))?.id ?? null,
       talkPractised: Boolean(c.talkPractisedAt),
       talkHad: Boolean(c.talkHadAt),
     },
@@ -187,7 +189,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                       </figure>
                     ))}
                   </div>
-                  <p className="mt-2 text-[0.95rem]">A gentle question to ask: &ldquo;Earlier I heard {d.a.value}, and now {d.b.value}. Can you help me understand?&rdquo;</p>
+                  <p className="mt-2 text-[0.95rem]">A gentle question to ask: &ldquo;I&apos;ve got a bit muddled. Is it {d.a.value} or {d.b.value}? Can you help me understand?&rdquo;</p>
                 </li>
               ))}
             </ul>
@@ -218,7 +220,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                   </div>
                   {live(l) && (
                     <form action={revokeLinkAction.bind(null, c.id, l.id)}>
-                      <button className="btn btn-quiet">Turn off</button>
+                      <ConfirmButton confirm={`Turn off this link? ${l.recipientName} will see “This link isn't working”.`}>Turn off</ConfirmButton>
                     </form>
                   )}
                 </li>
@@ -296,7 +298,7 @@ function AccountItems({ a, v, caseId, me, broken }: { a: View["accounts"][number
     a.kind === "message"
       ? `Message ${a.givenTo ?? "they"} received`
       : a.kind === "shared_by_person"
-        ? `What ${a.givenBy} shared`
+        ? `What ${a.givenBy} shared through a link (a link can't prove who typed it)`
         : `Notes by ${a.givenBy}`;
   return (
     <>
@@ -345,8 +347,8 @@ const CHECK_KIND: Record<string, string> = { domain: "Website check", process: "
 
 function ClaimCard({ cl, checks, caseId, me, personName }: { cl: View["claims"][number]; checks: View["checks"]; caseId: string; me: string; personName: string }) {
   return (
-    <li className="card p-4">
-      <details>
+    <li className="card scroll-mt-24 p-4" id={`claim-${cl.id}`}>
+      <details open={Boolean(cl.namedPerson) && !checks.some((k) => k.kind === "people")}>
         <summary className="cursor-pointer list-none">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <p className="font-semibold">{defangText(cl.summary)}</p>
@@ -387,7 +389,7 @@ function ClaimCard({ cl, checks, caseId, me, personName }: { cl: View["claims"][
               caseId={caseId}
               claimId={cl.id}
               name={cl.namedPerson}
-              suggestion={`Hi ${cl.namedPerson}, it's ${me}, ${personName}'s family. Is this right: “${defangText(cl.summary).replace(/\.$/, "")}”?`}
+              suggestion={`Have you been in touch with ${personName} in the last few days, about money or anything urgent?`}
             />
           )}
           <CallCheck caseId={caseId} claimId={cl.id} org={cl.speakerOrgName} me={me} />

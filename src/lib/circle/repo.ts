@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireCaseAccess, NotFoundError } from "@/lib/cases/access";
 import { combineStatuses, type ClaimStatus } from "@/lib/checks/status";
@@ -153,6 +153,17 @@ export async function setMainTalker(caseId: string, userId: string, talkerUserId
 export async function removeMember(caseId: string, userId: string, memberUserId: string) {
   const a = await requireCaseAccess(caseId, userId, "owner");
   if (memberUserId === userId) return;
-  await db.delete(schema.caseMember).where(and(eq(schema.caseMember.caseId, caseId), eq(schema.caseMember.userId, memberUserId), eq(schema.caseMember.role, "helper")));
+  const gone = await db
+    .delete(schema.caseMember)
+    .where(and(eq(schema.caseMember.caseId, caseId), eq(schema.caseMember.userId, memberUserId), eq(schema.caseMember.role, "helper")))
+    .returning({ u: schema.caseMember.userId });
+  if (!gone.length) return;
+  // Their open links stop working, and they no longer lead or hold tasks.
+  await db
+    .update(schema.shareLink)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(schema.shareLink.caseId, caseId), eq(schema.shareLink.createdBy, memberUserId), isNull(schema.shareLink.revokedAt), isNull(schema.shareLink.usedAt)));
+  await db.update(schema.task).set({ assigneeUserId: null }).where(and(eq(schema.task.caseId, caseId), eq(schema.task.assigneeUserId, memberUserId)));
+  await db.update(schema.caseTable).set({ mainTalkerUserId: null }).where(and(eq(schema.caseTable.id, caseId), eq(schema.caseTable.mainTalkerUserId, memberUserId)));
   await log(caseId, userId, a.displayName, "Removed a helper");
 }

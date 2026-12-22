@@ -11,6 +11,8 @@ export async function clientIp(): Promise<string | null> {
 /** The site's own origin, for building share links. */
 export async function siteOrigin(): Promise<string> {
   if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL.replace(/\/$/, "");
+  // In production, never build share links from request headers (host header injection).
+  if (process.env.NODE_ENV === "production") throw new Error("BETTER_AUTH_URL must be set in production");
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
