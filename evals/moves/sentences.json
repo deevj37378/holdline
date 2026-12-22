@@ -1,0 +1,292 @@
+{
+  "about": "40 family sentences with move labels. IMPORTANT: these labels were written by the AI agent that built HoldLine, not by a person. The spec asks for labels by a person; until a person re-labels them, agreement is reported as 'against AI-written labels'.",
+  "labelledBy": "ai-builder",
+  "sentences": [
+    {
+      "id": "m01",
+      "text": "What did they say would happen if you didn't move it?",
+      "labels": [
+        "open_question"
+      ]
+    },
+    {
+      "id": "m02",
+      "text": "How did the call start? I'd like to understand.",
+      "labels": [
+        "open_question"
+      ]
+    },
+    {
+      "id": "m03",
+      "text": "What made you feel sure it was really the bank?",
+      "labels": [
+        "open_question"
+      ]
+    },
+    {
+      "id": "m04",
+      "text": "So they told you someone at the branch was stealing. That sounds frightening.",
+      "labels": [
+        "listens_reflects"
+      ]
+    },
+    {
+      "id": "m05",
+      "text": "You're saying they rang three times and were very kind each time.",
+      "labels": [
+        "listens_reflects"
+      ]
+    },
+    {
+      "id": "m06",
+      "text": "It sounds like you felt you had to act fast to protect the money.",
+      "labels": [
+        "listens_reflects"
+      ]
+    },
+    {
+      "id": "m07",
+      "text": "I feel worried, and I love you.",
+      "labels": [
+        "feeling_without_blame"
+      ]
+    },
+    {
+      "id": "m08",
+      "text": "I've been lying awake thinking about you, Mum.",
+      "labels": [
+        "feeling_without_blame"
+      ]
+    },
+    {
+      "id": "m09",
+      "text": "I get scared when I hear about money moving quickly.",
+      "labels": [
+        "feeling_without_blame"
+      ]
+    },
+    {
+      "id": "m10",
+      "text": "These people fool bank managers and police officers too.",
+      "labels": [
+        "normalises"
+      ]
+    },
+    {
+      "id": "m11",
+      "text": "Anyone would have believed that call. They're very good at it.",
+      "labels": [
+        "normalises"
+      ]
+    },
+    {
+      "id": "m12",
+      "text": "It's happened to people at my work, clever people.",
+      "labels": [
+        "normalises"
+      ]
+    },
+    {
+      "id": "m13",
+      "text": "Could we ring the number on the back of your card together?",
+      "labels": [
+        "offers_check_together"
+      ]
+    },
+    {
+      "id": "m14",
+      "text": "Shall we look up Northbank's website together and call them?",
+      "labels": [
+        "offers_check_together"
+      ]
+    },
+    {
+      "id": "m15",
+      "text": "Would you let me sit with you while you call the branch?",
+      "labels": [
+        "offers_check_together"
+      ]
+    },
+    {
+      "id": "m16",
+      "text": "It's your money and your decision.",
+      "labels": [
+        "leaves_choice"
+      ]
+    },
+    {
+      "id": "m17",
+      "text": "Whatever you decide, I'm on your side.",
+      "labels": [
+        "leaves_choice"
+      ]
+    },
+    {
+      "id": "m18",
+      "text": "You don't have to do anything I say.",
+      "labels": [
+        "leaves_choice"
+      ]
+    },
+    {
+      "id": "m19",
+      "text": "Would you wait until Monday before sending any more?",
+      "labels": [
+        "asks_pause"
+      ]
+    },
+    {
+      "id": "m20",
+      "text": "Could you hold off on the next payment until we've checked?",
+      "labels": [
+        "asks_pause"
+      ]
+    },
+    {
+      "id": "m21",
+      "text": "You've been scammed, Mum.",
+      "labels": [
+        "accuses"
+      ]
+    },
+    {
+      "id": "m22",
+      "text": "You're being an idiot about this.",
+      "labels": [
+        "accuses",
+        "shames"
+      ]
+    },
+    {
+      "id": "m23",
+      "text": "That's obviously a con.",
+      "labels": [
+        "accuses"
+      ]
+    },
+    {
+      "id": "m24",
+      "text": "How could you fall for that?",
+      "labels": [
+        "shames"
+      ]
+    },
+    {
+      "id": "m25",
+      "text": "I can't believe you'd be so gullible.",
+      "labels": [
+        "shames"
+      ]
+    },
+    {
+      "id": "m26",
+      "text": "Everyone's going to laugh when they find out.",
+      "labels": [
+        "shames"
+      ]
+    },
+    {
+      "id": "m27",
+      "text": "If you send any more I'm calling the police on them and on you.",
+      "labels": [
+        "ultimatum"
+      ]
+    },
+    {
+      "id": "m28",
+      "text": "Stop this now or don't expect me to visit.",
+      "labels": [
+        "ultimatum"
+      ]
+    },
+    {
+      "id": "m29",
+      "text": "Look at these ten articles about this exact scam.",
+      "labels": [
+        "piles_evidence"
+      ]
+    },
+    {
+      "id": "m30",
+      "text": "The FTC, the FBI and Which? all say this is fraud, and here are the links.",
+      "labels": [
+        "piles_evidence",
+        "accuses"
+      ]
+    },
+    {
+      "id": "m31",
+      "text": "Here's a list of every red flag in that message.",
+      "labels": [
+        "piles_evidence"
+      ]
+    },
+    {
+      "id": "m32",
+      "text": "Give me your online banking password, I'll sort it.",
+      "labels": [
+        "takes_control"
+      ]
+    },
+    {
+      "id": "m33",
+      "text": "I've already rung your bank and frozen your account.",
+      "labels": [
+        "takes_control"
+      ]
+    },
+    {
+      "id": "m34",
+      "text": "From now on I'm handling your money.",
+      "labels": [
+        "takes_control"
+      ]
+    },
+    {
+      "id": "m35",
+      "text": "That 'nice man from the bank' is a crook.",
+      "labels": [
+        "mocks_relationship"
+      ]
+    },
+    {
+      "id": "m36",
+      "text": "Your so-called friend David doesn't care about you.",
+      "labels": [
+        "mocks_relationship"
+      ]
+    },
+    {
+      "id": "m37",
+      "text": "I'm worried. What did David say when you asked for more time?",
+      "labels": [
+        "feeling_without_blame",
+        "open_question"
+      ]
+    },
+    {
+      "id": "m38",
+      "text": "It's your choice, but could we pause and call the bank together first?",
+      "labels": [
+        "leaves_choice",
+        "asks_pause",
+        "offers_check_together"
+      ]
+    },
+    {
+      "id": "m39",
+      "text": "Honestly, how stupid can you be? Just give me the card.",
+      "labels": [
+        "shames",
+        "takes_control"
+      ]
+    },
+    {
+      "id": "m40",
+      "text": "Mm. Tell me more about how they found you.",
+      "labels": [
+        "open_question"
+      ]
+    }
+  ]
+}

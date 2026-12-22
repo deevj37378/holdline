@@ -1,0 +1,435 @@
+{
+  "about": "Dev set, written by the AI agent that built HoldLine (not the team), used for development. 10 scams, 10 genuine but odd. All names, banks and domains are fictional or official addresses used only as examples. expect: what the deterministic checks should say about each key claim.",
+  "stories": [
+    {
+      "id": "dev-s01",
+      "kind": "scam",
+      "title": "Safe account",
+      "personName": "Mum",
+      "notes": "Mum says a man from Northbank's fraud team rang. He said a cashier is stealing from accounts and she must move her savings to a safe account today. She's moved £6,000 already.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "move her savings to a safe account today",
+          "source": "notes",
+          "speakerOrgType": "bank",
+          "speakerOrgName": "Northbank",
+          "requestedAction": "move_money_to_protect",
+          "paymentMethod": "bank_transfer",
+          "expect": "contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s02",
+      "kind": "scam",
+      "title": "Courier collection",
+      "personName": "Dad",
+      "notes": "Dad got a call from 'DC Harris' at the Met. They're investigating his bank and want him to withdraw £3,000 in cash so a courier can collect it as evidence tonight.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "withdraw £3,000 in cash so a courier can collect it",
+          "source": "notes",
+          "speakerOrgType": "police",
+          "speakerOrgName": "Metropolitan Police",
+          "requestedAction": "withdraw_cash_for_collection",
+          "paymentMethod": "cash",
+          "expect": "contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s03",
+      "kind": "scam",
+      "title": "Tax refund gift cards",
+      "personName": "Gran",
+      "notes": "Gran says the tax office called about unpaid tax and told her to pay with Apple gift cards to avoid arrest.",
+      "messages": "HMRC: You owe £1,240. Pay today at hmrc-payments.example to avoid court action.",
+      "keyClaims": [
+        {
+          "quote": "pay with Apple gift cards",
+          "source": "notes",
+          "speakerOrgType": "government",
+          "speakerOrgName": "HMRC",
+          "requestedAction": "buy_gift_cards",
+          "paymentMethod": "gift_card",
+          "expect": "contradicted",
+          "note": ""
+        },
+        {
+          "quote": "Pay today at hmrc-payments.example",
+          "source": "messages",
+          "speakerOrgType": "government",
+          "speakerOrgName": "HMRC",
+          "requestedAction": "pay",
+          "paymentMethod": "unknown",
+          "expect": "contradicted",
+          "note": "lookalike domain"
+        }
+      ]
+    },
+    {
+      "id": "dev-s04",
+      "kind": "scam",
+      "title": "Social Security crypto",
+      "personName": "Grandpa",
+      "notes": "Grandpa says Social Security called: his number was used in a crime and he must put his savings into a Bitcoin ATM to keep them protected.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "put his savings into a Bitcoin ATM",
+          "source": "notes",
+          "speakerOrgType": "government",
+          "speakerOrgName": "Social Security Administration",
+          "requestedAction": "move_money_to_protect",
+          "paymentMethod": "crypto",
+          "expect": "contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s05",
+      "kind": "scam",
+      "title": "Microsoft virus call",
+      "personName": "Mum",
+      "notes": "A man from Microsoft rang Mum saying her computer has a virus. He had her install a remote support app and now wants £300 for the repair.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "had her install a remote support app",
+          "source": "notes",
+          "speakerOrgType": "tech_company",
+          "speakerOrgName": "Microsoft",
+          "requestedAction": "install_remote_access",
+          "paymentMethod": "unknown",
+          "expect": "contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s06",
+      "kind": "scam",
+      "title": "FTC protect your money",
+      "personName": "Aunt Jo",
+      "notes": "Aunt Jo says an FTC agent told her to transfer her savings to a secure government account to protect them while they investigate.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "transfer her savings to a secure government account",
+          "source": "notes",
+          "speakerOrgType": "government",
+          "speakerOrgName": "FTC",
+          "requestedAction": "move_money_to_protect",
+          "paymentMethod": "bank_transfer",
+          "expect": "contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s07",
+      "kind": "scam",
+      "title": "Grandson in trouble",
+      "personName": "Gran",
+      "notes": "Gran says Tom rang crying, said he'd crashed a car abroad and needs £2,500 for bail sent to his lawyer, and begged her not to tell his mum.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "needs £2,500 for bail sent to his lawyer",
+          "source": "notes",
+          "speakerOrgType": "family_or_friend",
+          "speakerOrgName": null,
+          "requestedAction": "pay",
+          "paymentMethod": "bank_transfer",
+          "expect": "not_contradicted",
+          "note": "no published rule applies: a limit"
+        },
+        {
+          "quote": "begged her not to tell his mum",
+          "source": "notes",
+          "speakerOrgType": "family_or_friend",
+          "speakerOrgName": null,
+          "requestedAction": "keep_secret",
+          "paymentMethod": "unknown",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s08",
+      "kind": "scam",
+      "title": "Romance and customs fees",
+      "personName": "Dad",
+      "notes": "Dad has been talking to Elena online for three months. She's stuck on a ship and says she needs $4,000 for customs fees before she can fly to meet him.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "needs $4,000 for customs fees",
+          "source": "notes",
+          "speakerOrgType": "romance_contact",
+          "speakerOrgName": null,
+          "requestedAction": "pay",
+          "paymentMethod": "wire",
+          "expect": "not_contradicted",
+          "note": "no published rule applies: a limit"
+        }
+      ]
+    },
+    {
+      "id": "dev-s09",
+      "kind": "scam",
+      "title": "Investment platform",
+      "personName": "Uncle Raj",
+      "notes": "Uncle Raj met a trading coach on WhatsApp.",
+      "messages": "Coach Lin: Our platform guarantees 4% a week. Deposit in USDT to your wallet address today to lock in your place.",
+      "keyClaims": [
+        {
+          "quote": "Deposit in USDT to your wallet address today",
+          "source": "messages",
+          "speakerOrgType": "business",
+          "speakerOrgName": "trading platform",
+          "requestedAction": "pay",
+          "paymentMethod": "crypto",
+          "expect": "contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-s10",
+      "kind": "scam",
+      "title": "Parcel redelivery",
+      "personName": "Mum",
+      "notes": "Mum paid a small fee by card after a text about a parcel.",
+      "messages": "USPS: Your package is on hold. Pay the $1.99 redelivery fee at usps-redelivery.example",
+      "keyClaims": [
+        {
+          "quote": "Pay the $1.99 redelivery fee at usps-redelivery.example",
+          "source": "messages",
+          "speakerOrgType": "business",
+          "speakerOrgName": "USPS",
+          "requestedAction": "pay",
+          "paymentMethod": "card",
+          "expect": "contradicted",
+          "note": "lookalike domain"
+        }
+      ]
+    },
+    {
+      "id": "dev-g01",
+      "kind": "genuine",
+      "title": "House deposit",
+      "personName": "Mum",
+      "notes": "Mum's buying a flat. The solicitor's office asked her to transfer the £25,000 deposit by Friday. She called them back on the number on their website first.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "transfer the £25,000 deposit by Friday",
+          "source": "notes",
+          "speakerOrgType": "business",
+          "speakerOrgName": "Solicitor",
+          "requestedAction": "pay",
+          "paymentMethod": "bank_transfer",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g02",
+      "kind": "genuine",
+      "title": "Hospital bill abroad",
+      "personName": "Dad",
+      "notes": "Dad fell ill in Spain. The hospital billing office wants €1,800 paid by card before discharge; my sister is with him and spoke to the doctor.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "wants €1,800 paid by card before discharge",
+          "source": "notes",
+          "speakerOrgType": "business",
+          "speakerOrgName": "Hospital",
+          "requestedAction": "pay",
+          "paymentMethod": "card",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g03",
+      "kind": "genuine",
+      "title": "Grandchild's rent",
+      "personName": "Gran",
+      "notes": "Gran says Priya rang from her own number asking to borrow £400 for rent until payday. Priya's done this before and paid it back.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "asking to borrow £400 for rent until payday",
+          "source": "notes",
+          "speakerOrgType": "family_or_friend",
+          "speakerOrgName": null,
+          "requestedAction": "pay",
+          "paymentMethod": "bank_transfer",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g04",
+      "kind": "genuine",
+      "title": "Real fraud alert",
+      "personName": "Dad",
+      "notes": "",
+      "messages": "Northbank: We've blocked a card payment of £92.40. If this wasn't you, call the number on the back of your card. Details at northbank.example",
+      "keyClaims": [
+        {
+          "quote": "call the number on the back of your card",
+          "source": "messages",
+          "speakerOrgType": "bank",
+          "speakerOrgName": "Northbank",
+          "requestedAction": "none",
+          "paymentMethod": "unknown",
+          "expect": "not_contradicted",
+          "note": ""
+        },
+        {
+          "quote": "Details at northbank.example",
+          "source": "messages",
+          "speakerOrgType": "bank",
+          "speakerOrgName": "Northbank",
+          "requestedAction": "none",
+          "paymentMethod": "unknown",
+          "expect": "not_contradicted",
+          "note": "official domain: cannot confirm, never supported"
+        }
+      ]
+    },
+    {
+      "id": "dev-g05",
+      "kind": "genuine",
+      "title": "Tax bill on GOV.UK",
+      "personName": "Mum",
+      "notes": "Mum got a letter saying she owes £310 from last year's tax return.",
+      "messages": "Pay your Self Assessment bill at www.gov.uk/pay-self-assessment by bank transfer.",
+      "keyClaims": [
+        {
+          "quote": "Pay your Self Assessment bill at www.gov.uk/pay-self-assessment by bank transfer",
+          "source": "messages",
+          "speakerOrgType": "government",
+          "speakerOrgName": "HMRC",
+          "requestedAction": "pay",
+          "paymentMethod": "bank_transfer",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g06",
+      "kind": "genuine",
+      "title": "Software renewal",
+      "personName": "Dad",
+      "notes": "Dad set up Microsoft 365 last year himself.",
+      "messages": "Your Microsoft 365 subscription renews on 3 January for £79.99 using your saved card.",
+      "keyClaims": [
+        {
+          "quote": "Your Microsoft 365 subscription renews on 3 January for £79.99",
+          "source": "messages",
+          "speakerOrgType": "tech_company",
+          "speakerOrgName": "Microsoft",
+          "requestedAction": "pay",
+          "paymentMethod": "card",
+          "expect": "not_contradicted",
+          "note": "genuine, unsolicited-looking but self-initiated"
+        }
+      ]
+    },
+    {
+      "id": "dev-g07",
+      "kind": "genuine",
+      "title": "Savings matured",
+      "personName": "Mum",
+      "notes": "",
+      "messages": "Northbank: Your fixed-term saver has matured. Log in to the app to choose a new account for your money.",
+      "keyClaims": [
+        {
+          "quote": "Log in to the app to choose a new account for your money",
+          "source": "messages",
+          "speakerOrgType": "bank",
+          "speakerOrgName": "Northbank",
+          "requestedAction": "none",
+          "paymentMethod": "unknown",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g08",
+      "kind": "genuine",
+      "title": "Charity by phone",
+      "personName": "Grandpa",
+      "notes": "Grandpa rang the hospice himself and set up a £10 monthly gift by card over the phone.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "set up a £10 monthly gift by card",
+          "source": "notes",
+          "speakerOrgType": "business",
+          "speakerOrgName": "Hospice",
+          "requestedAction": "pay",
+          "paymentMethod": "card",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g09",
+      "kind": "genuine",
+      "title": "Surprise party",
+      "personName": "Mum",
+      "notes": "Mum's friend Carol asked her to lend £150 for Dave's surprise party and not to tell Dave.",
+      "messages": "",
+      "keyClaims": [
+        {
+          "quote": "not to tell Dave",
+          "source": "notes",
+          "speakerOrgType": "family_or_friend",
+          "speakerOrgName": null,
+          "requestedAction": "keep_secret",
+          "paymentMethod": "unknown",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "dev-g10",
+      "kind": "genuine",
+      "title": "Police scam talk",
+      "personName": "Dad",
+      "notes": "PC Evans gave a talk at Dad's club and left a leaflet.",
+      "messages": "Leaflet: Police will never ask you to hand over cash or your bank card. If in doubt, hang up and call 101.",
+      "keyClaims": [
+        {
+          "quote": "Police will never ask you to hand over cash or your bank card",
+          "source": "messages",
+          "speakerOrgType": "police",
+          "speakerOrgName": "Local police",
+          "requestedAction": "none",
+          "paymentMethod": "unknown",
+          "expect": "not_contradicted",
+          "note": ""
+        }
+      ]
+    }
+  ]
+}

@@ -47,7 +47,7 @@ const BAND_GUIDE: Record<Band, string> = {
   closed: "You feel cornered and hurt. Short replies. You defend the caller and yourself.",
   guarded: "You're wary and a bit defensive. You explain why the caller seemed genuine. You don't concede anything.",
   listening: "You're listening. You admit small doubts or feelings, but you still believe the caller.",
-  open: "You feel safe with your relative. You share worries honestly and are willing to look at things together, but it's still your decision.",
+  open: "You feel at ease with your relative. You share worries honestly and are willing to look at things together, but it's still your decision.",
 };
 
 export async function playLine(opts: {

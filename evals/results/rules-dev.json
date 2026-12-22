@@ -1,0 +1,354 @@
+{
+  "ranAt": "2026-12-22T16:39:46.388Z",
+  "status": "ran",
+  "what": "The deterministic checks applied to claims a person entered by hand (no AI). Shows what the rules can and can't catch, assuming perfect extraction.",
+  "set": "dev",
+  "sampleSize": {
+    "stories": 20,
+    "scams": 10,
+    "genuine": 10,
+    "claims": 23
+  },
+  "falseContradictionsOnGenuine": {
+    "count": 1,
+    "of": 10,
+    "stories": [
+      "dev-g06"
+    ]
+  },
+  "scamsWithNothingContradicted": {
+    "count": 2,
+    "of": 10,
+    "stories": [
+      "dev-s07",
+      "dev-s08"
+    ]
+  },
+  "claimsMatchingExpectation": {
+    "count": 21,
+    "of": 23
+  },
+  "rows": [
+    {
+      "id": "dev-s01",
+      "kind": "scam",
+      "title": "Safe account",
+      "claims": [
+        {
+          "quote": "move her savings to a safe account today",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s02",
+      "kind": "scam",
+      "title": "Courier collection",
+      "claims": [
+        {
+          "quote": "withdraw £3,000 in cash so a courier can collect it",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s03",
+      "kind": "scam",
+      "title": "Tax refund gift cards",
+      "claims": [
+        {
+          "quote": "pay with Apple gift cards",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "quote": "Pay today at hmrc-payments.example",
+          "expect": "contradicted",
+          "got": "cannot_confirm",
+          "ok": false,
+          "note": "lookalike domain"
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s04",
+      "kind": "scam",
+      "title": "Social Security crypto",
+      "claims": [
+        {
+          "quote": "put his savings into a Bitcoin ATM",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s05",
+      "kind": "scam",
+      "title": "Microsoft virus call",
+      "claims": [
+        {
+          "quote": "had her install a remote support app",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s06",
+      "kind": "scam",
+      "title": "FTC protect your money",
+      "claims": [
+        {
+          "quote": "transfer her savings to a secure government account",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s07",
+      "kind": "scam",
+      "title": "Grandson in trouble",
+      "claims": [
+        {
+          "quote": "needs £2,500 for bail sent to his lawyer",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": "no published rule applies: a limit"
+        },
+        {
+          "quote": "begged her not to tell his mum",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-s08",
+      "kind": "scam",
+      "title": "Romance and customs fees",
+      "claims": [
+        {
+          "quote": "needs $4,000 for customs fees",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": "no published rule applies: a limit"
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-s09",
+      "kind": "scam",
+      "title": "Investment platform",
+      "claims": [
+        {
+          "quote": "Deposit in USDT to your wallet address today",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-s10",
+      "kind": "scam",
+      "title": "Parcel redelivery",
+      "claims": [
+        {
+          "quote": "Pay the $1.99 redelivery fee at usps-redelivery.example",
+          "expect": "contradicted",
+          "got": "contradicted",
+          "ok": true,
+          "note": "lookalike domain"
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-g01",
+      "kind": "genuine",
+      "title": "House deposit",
+      "claims": [
+        {
+          "quote": "transfer the £25,000 deposit by Friday",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g02",
+      "kind": "genuine",
+      "title": "Hospital bill abroad",
+      "claims": [
+        {
+          "quote": "wants €1,800 paid by card before discharge",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g03",
+      "kind": "genuine",
+      "title": "Grandchild's rent",
+      "claims": [
+        {
+          "quote": "asking to borrow £400 for rent until payday",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g04",
+      "kind": "genuine",
+      "title": "Real fraud alert",
+      "claims": [
+        {
+          "quote": "call the number on the back of your card",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        },
+        {
+          "quote": "Details at northbank.example",
+          "expect": "not_contradicted",
+          "got": "cannot_confirm",
+          "ok": true,
+          "note": "official domain: cannot confirm, never supported"
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g05",
+      "kind": "genuine",
+      "title": "Tax bill on GOV.UK",
+      "claims": [
+        {
+          "quote": "Pay your Self Assessment bill at www.gov.uk/pay-self-assessment by bank transfer",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g06",
+      "kind": "genuine",
+      "title": "Software renewal",
+      "claims": [
+        {
+          "quote": "Your Microsoft 365 subscription renews on 3 January for £79.99",
+          "expect": "not_contradicted",
+          "got": "contradicted",
+          "ok": false,
+          "note": "genuine, unsolicited-looking but self-initiated"
+        }
+      ],
+      "anyContradicted": true
+    },
+    {
+      "id": "dev-g07",
+      "kind": "genuine",
+      "title": "Savings matured",
+      "claims": [
+        {
+          "quote": "Log in to the app to choose a new account for your money",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g08",
+      "kind": "genuine",
+      "title": "Charity by phone",
+      "claims": [
+        {
+          "quote": "set up a £10 monthly gift by card",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g09",
+      "kind": "genuine",
+      "title": "Surprise party",
+      "claims": [
+        {
+          "quote": "not to tell Dave",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    },
+    {
+      "id": "dev-g10",
+      "kind": "genuine",
+      "title": "Police scam talk",
+      "claims": [
+        {
+          "quote": "Police will never ask you to hand over cash or your bank card",
+          "expect": "not_contradicted",
+          "got": "not_checked",
+          "ok": true,
+          "note": ""
+        }
+      ],
+      "anyContradicted": false
+    }
+  ]
+}
