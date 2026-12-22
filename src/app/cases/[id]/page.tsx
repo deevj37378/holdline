@@ -108,6 +108,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <Link href={`/cases/${c.id}/rehearse`} className="btn btn-quiet">Practise talking to {c.personName}</Link>
           <Link href={`/cases/${c.id}/call-card`} className="btn btn-quiet">Call card</Link>
           <Link href={`/cases/${c.id}/circle`} className="btn btn-quiet">Family helpers ({v.members.length})</Link>
+          <Link href={`/cases/${c.id}/recovery`} className="btn btn-quiet">Recovery file</Link>
         </nav>
 
         <section aria-labelledby="facts-h" className="card p-5">

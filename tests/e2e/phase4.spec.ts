@@ -32,3 +32,26 @@ test("each visitor gets their own copy of the sample", async ({ page, browser })
   await expect(other.getByText("Margaret and the 'safe account'")).toHaveCount(0);
   await ctx.close();
 });
+
+test("recovery file is built from the case and printable", async ({ page }, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "See a sample case" }).click();
+  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Recovery file" }).click();
+  await expect(page.getByRole("heading", { name: "Recovery file: Margaret" })).toBeVisible();
+  await expect(page.getByText("claiming to be from Northbank")).toBeVisible();
+  await expect(page.getByText("northbank-secure[.]example").first()).toBeVisible();
+  await expect(page.getByText("Report Fraud (England, Wales and Northern Ireland)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
+  await page.screenshot({ path: shot("recovery", info.project.name), fullPage: true });
+});
+
+test("recovery file doesn't scroll sideways on a phone", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "See a sample case" }).click();
+  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Recovery file" }).click();
+  await expect(page.getByRole("heading", { name: "Recovery file: Margaret" })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
