@@ -1,0 +1,189 @@
+@import "tailwindcss";
+
+/*
+ * HoldLine design tokens.
+ * Calm kitchen-table feel: cool pale background, deep ink-blue text,
+ * one warm accent reserved for "the next step". Colour never carries meaning
+ * alone; every status also has words and a shape.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f2f5f8;
+  --surface: #ffffff;
+  --surface-sunk: #e8eef4;
+  --ink: #13284a;
+  --ink-soft: #3d5170;
+  --ink-faint: #5c6e8a;
+  --line: #8fa6c2;
+  --line-strong: #13284a;
+  --rule: #d3dde8;
+  --accent: #a84b14; /* warm, next step only. 5.9:1 on white */
+  --accent-bg: #fbeee4;
+  --differ: #7a4d00; /* "accounts differ" text, always paired with a break glyph */
+  --differ-bg: #fdf3dc;
+  --ok-bg: #e5f1ea;
+  --ok: #1d5a37;
+  --focus: #1f5fbf;
+  --danger-bg: #fbe9e9;
+  --danger: #8f1f1f;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunk: var(--surface-sunk);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-bg: var(--accent-bg);
+  --color-differ: var(--differ);
+  --color-differ-bg: var(--differ-bg);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 14px;
+}
+
+html {
+  font-size: 112.5%; /* 18px base */
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+/* Margaret's screens: 24px+ */
+.large-type {
+  font-size: 1.334rem;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+a {
+  color: var(--ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.6rem 1.25rem;
+    border-radius: 999px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #0b1a33;
+  }
+  .btn-accent {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-accent:hover:not(:disabled) {
+    background: #8c3e10;
+  }
+  .btn-quiet {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--surface-sunk);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-card);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.6rem 0.8rem;
+    border: 2px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field:focus-visible {
+    border-color: var(--focus);
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 52px;
+    padding: 0.6rem 0.9rem;
+    border: 2px solid var(--rule);
+    border-radius: 12px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .choice:has(input:checked) {
+    border-color: var(--ink);
+    background: var(--surface-sunk);
+  }
+  .choice:has(input:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .eyebrow {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
