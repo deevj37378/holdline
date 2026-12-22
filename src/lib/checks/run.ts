@@ -1,0 +1,92 @@
+import { compareToOfficial, defang } from "./domain";
+import { matchingRules, type ClaimFields } from "./process-rules";
+import type { ClaimStatus } from "./status";
+import type { RdapResult } from "./rdap";
+
+export type CheckDraft = {
+  kind: "domain" | "process";
+  status: ClaimStatus;
+  summary: string;
+  whatWasChecked: string;
+  cannotProve: string;
+  sourceUrl: string | null;
+  sourceTitle: string | null;
+  details: Record<string, unknown>;
+};
+
+export function processChecks(c: ClaimFields): CheckDraft[] {
+  return matchingRules(c).map((r) => ({
+    kind: "process",
+    status: "contradicted",
+    summary: `${r.publisher} says: “${r.policy}”`,
+    whatWasChecked: `Compared what was asked with ${r.publisher}'s published policy (read ${r.checkedOn}).`,
+    cannotProve: r.cannotProve,
+    sourceUrl: r.sourceUrl,
+    sourceTitle: r.sourceTitle,
+    details: { ruleId: r.id, ruleTitle: r.title },
+  }));
+}
+
+const DAY = 86_400_000;
+
+export function domainCheck(registrable: string, rdap: RdapResult | null, now = new Date()): CheckDraft {
+  const cmp = compareToOfficial(registrable);
+  const shown = defang(registrable);
+  if (cmp.kind === "official") {
+    return {
+      kind: "domain",
+      status: "supported",
+      summary: `${shown} is the real address of ${cmp.official.org}.`,
+      whatWasChecked: "Compared the address with our list of official addresses.",
+      cannotProve: "That the message really came from them. Anyone can paste a real address into a message.",
+      sourceUrl: cmp.official.sourceUrl,
+      sourceTitle: cmp.official.org,
+      details: { domain: registrable, official: cmp.official.domain, fictional: Boolean(cmp.official.fictional) },
+    };
+  }
+  if (cmp.kind === "lookalike") {
+    return {
+      kind: "domain",
+      status: "contradicted",
+      summary: `${shown} looks like ${defang(cmp.official.domain)} (${cmp.official.org}) but isn't it. ${cmp.reason}`,
+      whatWasChecked: "Compared the address, letter by letter, with our list of official addresses.",
+      cannotProve: "Who owns the look-alike address. Look-alike addresses are a common trick, but a few are harmless.",
+      sourceUrl: cmp.official.sourceUrl,
+      sourceTitle: cmp.official.org,
+      details: { domain: registrable, official: cmp.official.domain, reason: cmp.reason, fictional: Boolean(cmp.official.fictional) },
+    };
+  }
+  // Not on our list: report registration age if RDAP knows it. Never "bad" for a missing date.
+  if (rdap?.ok && rdap.registeredOn) {
+    const days = Math.max(0, Math.floor((now.getTime() - Date.parse(rdap.registeredOn)) / DAY));
+    return {
+      kind: "domain",
+      status: "cannot_confirm",
+      summary:
+        days < 90
+          ? `${shown} was registered ${days === 0 ? "today" : `${days} day${days === 1 ? "" : "s"} ago`} (${rdap.registeredOn}). Very new addresses are common in scams.`
+          : `${shown} was registered on ${rdap.registeredOn}.`,
+      whatWasChecked: "Looked up the registration date in the public domain registry (RDAP). We did not visit the site.",
+      cannotProve: "Who runs the site, or whether it's genuine. Age alone proves nothing either way.",
+      sourceUrl: rdap.rdapUrl,
+      sourceTitle: "RDAP registry record",
+      details: { domain: registrable, registeredOn: rdap.registeredOn, ageDays: days, registrar: rdap.registrar },
+    };
+  }
+  const why =
+    !rdap || !rdap.ok
+      ? rdap && !rdap.ok && rdap.reason === "invalid"
+        ? "This address can't be looked up (it's a reserved example address)."
+        : "The registry didn't give a registration date."
+      : "The registry record has no registration date.";
+  return {
+    kind: "domain",
+    status: "cannot_confirm",
+    summary: `${shown}: ${why}`,
+    whatWasChecked: "Tried to look up the registration date in the public registry (RDAP). We did not visit the site.",
+    cannotProve: "Anything about the site. A missing date is not a warning sign.",
+    sourceUrl: null,
+    sourceTitle: null,
+    details: { domain: registrable, rdap: rdap && !rdap.ok ? rdap.reason : "no_date" },
+  };
+}

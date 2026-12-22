@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   poweredByHeader: false,
   serverExternalPackages: ["postgres"],
+  // Screenshots (4 MB total) travel to a server action; the base64 is never stored.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

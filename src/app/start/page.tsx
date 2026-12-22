@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Start" };
 
 export default async function StartPage() {
   const s = await getSession();
-  if (s) redirect("/cases");
+  if (s) redirect("/cases/new");
   return (
     <>
       <SiteHeader />
@@ -20,7 +20,7 @@ export default async function StartPage() {
           can add an email and password later and keep everything.
         </p>
         <div className="mt-6 grid gap-4">
-          <GuestButton next="/cases" />
+          <GuestButton next="/cases/new" />
           <p>
             Already have an account? <Link href="/sign-in">Sign in</Link>
           </p>

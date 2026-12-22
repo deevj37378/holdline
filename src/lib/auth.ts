@@ -38,8 +38,9 @@ export const auth = betterAuth({
     max: 60,
     customRules: {
       "/sign-in/email": { window: 60, max: 8 },
-      "/sign-up/email": { window: 60, max: 5 },
-      "/sign-in/anonymous": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: process.env.NODE_ENV === "production" ? 5 : 100 },
+      // Higher outside production so local test runs from one IP don't trip it.
+      "/sign-in/anonymous": { window: 60, max: process.env.NODE_ENV === "production" ? 10 : 200 },
     },
   },
   trustedOrigins: [baseURL, ...(process.env.VERCEL_BRANCH_URL ? [`https://${process.env.VERCEL_BRANCH_URL}`] : [])],

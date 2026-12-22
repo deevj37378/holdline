@@ -8,6 +8,7 @@ import {
   primaryKey,
   index,
   bigint,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 /* ---------- Better Auth tables (shape required by better-auth core) ---------- */
@@ -98,4 +99,196 @@ export const aiSpend = pgTable(
     calls: integer("calls").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.day, t.model] })],
+);
+
+/* ---------- Cases ---------- */
+
+export const caseTable = pgTable("case", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  /** First name or how the relative refers to them, e.g. "Mum" or "Margaret". */
+  personName: text("person_name").notNull(),
+  personAge: integer("person_age"),
+  country: text("country"), // emergency pack code
+  isSample: boolean("is_sample").notNull().default(false),
+  /** Facts the rule engine needs; set by the relative, never by the AI. */
+  dangerToLife: boolean("danger_to_life").notNull().default(false),
+  moneyMovingNow: boolean("money_moving_now").notNull().default(false),
+  bankContacted: text("bank_contacted").notNull().default("unknown"), // yes | no | unknown
+  talkPractisedAt: timestamp("talk_practised_at", { withTimezone: true }),
+  talkHadAt: timestamp("talk_had_at", { withTimezone: true }),
+  gaps: jsonb("gaps").$type<string[]>().notNull().default([]),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const caseMember = pgTable(
+  "case_member",
+  {
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // owner | helper
+    displayName: text("display_name").notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.caseId, t.userId] }), index("case_member_user_idx").on(t.userId)],
+);
+
+/**
+ * One account of the story: what someone said, when, to whom. Pasted messages,
+ * what Margaret told Anna on the phone, what she later shared herself.
+ * `text` is the source every quote is checked against.
+ */
+export const storyAccount = pgTable(
+  "story_account",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // message | told_to_family | shared_by_person | note
+    givenBy: text("given_by").notNull(),
+    givenTo: text("given_to"),
+    occurredOn: text("occurred_on"), // free text date the user gave, e.g. "Mon 2 Dec"
+    text: text("text").notNull(),
+    injectionWarnings: jsonb("injection_warnings").$type<string[]>().notNull().default([]),
+    screenshotCount: integer("screenshot_count").notNull().default(0),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("story_account_case_idx").on(t.caseId)],
+);
+
+export const casePerson = pgTable(
+  "case_person",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    role: text("role").notNull(), // person_at_risk | caller_or_sender | named_person | family | other
+    description: text("description"),
+  },
+  (t) => [index("case_person_case_idx").on(t.caseId)],
+);
+
+export const caseOrg = pgTable(
+  "case_org",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    orgType: text("org_type").notNull(),
+  },
+  (t) => [index("case_org_case_idx").on(t.caseId)],
+);
+
+export const payment = pgTable(
+  "payment",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    accountId: text("account_id").references(() => storyAccount.id, { onDelete: "set null" }),
+    status: text("status").notNull(), // made | planned
+    amount: text("amount"), // decimal as text, as stated
+    currency: text("currency"),
+    payee: text("payee"),
+    method: text("method"),
+    date: text("date"),
+    reason: text("reason"),
+    quote: text("quote"),
+  },
+  (t) => [index("payment_case_idx").on(t.caseId)],
+);
+
+export const claim = pgTable(
+  "claim",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => storyAccount.id, { onDelete: "cascade" }),
+    quote: text("quote").notNull(),
+    summary: text("summary").notNull(),
+    saidBy: text("said_by").notNull(),
+    /** Structured fields used by deterministic checks. */
+    speakerOrgType: text("speaker_org_type").notNull().default("unknown"),
+    speakerOrgName: text("speaker_org_name"),
+    requestedAction: text("requested_action").notNull().default("none"),
+    paymentMethod: text("payment_method").notNull().default("unknown"),
+    domains: jsonb("domains").$type<string[]>().notNull().default([]),
+    namedPerson: text("named_person"),
+    suggestedRuleId: text("suggested_rule_id"),
+    /** Derived by code from the checks below. */
+    status: text("status").notNull().default("not_checked"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("claim_case_idx").on(t.caseId)],
+);
+
+export const claimCheck = pgTable(
+  "claim_check",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    claimId: text("claim_id")
+      .notNull()
+      .references(() => claim.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // domain | process | people | call
+    status: text("status").notNull(), // contradicted | supported | cannot_confirm | not_checked
+    summary: text("summary").notNull(),
+    whatWasChecked: text("what_was_checked").notNull(),
+    cannotProve: text("cannot_prove").notNull(),
+    sourceUrl: text("source_url"),
+    sourceTitle: text("source_title"),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("claim_check_claim_idx").on(t.claimId)],
+);
+
+/** Things that happened that aren't a quoted claim: "Anna called, Margaret hung up". */
+export const caseEvent = pgTable(
+  "case_event",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    occurredOn: text("occurred_on"),
+    text: text("text").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("case_event_case_idx").on(t.caseId)],
+);
+
+export const activity = pgTable(
+  "activity",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    actorId: text("actor_id"),
+    actorName: text("actor_name").notNull(),
+    action: text("action").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("activity_case_idx").on(t.caseId)],
 );

@@ -41,7 +41,8 @@ test("emergency mode for the US lists the elder fraud hotline", async ({ page })
 test("guest access then upgrade to an account keeps the session", async ({ page }, info) => {
   await page.goto("/start");
   await page.getByRole("button", { name: "Continue without an account" }).click();
-  await expect(page).toHaveURL(/\/cases/);
+  await expect(page).toHaveURL(/\/cases\/new/);
+  await page.goto("/cases");
   await expect(page.getByText("No cases yet.")).toBeVisible();
   await page.getByRole("link", { name: /Guest/ }).click();
   const email = `e2e-${Date.now()}-${info.project.name}@example.com`;

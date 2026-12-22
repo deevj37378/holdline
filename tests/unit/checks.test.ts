@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { quoteExists, normaliseForQuote } from "@/lib/text/quote";
+import { compareToOfficial, extractDomains, registrableDomain, defang } from "@/lib/checks/domain";
+import { skeleton, editDistance } from "@/lib/checks/confusables";
+import { matchingRules, type ClaimFields } from "@/lib/checks/process-rules";
+import { combineStatuses } from "@/lib/checks/status";
+import { domainCheck, processChecks } from "@/lib/checks/run";
+import { parseRdap, isPrivateAddress } from "@/lib/checks/rdap";
+
+describe("quote verification", () => {
+  const src = "He said:  “Your savings are at risk” — move them today.\nDon’t tell your bank.";
+  it("matches across curly quotes, dashes, whitespace and case", () => {
+    expect(quoteExists('"your savings are at risk" - move them today.', src)).toBe(true);
+    expect(quoteExists("Don't tell your bank", src)).toBe(true);
+  });
+  it("rejects invented or altered quotes", () => {
+    expect(quoteExists("Your savings are safe", src)).toBe(false);
+    expect(quoteExists("ok", src)).toBe(false);
+  });
+  it("normalises NBSP and ellipsis", () => {
+    expect(normaliseForQuote("a b…")).toBe("a b...");
+  });
+});
+
+describe("domains", () => {
+  it("extracts registrable domains including defanged ones, never URLs paths", () => {
+    const d = extractDomains("Go to https://login.northbank-secure.example/verify or www.paypa1.com and hxxps://evil[.]co.uk/x");
+    expect(d).toEqual(expect.arrayContaining(["northbank-secure.example", "paypa1.com", "evil.co.uk"]));
+  });
+  it("uses the public suffix list", () => {
+    expect(registrableDomain("a.b.example.co.uk")).toBe("example.co.uk");
+    expect(registrableDomain("https://www.gov.uk/x")).toBe("www.gov.uk"); // gov.uk is itself a public suffix
+    expect(compareToOfficial("www.gov.uk").kind).toBe("official");
+  });
+  it("finds look-alikes: digit swap, extra words, Cyrillic letters", () => {
+    expect(compareToOfficial("paypa1.com").kind).toBe("lookalike");
+    expect(compareToOfficial("northbank-secure.example").kind).toBe("lookalike");
+    expect(compareToOfficial("xn--pypal-4ve.com").kind).toBe("lookalike"); // pаypal with Cyrillic а
+    expect(compareToOfficial("rnicrosoft.com").kind).toBe("lookalike");
+  });
+  it("recognises official and unrelated addresses", () => {
+    expect(compareToOfficial("gov.uk").kind).toBe("official");
+    expect(compareToOfficial("gardeningclub.org").kind).toBe("unrelated");
+  });
+  it("defangs for display", () => expect(defang("a.b.com")).toBe("a[.]b[.]com"));
+  it("skeleton and distance helpers", () => {
+    expect(skeleton("rnicrosoft")).toBe(skeleton("microsoft"));
+    expect(editDistance("paypal", "paypla")).toBe(1);
+  });
+});
+
+describe("domain check statuses", () => {
+  const now = new Date("2026-12-22T00:00:00Z");
+  it("missing registration date is cannot_confirm, never contradicted", () => {
+    expect(domainCheck("gardeningclub.org", { ok: false, reason: "unavailable" }, now).status).toBe("cannot_confirm");
+    expect(domainCheck("gardeningclub.org", null, now).summary).not.toMatch(/scam/i);
+  });
+  it("young domain is reported but still cannot_confirm", () => {
+    const c = domainCheck("fresh-site.com", { ok: true, registeredOn: "2026-12-10", registrar: null, rdapUrl: "https://rdap.example" }, now);
+    expect(c.status).toBe("cannot_confirm");
+    expect(c.summary).toMatch(/12 days ago/);
+  });
+  it("look-alike is contradicted and defanged", () => {
+    const c = domainCheck("northbank-secure.example", null, now);
+    expect(c.status).toBe("contradicted");
+    expect(c.summary).toContain("northbank-secure[.]example");
+  });
+});
+
+describe("process rules", () => {
+  const base: ClaimFields = { speakerOrgType: "bank", requestedAction: "move_money_to_protect", paymentMethod: "bank_transfer", quote: "move your savings to a safe account today" };
+  it("contradicts a bank asking to move money to a safe account", () => {
+    expect(matchingRules(base).map((r) => r.id)).toEqual(["safe-account"]);
+    expect(processChecks(base)[0].status).toBe("contradicted");
+  });
+  it("needs the structured fields, not just keywords", () => {
+    expect(matchingRules({ ...base, speakerOrgType: "family_or_friend" })).toHaveLength(0);
+    expect(matchingRules({ ...base, requestedAction: "pay" })).toHaveLength(0);
+  });
+  it("needs the quote to mention the request even when fields match", () => {
+    expect(matchingRules({ ...base, quote: "please call me back on this number" })).toHaveLength(0);
+  });
+  it("genuine odd cases don't trigger: a solicitor asking for a house deposit by bank transfer", () => {
+    expect(
+      matchingRules({ speakerOrgType: "business", requestedAction: "pay", paymentMethod: "bank_transfer", quote: "please transfer the deposit of 25,000 to our client account" }),
+    ).toHaveLength(0);
+  });
+  it("gift cards for a government payment", () => {
+    expect(
+      matchingRules({ speakerOrgType: "government", requestedAction: "pay", paymentMethod: "gift_card", quote: "pay the fine with Google Play gift cards" }).map((r) => r.id),
+    ).toContain("gift-card-payment");
+  });
+  it("grandchild asking for gift cards is not covered by business rules", () => {
+    expect(matchingRules({ speakerOrgType: "family_or_friend", requestedAction: "buy_gift_cards", paymentMethod: "gift_card", quote: "buy me gift cards" })).toHaveLength(0);
+  });
+});
+
+describe("status combination", () => {
+  it("contradiction wins", () => expect(combineStatuses(["supported", "contradicted"])).toBe("contradicted"));
+  it("empty is not_checked", () => expect(combineStatuses([])).toBe("not_checked"));
+});
+
+describe("rdap helpers", () => {
+  it("parses registration date and registrar", () => {
+    expect(
+      parseRdap({ events: [{ eventAction: "registration", eventDate: "2026-12-01T10:00:00Z" }], entities: [{ roles: ["registrar"], vcardArray: ["vcard", [["fn", {}, "text", "Example Registrar"]]] }] }),
+    ).toEqual({ registeredOn: "2026-12-01", registrar: "Example Registrar" });
+  });
+  it("blocks private addresses", () => {
+    for (const ip of ["10.0.0.1", "127.0.0.1", "169.254.169.254", "192.168.1.1", "::1", "fd00::1"]) expect(isPrivateAddress(ip)).toBe(true);
+    expect(isPrivateAddress("93.184.216.34")).toBe(false);
+  });
+});

@@ -1,0 +1,273 @@
+import { notFound, redirect } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { getSession } from "@/lib/auth";
+import { getCaseView } from "@/lib/cases/repo";
+import { NotFoundError } from "@/lib/cases/access";
+import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
+import { HoldLine, HoldLineItem } from "@/components/HoldLine";
+import { StatusBadge } from "@/components/StatusBadge";
+import { nextStep } from "@/lib/next-step";
+import { NOTHING_CONTRADICTS, type ClaimStatus } from "@/lib/checks/status";
+import { METHOD_LABEL } from "@/lib/labels";
+import type { ClaimPaymentMethod } from "@/lib/checks/process-rules";
+import { addEventAction, deleteCaseAction, recheckClaimAction, updateFactsAction } from "../actions";
+import { BreakGlyph } from "../new/DraftEditor";
+
+export const metadata: Metadata = { title: "Case", robots: { index: false } };
+
+export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const s = await getSession();
+  if (!s) redirect("/start");
+  let v;
+  try {
+    v = await getCaseView(id, s.user.id);
+  } catch (e) {
+    if (e instanceof NotFoundError) notFound();
+    throw e;
+  }
+  const c = v.case;
+  const step = nextStep(
+    {
+      dangerToLife: c.dangerToLife,
+      moneyMovingNow: c.moneyMovingNow,
+      bankContacted: c.bankContacted as "yes" | "no" | "unknown",
+      anyPaymentMadeOrPlanned: v.payments.length > 0,
+      unansweredPeopleChecks: 0,
+      peopleToAsk: 0,
+      talkPractised: Boolean(c.talkPractisedAt),
+      talkHad: Boolean(c.talkHadAt),
+    },
+    c.id,
+  );
+  const anyContradicted = v.claims.some((x) => x.status === "contradicted");
+  const warnings = [...new Set(v.accounts.flatMap((a) => a.injectionWarnings))];
+
+  type Item =
+    | { kind: "account"; at: Date; a: (typeof v.accounts)[number] }
+    | { kind: "event"; at: Date; e: (typeof v.events)[number] };
+  const items: Item[] = [
+    ...v.accounts.map((a) => ({ kind: "account" as const, at: a.createdAt, a })),
+    ...v.events.map((e) => ({ kind: "event" as const, at: e.createdAt, e })),
+  ].sort((x, y) => x.at.getTime() - y.at.getTime());
+
+  return (
+    <>
+      <SiteHeader caseId={c.id} right={<Link href="/cases" className="font-semibold">Your cases</Link>} />
+      <main id="main" className="mx-auto grid max-w-3xl gap-8 px-4 pb-10 pt-6">
+        <div>
+          {c.isSample && <p className="eyebrow mb-1 text-accent">Sample case</p>}
+          <h1 className="text-[1.9rem] font-bold leading-tight">{c.title}</h1>
+          <p className="text-ink-soft">
+            {v.claims.length} claim{v.claims.length === 1 ? "" : "s"} · {v.payments.length} payment{v.payments.length === 1 ? "" : "s"} · You&apos;re the {v.access.role}
+          </p>
+        </div>
+
+        <section aria-labelledby="next-h" className="card border-2 border-accent bg-accent-bg p-5">
+          <p className="eyebrow text-accent" id="next-h">Next step</p>
+          <h2 className="mt-1 text-[1.4rem] font-bold">{step.title}</h2>
+          <p className="mt-1">
+            <span className="font-semibold">Why this? </span>
+            {step.why}
+          </p>
+          <Link href={step.action.href} className="btn btn-accent mt-4">
+            {step.action.label}
+          </Link>
+        </section>
+
+        <section aria-labelledby="facts-h" className="card p-5">
+          <h2 id="facts-h" className="text-[1.2rem] font-bold">A few facts only you can tell us</h2>
+          <form action={updateFactsAction.bind(null, c.id)} className="mt-3 grid gap-4">
+            <fieldset>
+              <legend className="font-semibold">Has the bank been told?</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(["yes", "no", "unknown"] as const).map((b) => (
+                  <label key={b} className="choice">
+                    <input type="radio" name="bankContacted" value={b} defaultChecked={c.bankContacted === b} className="h-5 w-5" />
+                    {b === "yes" ? "Yes" : b === "no" ? "No" : "Don't know"}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="font-semibold">Have you had the conversation yet?</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <label className="choice"><input type="radio" name="talkHad" value="yes" defaultChecked={Boolean(c.talkHadAt)} className="h-5 w-5" />Yes</label>
+                <label className="choice"><input type="radio" name="talkHad" value="no" defaultChecked={!c.talkHadAt} className="h-5 w-5" />Not yet</label>
+              </div>
+            </fieldset>
+            <button className="btn btn-primary justify-self-start">Save these facts</button>
+          </form>
+        </section>
+
+        {warnings.length > 0 && (
+          <section className="card border-2 border-differ bg-differ-bg p-4" aria-label="Warning signs in the messages">
+            <h2 className="flex items-center gap-2 font-bold text-differ"><BreakGlyph /> Something in these messages is written for a computer, not a person</h2>
+            <ul className="mt-2 grid list-disc gap-1 pl-6">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          </section>
+        )}
+
+        <section aria-labelledby="tl-h" id="claims">
+          <h2 id="tl-h" className="text-[1.5rem] font-bold">What was said, and when</h2>
+          {!anyContradicted && v.claims.length > 0 && <p className="mt-1 font-semibold">{NOTHING_CONTRADICTS}</p>}
+          <div className="mt-4">
+            {items.length === 0 ? (
+              <p className="card p-4 text-ink-soft">Nothing on the timeline yet.</p>
+            ) : (
+              <HoldLine label="Timeline">
+                {items.map((it) =>
+                  it.kind === "event" ? (
+                    <HoldLineItem key={it.e.id} node="event">
+                      <p className="text-[0.9rem] text-ink-faint">{it.e.occurredOn ?? it.e.createdAt.toISOString().slice(0, 10)}</p>
+                      <p className="whitespace-pre-line">{it.e.text}</p>
+                    </HoldLineItem>
+                  ) : (
+                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} />
+                  ),
+                )}
+              </HoldLine>
+            )}
+          </div>
+        </section>
+
+        {c.gaps.length > 0 && (
+          <section aria-labelledby="gaps-h">
+            <h2 id="gaps-h" className="text-[1.3rem] font-bold">What we don&apos;t know yet</h2>
+            <ul className="mt-2 grid list-disc gap-1 pl-6">{c.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+          </section>
+        )}
+
+        <section aria-labelledby="add-h" id="add-event" className="card p-5">
+          <h2 id="add-h" className="text-[1.2rem] font-bold">Add something that happened</h2>
+          <form action={addEventAction.bind(null, c.id)} className="mt-3 grid gap-3">
+            <label className="grid gap-1">
+              <span className="font-semibold">What happened</span>
+              <textarea name="text" required maxLength={1000} rows={3} className="field" placeholder="e.g. I called Mum and she hung up when I said scam." />
+            </label>
+            <label className="grid gap-1">
+              <span className="font-semibold">When (optional)</span>
+              <input name="occurredOn" maxLength={60} className="field" placeholder="e.g. Tuesday evening" />
+            </label>
+            <button className="btn btn-primary justify-self-start">Add to the timeline</button>
+          </form>
+        </section>
+
+        <section aria-labelledby="act-h">
+          <h2 id="act-h" className="text-[1.2rem] font-bold">Activity</h2>
+          <ul className="mt-2 grid gap-1 text-[0.95rem] text-ink-soft">
+            {v.activity.map((a) => (
+              <li key={a.id}>
+                {a.at.toISOString().slice(0, 16).replace("T", " ")} · {a.actorName}: {a.action}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {v.access.role === "owner" && (
+          <section aria-labelledby="del-h" className="card border-rule p-5">
+            <h2 id="del-h" className="text-[1.2rem] font-bold">Delete this case</h2>
+            <p className="mt-1 text-ink-soft">This removes everything in it for everyone, straight away. It can&apos;t be undone. Cases are also deleted automatically 90 days after the last activity.</p>
+            <form action={deleteCaseAction.bind(null, c.id)} className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <label className="grid gap-1">
+                <span className="font-semibold">Type &quot;delete&quot; to confirm</span>
+                <input name="confirm" className="field" autoComplete="off" pattern="delete" required />
+              </label>
+              <button className="btn btn-quiet border-danger text-danger">Delete everything</button>
+            </form>
+          </section>
+        )}
+      </main>
+      <SiteFooter />
+    </>
+  );
+}
+
+type View = Awaited<ReturnType<typeof getCaseView>>;
+
+function AccountItems({ a, v, caseId }: { a: View["accounts"][number]; v: View; caseId: string }) {
+  const claims = v.claims.filter((c) => c.accountId === a.id);
+  const payments = v.payments.filter((p) => p.accountId === a.id);
+  const kindLabel = a.kind === "message" ? "Message" : a.kind === "shared_by_person" ? `${a.givenBy} shared` : "What you were told";
+  return (
+    <>
+      <HoldLineItem node="said">
+        <p className="text-[0.9rem] text-ink-faint">
+          {kindLabel} · from {a.givenBy}
+          {a.givenTo ? ` to ${a.givenTo}` : ""}
+          {a.occurredOn ? ` · ${a.occurredOn}` : ""}
+        </p>
+        <details className="mt-1">
+          <summary className="cursor-pointer font-semibold">Show the full text</summary>
+          <p className="mt-2 whitespace-pre-line rounded-lg bg-sunk p-3 text-[0.95rem]">{a.text}</p>
+        </details>
+        {claims.length > 0 && (
+          <ul className="mt-3 grid gap-3">
+            {claims.map((cl) => (
+              <ClaimCard key={cl.id} cl={cl} checks={v.checks.filter((k) => k.claimId === cl.id)} caseId={caseId} />
+            ))}
+          </ul>
+        )}
+      </HoldLineItem>
+      {payments.map((p) => (
+        <HoldLineItem key={p.id} node={p.status === "made" ? "payment" : "planned"}>
+          <p className="font-bold">
+            {p.status === "made" ? "Payment made" : "Payment planned"}
+            {p.amount ? `: ${p.amount}${p.currency ? ` ${p.currency}` : ""}` : ""}
+          </p>
+          <p className="text-ink-soft">
+            {[p.payee && `to ${p.payee}`, p.method && p.method !== "unknown" && METHOD_LABEL[p.method as ClaimPaymentMethod], p.date].filter(Boolean).join(" · ") || "Details not known yet"}
+          </p>
+        </HoldLineItem>
+      ))}
+    </>
+  );
+}
+
+function ClaimCard({ cl, checks, caseId }: { cl: View["claims"][number]; checks: View["checks"]; caseId: string }) {
+  return (
+    <li className="card p-4">
+      <details>
+        <summary className="cursor-pointer list-none">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <p className="font-semibold">{cl.summary}</p>
+            <StatusBadge status={cl.status as ClaimStatus} />
+          </div>
+          <p className="mt-1 text-[0.9rem] text-ink-faint">Said by {cl.saidBy} · <span className="underline">Show the quote and checks</span></p>
+        </summary>
+        <blockquote className="mt-3 border-l-4 border-line pl-3 italic">&ldquo;{cl.quote}&rdquo;</blockquote>
+        {checks.length === 0 ? (
+          <p className="mt-3 text-ink-soft">No automatic check applies to this claim. {cl.namedPerson ? `${cl.namedPerson} could be asked directly.` : "Someone may be able to check it by phone."}</p>
+        ) : (
+          <ul className="mt-3 grid gap-3">
+            {checks.map((k) => (
+              <li key={k.id} className="rounded-lg bg-sunk p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge status={k.status as ClaimStatus} />
+                  <span className="text-[0.85rem] text-ink-faint">{k.kind === "domain" ? "Website check" : k.kind === "process" ? "Known process" : k.kind}</span>
+                </div>
+                <p className="mt-2">{k.summary}</p>
+                <dl className="mt-2 grid gap-1 text-[0.92rem]">
+                  <div><dt className="inline font-semibold">What we checked: </dt><dd className="inline">{k.whatWasChecked}</dd></div>
+                  <div><dt className="inline font-semibold">What this can&apos;t prove: </dt><dd className="inline">{k.cannotProve}</dd></div>
+                  <div><dt className="inline font-semibold">Checked: </dt><dd className="inline">{k.checkedAt.toISOString().slice(0, 16).replace("T", " ")} UTC</dd></div>
+                  {k.sourceUrl && (
+                    <div>
+                      <dt className="inline font-semibold">Source: </dt>
+                      <dd className="inline"><a href={k.sourceUrl} target="_blank" rel="noopener noreferrer">{k.sourceTitle ?? k.sourceUrl}</a></dd>
+                    </div>
+                  )}
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
+        {cl.domains.length > 0 && (
+          <form action={recheckClaimAction.bind(null, caseId, cl.id)} className="mt-3">
+            <button className="btn btn-quiet">Check the website again</button>
+          </form>
+        )}
+      </details>
+    </li>
+  );
+}

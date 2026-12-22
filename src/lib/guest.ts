@@ -10,7 +10,13 @@ import { sql } from "drizzle-orm";
  * Each case-owning table is listed in GUEST_OWNED_COLUMNS so the transfer stays
  * complete as the schema grows (a unit test checks the list against the schema).
  */
-export const GUEST_OWNED_COLUMNS: { table: string; column: string }[] = [];
+export const GUEST_OWNED_COLUMNS: { table: string; column: string }[] = [
+  { table: "case_member", column: "user_id" },
+  { table: "case", column: "created_by" },
+  { table: "story_account", column: "created_by" },
+  { table: "case_event", column: "created_by" },
+  { table: "activity", column: "actor_id" },
+];
 
 export async function transferGuestData(fromUserId: string, toUserId: string) {
   if (fromUserId === toUserId) return;
