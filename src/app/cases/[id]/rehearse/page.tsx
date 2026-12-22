@@ -41,8 +41,10 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
         <div>
           <h1 className="text-[1.9rem] font-bold leading-tight">Practise talking to {name}</h1>
           <p className="mt-2">
-            You&apos;ll talk to an AI playing {name}, based on this case. It&apos;s a rehearsal: the real {name} may react
-            differently. The aim isn&apos;t to win the argument. It&apos;s to keep {name} talking, and to ask for one small thing:
+            {aiOk
+              ? `You'll talk to an AI playing ${name}, based on this case.`
+              : `The AI isn't available right now, so you can practise with fixed, written replies instead. They won't always match what you said.`}{" "}
+            It&apos;s a rehearsal: the real {name} may react differently. The aim isn&apos;t to win the argument. It&apos;s to keep {name} talking, and to ask for one small thing:
             a pause before the next payment.
           </p>
         </div>
@@ -63,7 +65,7 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
             </div>
           </fieldset>
 
-          <details className="card p-4">
+          <details className="card p-4" open>
             <summary className="cursor-pointer font-semibold">What the AI will know about {name} (you can change it)</summary>
             <div className="mt-4 grid gap-4">
               <input type="hidden" name="callsThem" value={name} />
@@ -104,6 +106,7 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
             </div>
           </fieldset>
 
+          <p className="text-[0.95rem] text-ink-soft">Practice conversations are visible to everyone helping on this case.</p>
           <button className="btn btn-accent justify-self-start">Start practising</button>
         </form>
 

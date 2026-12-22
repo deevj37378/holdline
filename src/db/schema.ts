@@ -7,6 +7,7 @@ import {
   date,
   primaryKey,
   index,
+  uniqueIndex,
   bigint,
   jsonb,
 } from "drizzle-orm/pg-core";
@@ -115,8 +116,11 @@ export const caseTable = pgTable("case", {
   dangerToLife: boolean("danger_to_life").notNull().default(false),
   moneyMovingNow: boolean("money_moving_now").notNull().default(false),
   bankContacted: text("bank_contacted").notNull().default("unknown"), // yes | no | unknown
+  moneyStatus: text("money_status").notNull().default("unknown"), // sent | planned | none | unknown
   talkPractisedAt: timestamp("talk_practised_at", { withTimezone: true }),
   talkHadAt: timestamp("talk_had_at", { withTimezone: true }),
+  /** One main person to talk to them, so they aren't surrounded. */
+  mainTalkerUserId: text("main_talker_user_id"),
   gaps: jsonb("gaps").$type<string[]>().notNull().default([]),
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -339,5 +343,89 @@ export const rehearsalTurn = pgTable(
     outcome: text("outcome").notNull().default("continuing"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("rehearsal_turn_r_idx").on(t.rehearsalId, t.idx)],
+  (t) => [uniqueIndex("rehearsal_turn_r_idx").on(t.rehearsalId, t.idx)],
+);
+
+/* ---------- Share links, facts, circle ---------- */
+
+/**
+ * Single-purpose share links. Only a SHA-256 hash of the 256-bit token is stored.
+ * Opening a link never changes anything; only a POST (button press) does.
+ */
+export const shareLink = pgTable(
+  "share_link",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    purpose: text("purpose").notNull(), // people_check | check_together | circle_invite
+    tokenHash: text("token_hash").notNull().unique(),
+    createdBy: text("created_by").notNull(),
+    askerName: text("asker_name").notNull(),
+    recipientName: text("recipient_name").notNull(),
+    question: text("question"),
+    claimId: text("claim_id"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    answer: text("answer"), // people_check: yes | no | call_me ; check_together: shared | call_only
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("share_link_case_idx").on(t.caseId)],
+);
+
+/** Structured facts from one account, used by the story-change check. Each carries an exact quote. */
+export const accountFact = pgTable(
+  "account_fact",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    accountId: text("account_id")
+      .notNull()
+      .references(() => storyAccount.id, { onDelete: "cascade" }),
+    field: text("field").notNull(), // payee | amount | reason | organisation | how_met | secrecy_asked_by
+    value: text("value").notNull(),
+    quote: text("quote").notNull(),
+  },
+  (t) => [index("account_fact_case_idx").on(t.caseId)],
+);
+
+export const task = pgTable(
+  "task",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    kind: text("kind").notNull().default("other"), // call_check | call_bank | talk | other
+    claimId: text("claim_id"),
+    assigneeUserId: text("assignee_user_id"),
+    status: text("status").notNull().default("open"), // open | done
+    /** "Call it yourself": who called, which number, where they found it, what was said. */
+    callRecord: jsonb("call_record").$type<{ caller: string; number: string; foundWhere: string; whatWasSaid: string; result: "confirmed" | "denied" | "unclear" } | null>(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("task_case_idx").on(t.caseId)],
+);
+
+export const note = pgTable(
+  "note",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => caseTable.id, { onDelete: "cascade" }),
+    authorId: text("author_id").notNull(),
+    authorName: text("author_name").notNull(),
+    text: text("text").notNull(),
+    /** Private to the family unless marked shared. Shared notes may be shown to the person. */
+    shared: boolean("shared").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("note_case_idx").on(t.caseId)],
 );

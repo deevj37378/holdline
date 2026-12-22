@@ -19,7 +19,8 @@ export function buildCallCard(input: { name: string; lines: Line[]; claims: Clai
 
   const practisedQs = helpful
     .filter((l) => l.moves.some((m) => m.move === "open_question"))
-    .map((l) => l.text)
+    .map((l) => (l.text.match(/[^.!?]*\?/g) ?? []).map((q) => q.trim()).filter((q) => q.split(/\s+/).length >= 3).pop() ?? "")
+    .filter((q) => q && q !== best?.text)
     .filter((t, i, a) => a.indexOf(t) === i)
     .slice(0, 3);
   const org = input.orgName ?? "them";
@@ -41,6 +42,8 @@ export function buildCallCard(input: { name: string; lines: Line[]; claims: Clai
   } else if (domain) {
     const off = domain.checks.find((k) => k.kind === "domain")?.details?.official;
     checkTogether = `Together, look up ${typeof off === "string" ? off.replace(/\./g, "[.]") : "the official website"} yourselves (not from a link in a message), and compare it with the address in the message.`;
+  } else if (input.claims[0]) {
+    checkTogether = `Together, call ${input.orgName ?? "the organisation"} on a number you find yourselves (the back of the card, or their official website), and ask whether this is real: \u201c${input.claims[0].summary.replace(/\.$/, "")}\u201d.`;
   } else {
     checkTogether = `Together, call the organisation on a number you find yourselves (the back of the card, or their official website), and ask if the request is real.`;
   }

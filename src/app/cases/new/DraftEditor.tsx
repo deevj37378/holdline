@@ -87,7 +87,7 @@ export function DraftEditor({
         </section>
       )}
 
-      <Section title="What you gave us" hint="You can correct the text. Tip: select some words in it, then press \u201cMake these words a claim\u201d.">
+      <Section title="What you gave us" hint={"You can correct the text. Tip: select some words in it, then press \u201cMake these words a claim\u201d."}>
         {d.sources.map((s, i) => (
           <div key={s.key} className="grid gap-2">
             <div className="grid gap-2 sm:grid-cols-[1fr_1fr]">

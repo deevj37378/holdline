@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { takeTurnAction, finishAction, branchAction } from "../actions";
+import { defangText } from "@/lib/text/defang";
 import { HELP_MOVES, HURT_MOVES, MOVE_INFO, isHelp, type Move } from "@/lib/rehearsal/moves";
 
 type Turn = { idx: number; speaker: string; text: string; moves: { move: string; quote: string }[] };
@@ -155,7 +156,7 @@ export function Chat({
           ) : (
             <li key={t.idx} className="mr-6 rounded-2xl rounded-bl-sm border border-rule bg-surface p-3 sm:mr-16">
               <p className="text-[0.8rem] font-semibold text-ink-faint">{name} ({mode === "ai" ? "AI rehearsal" : "scripted line"})</p>
-              <p className="whitespace-pre-line">{t.text}</p>
+              <p className="whitespace-pre-line">{defangText(t.text.replace(/\s*\[ends the call\]\s*/gi, " ").trim())}</p>
             </li>
           ),
         )}
@@ -181,23 +182,34 @@ export function Chat({
           {manual && (
             <fieldset className="rounded-lg bg-sunk p-3">
               <legend className="font-semibold">Which of these did your line do?</legend>
-              <p className="text-[0.9rem] text-ink-soft">{mode === "scripted" ? "In practice without AI, you mark your own line." : "The AI couldn't read your line this time, so mark it yourself."}</p>
-              <div className="mt-2 grid gap-1 sm:grid-cols-2">
-                {[...HELP_MOVES, ...HURT_MOVES].map((m) => (
-                  <label key={m} className="flex min-h-12 items-center gap-2">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5 shrink-0"
-                      checked={picked.includes(m)}
-                      onChange={(e) => setPicked(e.target.checked ? [...picked, m] : picked.filter((x) => x !== m))}
-                    />
-                    <span>
-                      {isHelp(m) ? "＋ " : "− "}
-                      {MOVE_INFO[m].label}
-                    </span>
-                  </label>
-                ))}
-              </div>
+              <p className="text-[0.9rem] text-ink-soft">
+                {mode === "scripted" ? "In practice without AI, you mark your own line." : "The AI couldn't read your line this time, so mark it yourself."} Be
+                honest: ticking a box doesn&apos;t make it happen.
+              </p>
+              {([["Things that help", HELP_MOVES], ["Things that push them away", HURT_MOVES]] as const).map(([title, list]) => (
+                <div key={title} className="mt-3">
+                  <p className="font-semibold">{title}</p>
+                  <div className="mt-1 grid gap-1 sm:grid-cols-2">
+                    {list.map((m) => (
+                      <label key={m} className="flex min-h-12 items-start gap-2 py-1">
+                        <input
+                          type="checkbox"
+                          className="mt-1 h-5 w-5 shrink-0"
+                          checked={picked.includes(m)}
+                          onChange={(e) => setPicked(e.target.checked ? [...picked, m] : picked.filter((x) => x !== m))}
+                        />
+                        <span>
+                          <span className="font-semibold">
+                            {isHelp(m) ? "＋ " : "− "}
+                            {MOVE_INFO[m].label}
+                          </span>
+                          <span className="block text-[0.85rem] text-ink-soft">{MOVE_INFO[m].describe}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </fieldset>
           )}
 

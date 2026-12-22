@@ -17,6 +17,11 @@ export const GUEST_OWNED_COLUMNS: { table: string; column: string }[] = [
   { table: "case_event", column: "created_by" },
   { table: "activity", column: "actor_id" },
   { table: "rehearsal", column: "created_by" },
+  { table: "share_link", column: "created_by" },
+  { table: "task", column: "created_by" },
+  { table: "task", column: "assignee_user_id" },
+  { table: "note", column: "author_id" },
+  { table: "case", column: "main_talker_user_id" },
 ];
 
 export async function transferGuestData(fromUserId: string, toUserId: string) {

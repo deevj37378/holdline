@@ -1,0 +1,1 @@
+ALTER TABLE "case" ADD COLUMN "money_status" text DEFAULT 'unknown' NOT NULL;

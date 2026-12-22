@@ -34,8 +34,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       dangerToLife: c.dangerToLife,
       moneyMovingNow: c.moneyMovingNow,
       bankContacted: c.bankContacted as "yes" | "no" | "unknown",
-      anyPaymentMadeOrPlanned: v.payments.length > 0,
-      plannedPayment: v.payments.some((p) => p.status === "planned"),
+      anyPaymentMadeOrPlanned: v.payments.length > 0 || c.moneyStatus === "sent" || c.moneyStatus === "planned",
+      plannedPayment: v.payments.some((p) => p.status === "planned") || c.moneyStatus === "planned",
       unansweredPeopleChecks: 0,
       peopleToAsk: 0,
       talkPractised: Boolean(c.talkPractisedAt),
@@ -86,6 +86,17 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         <section aria-labelledby="facts-h" className="card p-5">
           <h2 id="facts-h" className="text-[1.2rem] font-bold">A few facts only you can tell us</h2>
           <form action={updateFactsAction.bind(null, c.id)} className="mt-3 grid gap-4">
+            <fieldset>
+              <legend className="font-semibold">Has any money gone, or is a payment planned?</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {([["sent", "Money has gone"], ["planned", "A payment is planned"], ["none", "No"], ["unknown", "Don't know"]] as const).map(([v2, l]) => (
+                  <label key={v2} className="choice">
+                    <input type="radio" name="moneyStatus" value={v2} defaultChecked={c.moneyStatus === v2} className="h-5 w-5 shrink-0" />
+                    {l}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <fieldset>
               <legend className="font-semibold">Has the bank been told?</legend>
               <div className="mt-2 flex flex-wrap gap-2">

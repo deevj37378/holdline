@@ -26,8 +26,7 @@ export default function MethodPage() {
         <section>
           <h2 className="text-[1.4rem] font-bold">Where the moves come from</h2>
           <p className="mt-2">
-            The list is written from published practitioner advice. This is advice from people who work with scam victims and their
-            families, not evidence from trials. The source we read in full is{" "}
+            The list is written from published practitioner advice. This is advice from people who support those targeted by scams and their families, not evidence from trials. The source we read in full is{" "}
             <a href={BITDEFENDER.url} target="_blank" rel="noopener noreferrer">
               {BITDEFENDER.title}
             </a>{" "}
@@ -45,10 +44,10 @@ export default function MethodPage() {
           </ul>
         </section>
 
-        <section>
+        <section className="min-w-0">
           <h2 className="text-[1.4rem] font-bold">The moves and the rules</h2>
           <p className="mt-2 text-ink-soft">Each row: trust, defensiveness and openness to a pause, added once per line that uses the move.</p>
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Move table (scrolls sideways)">
             <table className="w-full min-w-[34rem] border-collapse text-left text-[0.95rem]">
               <thead>
                 <tr className="border-b-2 border-ink">

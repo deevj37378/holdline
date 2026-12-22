@@ -22,6 +22,27 @@
       "when": 1797954326715,
       "tag": "0002_rehearsal",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797955350104,
+      "tag": "0003_share_circle",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797955473386,
+      "tag": "0004_turn_unique",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797955609927,
+      "tag": "0005_money_status",
+      "breakpoints": true
     }
   ]
 }

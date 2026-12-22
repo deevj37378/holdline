@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { NotFoundError } from "@/lib/cases/access";
 import { currentState, debrief, getRehearsal } from "@/lib/rehearsal/repo";
-import { DIFFICULTY_LABEL, steadiness, THRESHOLDS, INITIAL, type Difficulty } from "@/lib/rehearsal/engine";
+import { DIFFICULTY_LABEL, steadiness, INITIAL, type Difficulty } from "@/lib/rehearsal/engine";
+import { SWAPS } from "@/lib/rehearsal/scripted";
 import { MOVE_INFO, isHelp, type Move } from "@/lib/rehearsal/moves";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { RehearsalLine } from "@/components/RehearsalLine";
@@ -53,14 +54,10 @@ export default async function RehearsalPage({ params }: { params: Promise<{ id: 
         <section aria-labelledby="state-h" className="card p-4">
           <h2 id="state-h" className="sr-only">How the conversation is going</h2>
           <RehearsalLine steadiness={steady} ended={r.outcome === "ended_call"} />
-          <dl className="mt-2 grid grid-cols-3 gap-2 text-center text-[0.9rem]">
-            <Meter label="Trust" value={state.trust} good="high" />
-            <Meter label="Defensiveness" value={state.defensiveness} good="low" />
-            <Meter label="Open to a pause" value={state.willingness_to_pause} good="high" />
-          </dl>
-          <p className="mt-2 text-[0.8rem] text-ink-faint">
-            These numbers come from HoldLine&apos;s own rules, not from the AI, and they&apos;re our design choices for practice, not a
-            measure of a real person. <Link href="/method">How it works</Link>
+          <p className="mt-2 font-semibold">{feelingWords(state, name)}</p>
+          <p className="mt-1 text-[0.85rem] text-ink-faint">
+            HoldLine&apos;s own rules decide this, not the AI. It&apos;s a practice guide, not a measure of a real person.{" "}
+            <Link href="/method" className="inline-flex min-h-12 items-center">How it works</Link>
           </p>
         </section>
 
@@ -126,8 +123,8 @@ export default async function RehearsalPage({ params }: { params: Promise<{ id: 
                 ) : r.mode === "ai" ? (
                   <RewriteButton caseId={id} rid={rid} />
                 ) : (
-                  <p className="mt-2 text-ink-soft">
-                    Try instead: {d.worst.moves.filter((m) => !isHelp(m.move as Move)).length ? "a question or an “I feel” line, such as “" + MOVE_INFO.feeling_without_blame.example + "”" : ""}
+                  <p className="mt-2 font-semibold">
+                    You could say: &ldquo;{SWAPS[d.worst.moves.find((m) => !isHelp(m.move as Move))?.move ?? "accuses"]}&rdquo;
                   </p>
                 )}
                 <form action={branchAction.bind(null, id, rid, d.worst.idx)} className="mt-3">
@@ -139,10 +136,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ id: 
             <Link href={`/cases/${id}/call-card`} className="btn btn-primary justify-self-start">
               Make a call card for the real conversation
             </Link>
-            <p className="text-[0.9rem] text-ink-soft">
-              A pause is agreed in practice only when you ask for one and trust is at least {THRESHOLDS.pauseTrust}. The call ends when
-              defensiveness reaches {THRESHOLDS.endCallDefensiveness}.
-            </p>
+            <p className="text-[0.9rem] text-ink-soft">In practice, a pause comes only when you ask for one after building trust. Winning an argument never earns it.</p>
           </section>
         )}
       </main>
@@ -151,16 +145,14 @@ export default async function RehearsalPage({ params }: { params: Promise<{ id: 
   );
 }
 
-function Meter({ label, value, good }: { label: string; value: number; good: "high" | "low" }) {
-  const word = good === "high" ? (value >= 60 ? "high" : value >= 35 ? "some" : "low") : value >= 70 ? "very high" : value >= 45 ? "high" : "low";
-  return (
-    <div>
-      <dt className="font-semibold">{label}</dt>
-      <dd>
-        {value} <span className="text-ink-faint">({word})</span>
-      </dd>
-    </div>
-  );
+/** Words, not scores: this is practice, not a game. */
+function feelingWords(s: { trust: number; defensiveness: number; willingness_to_pause: number }, name: string) {
+  if (s.defensiveness >= 70) return `${name} feels cornered and is close to ending the call.`;
+  if (s.defensiveness >= 50) return `${name} is on guard and defending the caller.`;
+  if (s.trust >= 60 && s.willingness_to_pause >= 50) return `${name} feels safe with you and might agree to a pause if you ask.`;
+  if (s.trust >= 60) return `${name} feels safe with you and is opening up.`;
+  if (s.trust >= 45) return `${name} is listening, but still believes the caller.`;
+  return `${name} is wary, but still talking.`;
 }
 
 function DebriefItem({ l }: { l: { idx: number; text: string; moves: { move: string; quote: string }[]; trustDelta: number; defDelta: number } }) {
@@ -177,9 +169,7 @@ function DebriefItem({ l }: { l: { idx: number; text: string; moves: { move: str
         ))}
       </ul>
       <p className="mt-1 text-[0.85rem] text-ink-faint">
-        Trust {l.trustDelta >= 0 ? "+" : ""}
-        {l.trustDelta}, defensiveness {l.defDelta >= 0 ? "+" : ""}
-        {l.defDelta}
+        {l.defDelta > 0 ? "Made her more guarded." : l.trustDelta > 0 ? "Helped her open up." : "Didn't change much."}
       </p>
     </li>
   );

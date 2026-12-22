@@ -85,7 +85,7 @@ export async function takeTurn(
     const t = await tagMoves({ userId, ip, line: text, previousReply: lastReply });
     if (!t.ok) return { ok: false, error: `${t.message} You can tag your own line below instead.`, needManualTags: true };
     // Keep only moves whose quote really is in what was said.
-    tagged = t.data.moves.filter((m) => quoteExists(m.quote, text)).slice(0, 8);
+    tagged = t.data.moves.filter((m) => m.quote.trim().split(/\s+/).length >= 2 && quoteExists(m.quote, text)).slice(0, 8);
   }
 
   const recent = turns.filter((t) => t.speaker === "relative").slice(-2).map((t) => t.moves.map((m) => m.move as Move));
@@ -95,7 +95,8 @@ export async function takeTurn(
   let reply: string;
   const history = [...turns.map((t) => ({ speaker: t.speaker as "relative" | "person", text: t.text })), { speaker: "relative" as const, text }].slice(-16);
   if (r.mode === "scripted") {
-    reply = scriptedReply(band(res.state), res.outcome, turns.length / 2, r.persona.callsThem);
+    const used = turns.filter((t) => t.speaker === "person").map((t) => t.text);
+    reply = scriptedReply(band(res.state), res.outcome, tagged.map((m) => m.move), used);
   } else {
     const p = await playLine({ userId, ip, persona: r.persona, difficulty: r.difficulty as Difficulty, band: band(res.state), outcome: res.outcome, history });
     if (!p.ok) return { ok: false, error: p.message };
@@ -151,7 +152,7 @@ export async function branchFrom(caseId: string, rid: string, turnIdx: number, u
 export type DebriefLine = { idx: number; text: string; moves: TaggedMove[]; trustDelta: number; defDelta: number };
 
 /** Code-built debrief: which lines opened the conversation and which closed it. */
-export function debrief(r: { difficulty: string }, turns: { idx: number; speaker: string; text: string; moves: TaggedMove[]; stateAfter: State }[]) {
+export function debrief(r: { difficulty: string; branchedAtTurn?: number | null }, turns: { idx: number; speaker: string; text: string; moves: TaggedMove[]; stateAfter: State }[]) {
   const lines: DebriefLine[] = [];
   let prev = INITIAL[r.difficulty as Difficulty];
   for (const t of turns) {
@@ -160,15 +161,22 @@ export function debrief(r: { difficulty: string }, turns: { idx: number; speaker
     }
     prev = t.stateAfter;
   }
-  const opened = lines.filter((l) => l.moves.some((m) => isHelp(m.move as Move)) && !l.moves.some((m) => !isHelp(m.move as Move)));
+  const opened = lines.filter(
+    (l) => l.moves.some((m) => isHelp(m.move as Move)) && !l.moves.some((m) => !isHelp(m.move as Move)) && (l.trustDelta > 0 || l.defDelta < 0),
+  );
   const closed = lines.filter((l) => l.moves.some((m) => !isHelp(m.move as Move)));
-  const worst = [...closed].sort((a, b) => b.defDelta - a.defDelta)[0] ?? null;
+  // "One line, rewritten" looks only at this run, not lines copied from an earlier try.
+  const fromIdx = r.branchedAtTurn ?? 0;
+  const worst = [...closed.filter((l) => l.idx >= fromIdx)].sort((a, b) => b.defDelta - a.defDelta)[0] ?? null;
   return { lines, opened, closed, worst };
 }
 
 export async function requestRewrite(caseId: string, rid: string, userId: string, ip: string | null) {
   const { rehearsal: r, turns } = await getRehearsal(caseId, rid, userId);
+  if (r.mode !== "ai") return { ok: false as const, error: "Rewriting a line needs the AI." };
+  if (r.outcome === "continuing" && !r.endedAt) return { ok: false as const, error: "Finish the practice first." };
   const { worst } = debrief(r, turns);
+  if (worst && r.rewrite?.turnIdx === worst.idx) return { ok: true as const };
   if (!worst) return { ok: false as const, error: "None of your lines closed the conversation, so there's nothing to rewrite." };
   const hurts = worst.moves.map((m) => m.move as Move).filter((m) => !isHelp(m));
   const res = await rewriteLine({ userId, ip, line: worst.text, hurts, callsThem: r.persona.callsThem });

@@ -140,3 +140,93 @@ describe("deleting a case deletes everything in it", () => {
     }
   });
 });
+
+describe("authorisation: rehearsals, links and stories", async () => {
+  const { startRehearsal, getRehearsal, takeTurn, branchFrom, requestRewrite, finishRehearsal, listRehearsals } = await import("@/lib/rehearsal/repo");
+  const { createLink, listLinks, revokeLink, peekLink, answerPeopleCheck, joinCircle } = await import("@/lib/share/repo");
+  const { addAccount, addFact } = await import("@/lib/story/repo");
+  const persona = { callsThem: "Mum", believes: [], toldToSay: [], fears: [] };
+  let ownCase = "";
+  let otherCase = "";
+  let rid = "";
+
+  beforeAll(async () => {
+    const a = await createCaseFromDraft(sam, { ...draft, claims: [draft.claims[0]] }, { relativeName: "Sam" });
+    const b = await createCaseFromDraft(mallory, { ...draft, claims: [] }, { relativeName: "M" });
+    if (!a.ok || !b.ok) throw new Error();
+    ownCase = a.caseId;
+    otherCase = b.caseId;
+    rid = await startRehearsal(ownCase, sam.id, { difficulty: "defensive", mode: "scripted", persona });
+    await takeTurn(ownCase, rid, sam.id, null, { text: "You've been scammed", manualMoves: ["accuses"] });
+  });
+  afterAll(async () => {
+    await db.delete(schema.caseTable).where(inArray(schema.caseTable.id, [ownCase, otherCase]));
+  });
+
+  it("another user can't read, act on, branch or rewrite a rehearsal", async () => {
+    await expect(getRehearsal(ownCase, rid, mallory.id)).rejects.toMatchObject({ status: 404 });
+    await expect(takeTurn(ownCase, rid, mallory.id, null, { text: "hi", manualMoves: [] })).rejects.toMatchObject({ status: 404 });
+    await expect(branchFrom(ownCase, rid, 0, mallory.id)).rejects.toMatchObject({ status: 404 });
+    await expect(requestRewrite(ownCase, rid, mallory.id, null)).rejects.toMatchObject({ status: 404 });
+    await expect(finishRehearsal(ownCase, rid, mallory.id)).rejects.toMatchObject({ status: 404 });
+    await expect(listRehearsals(ownCase, mallory.id)).rejects.toMatchObject({ status: 404 });
+  });
+  it("a rehearsal id can't be reached through another case the attacker owns", async () => {
+    await expect(getRehearsal(otherCase, rid, mallory.id)).rejects.toMatchObject({ status: 404 });
+    await expect(branchFrom(otherCase, rid, 0, mallory.id)).rejects.toMatchObject({ status: 404 });
+  });
+  it("the model can't set state: scripted turns use only the engine", async () => {
+    const r = await getRehearsal(ownCase, rid, sam.id);
+    expect(r.turns[0].stateAfter.defensiveness).toBeGreaterThan(50);
+  });
+  it("links: another user can't create, list or revoke", async () => {
+    await expect(createLink(ownCase, mallory.id, { purpose: "people_check", recipientName: "Tom", question: "?" })).rejects.toMatchObject({ status: 404 });
+    await expect(listLinks(ownCase, mallory.id)).rejects.toMatchObject({ status: 404 });
+    const { linkId } = await createLink(ownCase, sam.id, { purpose: "people_check", recipientName: "Tom", question: "Are you in custody?" });
+    await revokeLink(otherCase, linkId, mallory.id); // their own case: no effect on ours
+    const still = (await listLinks(ownCase, sam.id)).find((l) => l.id === linkId);
+    expect(still?.revokedAt).toBeNull();
+  });
+  it("a claim from another case can't be attached to a link", async () => {
+    const claimId = (await getCaseView(ownCase, sam.id)).claims[0].id;
+    await expect(createLink(otherCase, mallory.id, { purpose: "people_check", recipientName: "x", claimId })).rejects.toMatchObject({ status: 404 });
+  });
+  it("only owners can create helper invites", async () => {
+    await db.insert(schema.caseMember).values({ caseId: ownCase, userId: upgraded.id, role: "helper", displayName: "H" });
+    await expect(createLink(ownCase, upgraded.id, { purpose: "circle_invite", recipientName: "x" })).rejects.toMatchObject({ status: 404 });
+  });
+  it("links are single use, purpose-bound and revocable; opening one changes nothing", async () => {
+    const claimId = (await getCaseView(ownCase, sam.id)).claims[0].id;
+    const { token, linkId } = await createLink(ownCase, sam.id, { purpose: "people_check", recipientName: "Tom", question: "Did you call?", claimId });
+    const peek1 = await peekLink(token);
+    const peek2 = await peekLink(token);
+    expect(peek1?.used).toBe(false);
+    expect(peek2?.used).toBe(false); // GET is read-only
+    expect(Object.keys(peek1!)).not.toContain("tokenHash");
+    expect(await peekLink(token, "check_together")).toBeNull();
+    expect((await joinCircle(token, mallory, "M")).ok).toBe(false); // wrong purpose
+    expect((await answerPeopleCheck(token, "no")).ok).toBe(true);
+    expect((await answerPeopleCheck(token, "yes")).ok).toBe(false); // single use
+    const v = await getCaseView(ownCase, sam.id);
+    const people = v.checks.find((k) => k.kind === "people")!;
+    expect(people.status).toBe("contradicted");
+    expect(people.whatWasChecked).toMatch(/link Sam sent/);
+    const second = await createLink(ownCase, sam.id, { purpose: "people_check", recipientName: "Tom", question: "?" });
+    await revokeLink(ownCase, second.linkId, sam.id);
+    expect(await peekLink(second.token)).toBeNull();
+    expect((await answerPeopleCheck(second.token, "yes")).ok).toBe(false);
+    void linkId;
+  });
+  it("expired links do nothing", async () => {
+    const { token, linkId } = await createLink(ownCase, sam.id, { purpose: "people_check", recipientName: "Tom", question: "?" });
+    await db.update(schema.shareLink).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(schema.shareLink.id, linkId));
+    expect(await peekLink(token)).toBeNull();
+    expect((await answerPeopleCheck(token, "yes")).ok).toBe(false);
+  });
+  it("stories: another user can't add accounts or facts", async () => {
+    await expect(addAccount(ownCase, mallory.id, { kind: "told_to_family", givenBy: "x", givenTo: null, occurredOn: null, text: "x" }, null)).rejects.toMatchObject({ status: 404 });
+    const acc = (await getCaseView(ownCase, sam.id)).accounts[0];
+    const r = await addFact(otherCase, mallory.id, { accountId: acc.id, field: "payee", value: "x", quote: "Mum says" });
+    expect(r.ok).toBe(false);
+  });
+});

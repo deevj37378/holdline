@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { NotFoundError } from "@/lib/cases/access";
 import { getCaseView } from "@/lib/cases/repo";
@@ -25,12 +25,11 @@ export default async function CallCardPage({ params }: { params: Promise<{ id: s
     if (e instanceof NotFoundError) notFound();
     throw e;
   }
-  const rs = await db.select().from(schema.rehearsal).where(eq(schema.rehearsal.caseId, id));
-  const lines = [];
-  for (const r of rs) {
-    const turns = await db.select().from(schema.rehearsalTurn).where(eq(schema.rehearsalTurn.rehearsalId, r.id)).orderBy(asc(schema.rehearsalTurn.idx));
-    lines.push(...debrief(r, turns).lines);
-  }
+  const rs = await db.select().from(schema.rehearsal).where(eq(schema.rehearsal.caseId, id)).orderBy(desc(schema.rehearsal.createdAt)).limit(10);
+  const allTurns = rs.length
+    ? await db.select().from(schema.rehearsalTurn).where(inArray(schema.rehearsalTurn.rehearsalId, rs.map((r) => r.id))).orderBy(asc(schema.rehearsalTurn.idx))
+    : [];
+  const lines = rs.flatMap((r) => debrief(r, allTurns.filter((t) => t.rehearsalId === r.id)).lines);
   const name = v.case.personName;
   const card = buildCallCard({
     name,

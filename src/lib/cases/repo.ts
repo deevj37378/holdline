@@ -163,16 +163,18 @@ export async function addEvent(caseId: string, userId: string, input: { text: st
 }
 
 const BANK_VALUES = ["yes", "no", "unknown"] as const;
+const MONEY_VALUES = ["sent", "planned", "none", "unknown"] as const;
 export async function updateFacts(
   caseId: string,
   userId: string,
-  f: Partial<{ dangerToLife: boolean; moneyMovingNow: boolean; bankContacted: (typeof BANK_VALUES)[number]; talkHad: boolean }>,
+  f: Partial<{ dangerToLife: boolean; moneyMovingNow: boolean; bankContacted: (typeof BANK_VALUES)[number]; moneyStatus: (typeof MONEY_VALUES)[number]; talkHad: boolean }>,
 ) {
   const a = await requireCaseAccess(caseId, userId);
   const set: Partial<typeof schema.caseTable.$inferInsert> = {};
   if (typeof f.dangerToLife === "boolean") set.dangerToLife = f.dangerToLife;
   if (typeof f.moneyMovingNow === "boolean") set.moneyMovingNow = f.moneyMovingNow;
   if (f.bankContacted && BANK_VALUES.includes(f.bankContacted)) set.bankContacted = f.bankContacted;
+  if (f.moneyStatus && MONEY_VALUES.includes(f.moneyStatus)) set.moneyStatus = f.moneyStatus;
   if (typeof f.talkHad === "boolean") set.talkHadAt = f.talkHad ? new Date() : null;
   if (Object.keys(set).length === 0) return;
   await db.update(schema.caseTable).set(set).where(eq(schema.caseTable.id, caseId));

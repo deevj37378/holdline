@@ -20,9 +20,9 @@ export function personaFromCase(c: { personName: string; claims: ClaimLike[] }):
 
 export function clampPersona(p: Persona): Persona {
   const list = (xs: unknown, n: number) =>
-    (Array.isArray(xs) ? xs : []).map((x) => String(x).trim().slice(0, 200)).filter(Boolean).slice(0, n);
+    (Array.isArray(xs) ? xs : []).map((x) => String(x).replace(/\u0000/g, "").trim().slice(0, 200)).filter(Boolean).slice(0, n);
   return {
-    callsThem: String(p.callsThem ?? "").trim().slice(0, 60) || "Mum",
+    callsThem: String(p.callsThem ?? "").replace(/\u0000/g, "").trim().slice(0, 60) || "Mum",
     believes: list(p.believes, 5),
     toldToSay: list(p.toldToSay, 4),
     fears: list(p.fears, 4),

@@ -94,8 +94,10 @@ export async function addEventAction(caseId: string, form: FormData) {
 export async function updateFactsAction(caseId: string, form: FormData) {
   const user = await requireUser();
   const bank = str(form, "bankContacted", 10);
+  const money = str(form, "moneyStatus", 10);
   await guarded("update_facts", () => updateFacts(caseId, user.id, {
     bankContacted: bank === "yes" || bank === "no" || bank === "unknown" ? bank : undefined,
+    moneyStatus: money === "sent" || money === "planned" || money === "none" || money === "unknown" ? money : undefined,
     dangerToLife: form.has("dangerToLife") ? form.get("dangerToLife") === "on" : undefined,
     moneyMovingNow: form.has("moneyMovingNow") ? form.get("moneyMovingNow") === "on" : undefined,
     talkHad: form.has("talkHad") ? form.get("talkHad") === "yes" : undefined,

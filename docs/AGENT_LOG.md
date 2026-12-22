@@ -38,3 +38,37 @@ Confirmed: every case read and write goes through `requireCaseAccess`; no IDOR f
 | 9 | Confusing labels ("What you were told · from Anna", "The sender") | "Notes by Anna", "Message Mum received"; screenshot picker hidden when AI is off; first-name field explains why |
 | 10 | No sample case link; small footer links | Footer and header links now 48px; sample case is Phase 4 |
 | 11 | Radio circles shrink; "Remove" on the person themselves; delete sits in the main flow | Fixed; delete moved into "Case settings" |
+
+## Phase 2 — 22 Dec 2026
+
+### Security and privacy review
+Confirmed: no IDOR in rehearsals (every lookup scoped by case and rehearsal id), Rule 1 holds (state and outcome only from `applyTurn`; tags must match the enum and quote), inputs capped, Phase 1 fixes all present.
+
+| # | Finding | Severity | What changed |
+|---|---|---|---|
+| 1 | Scammer-written quotes became persona text inside the system prompt, unmarked | Medium | Persona and transcript moved into the user message inside random-name tags, marked as untrusted background; the model is told never to read out numbers, addresses or say anything is genuine; persona editor open by default; replies defanged on display |
+| 2 | No tests that another user can't reach rehearsals, branches, rewrites, call card | Medium-low | Added to `tests/integration/authz.test.ts`, including a rehearsal id passed through another case |
+| 3 | Start, branch and scripted turns had no rate limit; call card ran one query per rehearsal | Medium-low | 30 starts or branches/hour, 150 turns/hour, 20 rewrites/hour per user; call card uses one query over the last 10 practices |
+| 4 | Rewrite could be re-requested repeatedly, in scripted mode or before finishing | Low-medium | Server returns the stored rewrite, and refuses unless the practice is finished and uses AI |
+| 5 | Double submit could write duplicate turn numbers | Low | Unique index on (rehearsal, turn number); a race now fails safely |
+| 6 | Manual move marks accepted in AI mode | Low | Accepted (it only affects the relative's own practice). The UI asks for honest marking |
+| 7 | Practice is visible to all case members | Low | Said on the setup screen |
+| 8 | Fixed `<line>` tags; newlines could fake transcript lines | Low | Random tag names; whitespace collapsed in the transcript |
+| 9 | NUL bytes in persona | Low | Stripped |
+| 11 | 3-character quotes could back a move | Nice to have | Move quotes must be at least two words |
+
+### Phone review (stressed relative, practice without AI)
+| # | Finding | What changed |
+|---|---|---|
+| 1 | `/method` scrolled sideways at 375px | Table sits in its own scrolling region; the page no longer overflows |
+| 2 | Scripted replies ignored what was said and repeated | Replies now chosen by the kind of line said (hurt, question, feeling, check) and the state, and never repeat within a practice |
+| 3 | Ticking moves was unexplained self-scoring | Grouped under "Things that help" and "Things that push them away", each with a one-line description, plus "Be honest: ticking a box doesn't make it happen" |
+| 4 | Numbers and deltas felt like a game score | Rehearsal shows a sentence about how the person feels, plus the hold line; debrief says "Made her more guarded" or "Helped her open up"; numbers stay on `/method` only |
+| 5 | A line that raised defensiveness was listed as "opened" | "Opened" now requires trust up or defensiveness down |
+| 6 | No-AI rewrite was the same canned line | Specific swap for each harmful move; only lines from the current try are considered |
+| 7 | Setup said "AI" when it wasn't available | Intro depends on whether the AI is available |
+| 8 | Call card questions weren't questions; check line was generic | Only real questions from practice; the check line uses the case's own claim |
+| 9 | Literal "[ends the call]" | Removed from display; the banner says it |
+| 10 | "victim" on `/method` | Reworded |
+| 11 | Small link, raw `“` in a tip | Fixed |
+| 12 | Next step couldn't know money had gone unless a payment was entered | New fact: "Has any money gone, or is a payment planned?" feeds the next step |
