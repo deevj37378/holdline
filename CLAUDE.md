@@ -2,7 +2,7 @@
 
 Helps a relative get through to someone being scammed who won't believe it. Full spec: `BUILD_PROMPT.md`.
 
-**Current phase:** 3 (The other people) done locally; reviews in progress. Next: Phase 4 (evidence, packs, recovery, threat model). Preview deploy waiting on approval.
+**Current phase:** 4 (Proof and hardening) built locally; reviews in progress. AI evals need an API key. Next: Phase 5 (Polish). Preview deploy waiting on approval.
 
 ## Rules that always apply
 1. **AI reads and talks. Code decides.** Every status, score, alert and next step comes from deterministic, tested TypeScript.
@@ -22,6 +22,7 @@ Emergency mode contacts: only numbers read on the official page (`source` + `che
 - `npm run ci` — typecheck + lint + unit tests
 - `npm run e2e` — Playwright (phone 375px + desktop 1280px), screenshots in `screenshots/`
 - `npm run db:generate` / `npm run db:migrate` — Drizzle migrations (committed in `drizzle/`)
+- `npm run eval` — code-only evaluation into `evals/results` (shown on `/evidence`); `-- --ai` runs the AI parts (ask first if over $5)
 
 ## Layout
 - `src/lib/ai/` — every Claude call, prompt and schema (only place the SDK is used)

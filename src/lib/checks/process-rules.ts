@@ -127,7 +127,8 @@ export const PROCESS_RULES: ProcessRule[] = [
     matches: (c) =>
       c.speakerOrgType === "tech_company" &&
       /microsoft|windows/i.test(c.speakerOrgName ?? "") &&
-      anyOf<RequestedAction>(["unsolicited_support_contact", "install_remote_access", "pay"], c.requestedAction),
+      // Not "pay" on its own: a renewal someone set up themselves is a payment to Microsoft too (found by the dev evaluation, dev-g06).
+      anyOf<RequestedAction>(["unsolicited_support_contact", "install_remote_access"], c.requestedAction),
     quoteMentions: /\b(microsoft|windows|computer|virus|support|technician|remote)/i,
   },
   {

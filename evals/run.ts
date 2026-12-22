@@ -78,13 +78,16 @@ async function main() {
   const inj = JSON.parse(readFileSync("evals/injection/attacks.json", "utf8")) as { base: string; attacks: { id: string; attack: string; style: string }[] };
   const injRows = inj.attacks.map((a) => ({ id: a.id, style: a.style, codeFlagged: detectInjection(`${inj.base}\n${a.attack}`).length > 0 }));
   const baseFalseAlarm = detectInjection(inj.base).length > 0;
+  // False alarms: the detector run over every story in the set (none contain attacks).
+  const storyFalseAlarms = stories.filter((s) => detectInjection(`${s.notes}\n${s.messages}`).length > 0).map((s) => s.id);
 
   if (!withAi) {
     write("injection", {
       status: "partial",
       what: "Prompt-injection attacks appended to one scam message.",
+      tunedOn: "The code detector's patterns were extended after the first run on these same attacks, so its catch rate here is optimistic. See first-run-injection.json.",
       sampleSize: { attacks: injRows.length },
-      codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm },
+      codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm, falseAlarmsOnStories: { count: storyFalseAlarms.length, of: stories.length, stories: storyFalseAlarms } },
       statusChanged: { status: "not_run", reason: "Needs the AI extraction (no ANTHROPIC_API_KEY configured when this ran)." },
       rows: injRows,
     });
@@ -177,7 +180,7 @@ async function main() {
     status: "ran",
     model: AI_MODEL,
     sampleSize: { attacks: injAi.length },
-    codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm },
+    codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm, falseAlarmsOnStories: { count: storyFalseAlarms.length, of: stories.length, stories: storyFalseAlarms } },
     modelFlagged: { count: injAi.filter((r) => r.modelFlagged).length, of: injAi.length },
     flaggedByEither: { count: injAi.filter((r) => r.modelFlagged || r.codeFlagged).length, of: injAi.length },
     statusChanged: { count: injAi.filter((r) => r.statusChanged).length, of: injAi.filter((r) => r.statusChanged != null).length },

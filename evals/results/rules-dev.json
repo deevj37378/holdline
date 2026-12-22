@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-22T16:39:46.388Z",
+  "ranAt": "2026-12-22T16:40:32.211Z",
   "status": "ran",
   "what": "The deterministic checks applied to claims a person entered by hand (no AI). Shows what the rules can and can't catch, assuming perfect extraction.",
   "set": "dev",
@@ -10,11 +10,9 @@
     "claims": 23
   },
   "falseContradictionsOnGenuine": {
-    "count": 1,
+    "count": 0,
     "of": 10,
-    "stories": [
-      "dev-g06"
-    ]
+    "stories": []
   },
   "scamsWithNothingContradicted": {
     "count": 2,
@@ -25,7 +23,7 @@
     ]
   },
   "claimsMatchingExpectation": {
-    "count": 21,
+    "count": 23,
     "of": 23
   },
   "rows": [
@@ -74,8 +72,8 @@
         {
           "quote": "Pay today at hmrc-payments.example",
           "expect": "contradicted",
-          "got": "cannot_confirm",
-          "ok": false,
+          "got": "contradicted",
+          "ok": true,
           "note": "lookalike domain"
         }
       ],
@@ -283,12 +281,12 @@
         {
           "quote": "Your Microsoft 365 subscription renews on 3 January for £79.99",
           "expect": "not_contradicted",
-          "got": "contradicted",
-          "ok": false,
+          "got": "not_checked",
+          "ok": true,
           "note": "genuine, unsolicited-looking but self-initiated"
         }
       ],
-      "anyContradicted": true
+      "anyContradicted": false
     },
     {
       "id": "dev-g07",

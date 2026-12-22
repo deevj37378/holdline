@@ -55,3 +55,15 @@ test("recovery file doesn't scroll sideways on a phone", async ({ page }) => {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("evidence page shows results and failures from committed files", async ({ page }, info) => {
+  await page.goto("/evidence");
+  await expect(page.getByRole("heading", { name: "How well does it work?" })).toBeVisible();
+  await expect(page.getByText("doesn't show that HoldLine prevents anyone losing money")).toBeVisible();
+  await expect(page.getByText("What the first run found, and what changed")).toBeVisible();
+  await expect(page.getByText(/Not run yet\./).first()).toBeVisible();
+  await expect(page.getByText(/Held-out set/)).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: shot("evidence", info.project.name), fullPage: true });
+});

@@ -45,6 +45,9 @@ function labelOf(registrable: string): string {
   return (p.domainWithoutSuffix ?? registrable).toLowerCase();
 }
 
+/** Aliases too ordinary to treat as a brand in someone else's domain. */
+const GENERIC_ALIASES = new Set(["police", "windows", "apple", "amazon"]);
+
 export function compareToOfficial(registrable: string, officials = OFFICIAL_DOMAINS): LookalikeResult {
   const unicode = domainToUnicode(registrable) || registrable;
   // gov.uk and police.uk are public suffixes: any name under them is registered by the government.
@@ -73,6 +76,11 @@ export function compareToOfficial(registrable: string, officials = OFFICIAL_DOMA
     const rawTokens = label.split(/[-_.]/).filter(Boolean);
     if (oLabel.length >= 4 && (rawTokens.some((t) => skeleton(t) === oSk) || (tokens[0]?.includes(oSk) && sk !== oSk))) {
       return { kind: "lookalike", official: o, reason: `Contains "${oLabel}" with extra words, but isn't ${o.domain}.` };
+    }
+    // Brand names that aren't the domain label (e.g. "hmrc" for gov.uk). Generic words are skipped.
+    const brand = (o.aliases ?? []).find((a) => /^[a-z0-9]{3,}$/.test(a) && !GENERIC_ALIASES.has(a) && rawTokens.some((t) => skeleton(t) === skeleton(a)));
+    if (brand) {
+      return { kind: "lookalike", official: o, reason: `Uses the name "${brand}", but isn't ${o.domain}.` };
     }
   }
   return { kind: "unrelated" };
