@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { takeTurnAction, finishAction, branchAction } from "../actions";
 import { HELP_MOVES, HURT_MOVES, MOVE_INFO, isHelp, type Move } from "@/lib/rehearsal/moves";
@@ -18,6 +18,12 @@ type Recognition = {
   start: () => void;
   stop: () => void;
 };
+
+const noop = () => () => {};
+function hasRecognition() {
+  const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
+}
 
 export function Chat({
   caseId,
@@ -42,17 +48,12 @@ export function Chat({
   const [pending, start] = useTransition();
   const [listening, setListening] = useState(false);
   const [speak, setSpeak] = useState(false);
-  const [voiceIn, setVoiceIn] = useState(false);
-  const [voiceOut, setVoiceOut] = useState(false);
+  // Browser capabilities: false on the server, real values after hydration.
+  const voiceIn = useSyncExternalStore(noop, hasRecognition, () => false);
+  const voiceOut = useSyncExternalStore(noop, () => "speechSynthesis" in window, () => false);
   const recRef = useRef<Recognition | null>(null);
   const spokenRef = useRef(turns.length);
   const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-    setVoiceIn(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
-    setVoiceOut("speechSynthesis" in window);
-  }, []);
 
   // Read new replies aloud when asked to.
   useEffect(() => {
