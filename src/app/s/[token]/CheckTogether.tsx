@@ -65,7 +65,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
             </ul>
           </div>
         ) : (
-          <p className="text-[1.1rem] text-ink-soft">You&apos;ll only ever see notes that {asker} chooses to share with you.</p>
+          <p className="text-[1.1rem] text-ink-soft">{asker} has been keeping notes to help. You&apos;ll only ever see the ones {asker} chooses to share with you.</p>
         )}
         <button type="button" className="btn btn-primary min-h-16 justify-self-start text-[1.2rem]" onClick={() => setStage("question")}>
           Start

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { LogoMark } from "@/components/Logo";
+import { SampleButton } from "@/components/SampleButton";
 
 export default function Home() {
   return (
@@ -20,7 +21,9 @@ export default function Home() {
             <Link href="/start" className="btn btn-accent text-[1.1rem]">
               Start with what&apos;s happening
             </Link>
+            <SampleButton />
           </div>
+          <p className="mt-3 text-[0.95rem] text-ink-soft">The sample is a made-up family, Margaret and her daughter Anna, with a fictional bank. You get your own copy to try everything on.</p>
         </section>
 
         <section className="mt-16 grid gap-4 sm:grid-cols-3" aria-label="What HoldLine does">

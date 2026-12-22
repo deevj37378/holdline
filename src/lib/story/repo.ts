@@ -69,15 +69,20 @@ export async function caseFacts(caseId: string): Promise<Fact[]> {
     db.select().from(schema.claim).where(eq(schema.claim.caseId, caseId)).orderBy(asc(schema.claim.createdAt)),
   ]);
   const facts: Fact[] = stored.map((f) => ({ accountId: f.accountId, field: f.field as FactField, value: f.value, quote: f.quote }));
+  // A detail someone entered by hand for an account wins over one derived from a payment or claim.
+  const handEntered = new Set(facts.map((f) => `${f.accountId}:${f.field}`));
+  const push = (f: Fact) => {
+    if (!handEntered.has(`${f.accountId}:${f.field}`)) facts.push(f);
+  };
   for (const p of payments) {
     if (!p.accountId || !p.quote) continue;
-    if (p.payee) facts.push({ accountId: p.accountId, field: "payee", value: p.payee, quote: p.quote });
-    if (p.amount) facts.push({ accountId: p.accountId, field: "amount", value: `${p.amount} ${p.currency ?? ""}`.trim(), quote: p.quote });
-    if (p.reason) facts.push({ accountId: p.accountId, field: "reason", value: p.reason, quote: p.quote });
+    if (p.payee) push({ accountId: p.accountId, field: "payee", value: p.payee, quote: p.quote });
+    if (p.amount) push({ accountId: p.accountId, field: "amount", value: `${p.amount} ${p.currency ?? ""}`.trim(), quote: p.quote });
+    if (p.reason) push({ accountId: p.accountId, field: "reason", value: p.reason, quote: p.quote });
   }
   for (const c of claims) {
-    if (c.speakerOrgName) facts.push({ accountId: c.accountId, field: "organisation", value: c.speakerOrgName, quote: c.quote });
-    if (c.requestedAction === "keep_secret") facts.push({ accountId: c.accountId, field: "secrecy_asked_by", value: c.saidBy, quote: c.quote });
+    if (c.speakerOrgName) push({ accountId: c.accountId, field: "organisation", value: c.speakerOrgName, quote: c.quote });
+    if (c.requestedAction === "keep_secret") push({ accountId: c.accountId, field: "secrecy_asked_by", value: c.saidBy, quote: c.quote });
   }
   return facts;
 }

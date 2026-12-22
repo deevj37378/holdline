@@ -46,6 +46,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     if (!a) return "An account";
     return `${a.kind === "message" ? "Message" : a.kind === "shared_by_person" ? `What ${a.givenBy} shared (through a link)` : `What ${a.givenBy} said`}${a.givenTo ? ` ${a.kind === "shared_by_person" ? "with" : "to"} ${a.givenTo}` : ""}${a.occurredOn ? `, ${a.occurredOn}` : ""}`;
   };
+  // Mark the later of each pair of differing accounts, where the line breaks.
+  const created = new Map(v.accounts.map((a) => [a.id, a.createdAt.getTime()]));
+  const laterInDiff = new Set(differences.map((d) => ((created.get(d.a.accountId) ?? 0) > (created.get(d.b.accountId) ?? 0) ? d.a.accountId : d.b.accountId)));
   const step = nextStep(
     {
       dangerToLife: c.dangerToLife,
@@ -77,7 +80,12 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <SiteHeader caseId={c.id} right={<Link href="/cases" className="inline-flex min-h-12 items-center font-semibold">Your cases</Link>} />
       <main id="main" className="mx-auto grid max-w-3xl gap-8 px-4 pb-10 pt-6">
         <div>
-          {c.isSample && <p className="eyebrow mb-1 text-accent">Sample case</p>}
+          {c.isSample && (
+            <>
+              <p className="eyebrow mb-1 text-accent">Sample case</p>
+              <p className="mb-2 text-[0.95rem] text-ink-soft">A made-up family and a fictional bank, written by the HoldLine team (not by AI). This copy is yours alone; change anything. The checks below were run by code when your copy was made.</p>
+            </>
+          )}
           <h1 className="text-[1.9rem] font-bold leading-tight">{c.title}</h1>
           <p className="text-ink-soft">
             {v.claims.length} claim{v.claims.length === 1 ? "" : "s"} · {v.payments.length} payment{v.payments.length === 1 ? "" : "s"} · You&apos;re the {v.access.role}
@@ -160,7 +168,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                       <p className="whitespace-pre-line">{it.e.text}</p>
                     </HoldLineItem>
                   ) : (
-                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={differences.some((d) => d.b.accountId === it.a.id)} />
+                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={laterInDiff.has(it.a.id)} />
                   ),
                 )}
                 {v.payments
@@ -299,7 +307,9 @@ function AccountItems({ a, v, caseId, me, broken }: { a: View["accounts"][number
       ? `Message ${a.givenTo ?? "they"} received`
       : a.kind === "shared_by_person"
         ? `What ${a.givenBy} shared through a link (a link can't prove who typed it)`
-        : `Notes by ${a.givenBy}`;
+        : a.givenTo
+          ? `What ${a.givenBy} told ${a.givenTo}`
+          : `Notes by ${a.givenBy}`;
   return (
     <>
       <HoldLineItem node={broken ? "differ" : "said"} broken={broken}>
