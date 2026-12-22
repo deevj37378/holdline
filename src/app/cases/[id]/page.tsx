@@ -78,6 +78,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           </Link>
         </section>
 
+        <nav aria-label="Case tools" className="flex flex-wrap gap-3">
+          <Link href={`/cases/${c.id}/rehearse`} className="btn btn-quiet">Practise talking to {c.personName}</Link>
+          <Link href={`/cases/${c.id}/call-card`} className="btn btn-quiet">Call card</Link>
+        </nav>
+
         <section aria-labelledby="facts-h" className="card p-5">
           <h2 id="facts-h" className="text-[1.2rem] font-bold">A few facts only you can tell us</h2>
           <form action={updateFactsAction.bind(null, c.id)} className="mt-3 grid gap-4">

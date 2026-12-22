@@ -1,0 +1,74 @@
+"use server";
+
+import { redirect, unstable_rethrow } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { requireUser, AuthError } from "@/lib/auth";
+import { clientIp } from "@/lib/request";
+import { NotFoundError } from "@/lib/cases/access";
+import { branchFrom, finishRehearsal, requestRewrite, startRehearsal, takeTurn, type TurnResponse } from "@/lib/rehearsal/repo";
+
+async function guarded<T>(name: string, fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    unstable_rethrow(e);
+    if (e instanceof NotFoundError || e instanceof AuthError) throw e;
+    const code = (e as { cause?: { code?: string }; code?: string })?.cause?.code ?? (e as { code?: string })?.code ?? "unknown";
+    console.error(JSON.stringify({ action: name, failed: true, code }));
+    throw new Error("Something went wrong and nothing was changed. Please try again.");
+  }
+}
+
+const lines = (v: FormDataEntryValue | null) =>
+  String(v ?? "")
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+export async function startRehearsalAction(caseId: string, form: FormData) {
+  const user = await requireUser();
+  const rid = await guarded("start_rehearsal", () =>
+    startRehearsal(caseId, user.id, {
+      difficulty: String(form.get("difficulty") ?? ""),
+      mode: String(form.get("mode") ?? "ai"),
+      persona: {
+        callsThem: String(form.get("callsThem") ?? ""),
+        believes: lines(form.get("believes")),
+        toldToSay: lines(form.get("toldToSay")),
+        fears: lines(form.get("fears")),
+      },
+    }),
+  );
+  redirect(`/cases/${caseId}/rehearse/${rid}`);
+}
+
+export async function takeTurnAction(caseId: string, rid: string, text: string, manualMoves?: string[]): Promise<TurnResponse> {
+  const user = await requireUser();
+  const r = await guarded("rehearsal_turn", async () =>
+    takeTurn(caseId, rid, user.id, await clientIp(), {
+      text: String(text ?? ""),
+      manualMoves: Array.isArray(manualMoves) ? manualMoves.map(String).slice(0, 13) : undefined,
+    }),
+  );
+  revalidatePath(`/cases/${caseId}/rehearse/${rid}`);
+  return r;
+}
+
+export async function finishAction(caseId: string, rid: string) {
+  const user = await requireUser();
+  await guarded("finish_rehearsal", () => finishRehearsal(caseId, rid, user.id));
+  revalidatePath(`/cases/${caseId}/rehearse/${rid}`);
+}
+
+export async function branchAction(caseId: string, rid: string, turnIdx: number) {
+  const user = await requireUser();
+  const nid = await guarded("branch_rehearsal", () => branchFrom(caseId, rid, Number(turnIdx), user.id));
+  redirect(`/cases/${caseId}/rehearse/${nid}`);
+}
+
+export async function rewriteAction(caseId: string, rid: string) {
+  const user = await requireUser();
+  const r = await guarded("rewrite_line", async () => requestRewrite(caseId, rid, user.id, await clientIp()));
+  revalidatePath(`/cases/${caseId}/rehearse/${rid}`);
+  return r;
+}
