@@ -73,9 +73,12 @@ describe("country packs", () => {
     const phones = plan.steps.flatMap((s) => s.contacts.map((c) => c.phone)).filter(Boolean);
     expect(phones).toEqual(expect.arrayContaining(["1800-255-0000", "1799"]));
   });
-  it("India: 1930 is first for money lost; no emergency number we couldn't confirm", () => {
-    const plan = buildPlan({ country: "IN", method: "bank_transfer", when: "last_24_hours", remoteAccess: "no" });
+  it("India: 1930 in the report step, UPI accepted, and no emergency number we couldn't confirm", () => {
+    const plan = buildPlan({ country: "IN", method: "upi", when: "about_to_pay", remoteAccess: "no" });
     expect(plan.emergencyNumber).toBeUndefined();
-    expect(plan.steps.find((s) => s.id === "contact_provider")!.contacts[0].phone).toBe("1930");
+    expect(PACKS.IN!.emergencyNote).toMatch(/couldn't confirm/);
+    expect(plan.steps.find((s) => s.id === "report")!.contacts[0].phone).toBe("1930");
+    expect(plan.steps.find((s) => s.id === "contact_provider")!.title).toBe("Contact the bank now");
+    expect(plan.bankScript).toContain("It would be by UPI");
   });
 });

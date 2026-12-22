@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-22T16:40:32.211Z",
+  "ranAt": "2026-12-22T16:50:18.022Z",
   "status": "ran",
   "what": "The deterministic checks applied to claims a person entered by hand (no AI). Shows what the rules can and can't catch, assuming perfect extraction.",
   "set": "dev",

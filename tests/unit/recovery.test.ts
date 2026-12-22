@@ -23,12 +23,24 @@ describe("recovery file", () => {
     expect(f.draftReport).toContain("claiming to be from Northbank");
     expect(f.draftReport).toContain("northbank-secure[.]example");
     expect(f.draftReport).not.toMatch(/northbank-secure\.example/);
-    expect(f.draftReport).toContain("contradicted by a check");
+    expect(f.draftReport).toContain("doesn't match published guidance");
+    expect(f.draftReport).toContain("[your name]");
+    expect(buildRecoveryFile({ ...base, bankContacted: "no" }).gaps).not.toContain("Whether the bank has been told");
     expect(f.gaps).toContain("Whether the bank has been told");
   });
   it("never calls anything safe or gives a likelihood", () => {
     const f = buildRecoveryFile({ ...base, claims: [], payments: [] });
     expect(f.draftReport).toContain("No payment is known");
     expect(JSON.stringify(f)).not.toMatch(/\bsafe\b(?! account)|%|probab|likely/i);
+  });
+  it("defangs addresses in every free-text field, but not ordinary full stops", () => {
+    const f = buildRecoveryFile({
+      ...base,
+      payments: [{ status: "made", amount: "10", currency: "GBP", payee: "secure-northbank.com/verify", method: null, date: null, reason: null }],
+      claims: [{ summary: "s", saidBy: "Mrs. Smith", quote: "Mrs. Smith said call", status: "not_checked", domains: [] }],
+    });
+    expect(f.payments[0].to).not.toContain("secure-northbank.com");
+    expect(f.draftReport).not.toContain("secure-northbank.com");
+    expect(f.draftReport).toContain("Mrs. Smith said call");
   });
 });

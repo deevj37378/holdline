@@ -114,3 +114,43 @@ Not changed: helpers can turn off any link in the case. That's deliberate for a 
 | 10 | "Call me, Anna" read like a sign-off | "Please call me" |
 | 11 | Turning off a link or removing a helper happened on one tap | Asks first, and says what the other person will see |
 | 13 | "Keep this private" didn't say the link still works | "…or open this link again within 7 days if you change your mind." |
+
+## Phase 4: Proof and hardening (2026-12-22)
+
+Two review subagents read the app at commit 19dd887. One did the spec's whole-app security review. The other read the phone screenshots as Anna and as a judge with 3 minutes.
+
+### Security review
+The reviewer confirmed:
+- Each sample copy is isolated to the visitor who made it.
+- Every server action and page checks authorisation.
+- The injection patterns can't be made slow by crafted text (tested with 100k-character inputs).
+- Logs contain no case content.
+- The CSP and headers are in place.
+- The threat model matches the code.
+
+| # | Finding | Severity | What changed |
+|---|---|---|---|
+| 1 | The new brand rule marked nhs.net and firms like "ssa-architects" as look-alikes (contradicted) | Medium | Three-letter names (nhs, irs, ssa, dwp, ftc) now give "can't confirm" with a neutral summary. I couldn't confirm nhs.net on an official page, so it isn't added as official. Tests added; the threat model notes the remaining risk |
+| 2 | `handleSchedule` doesn't authenticate, so the purge route might be reachable from outside | Medium | Limited to 4 runs an hour; the comment is corrected; a threat model entry was added; a forged-header test is on the deploy checklist |
+| 3 | The recovery file only defanged quotes, and `defang` turned "Mrs. Smith" into "Mrs[.] Smith" | Low/Medium | Every free-text field goes through `defangText`. Test added |
+| 4 | Sample copies could fill the database; a failure mid-build left half a case | Low | 10 per IP an hour in production; deleted after 7 idle days; deleted if the build fails. Test added |
+| 5 | Guest purge used `user.updatedAt`, which Better Auth doesn't bump | Low | Now uses the latest session use |
+| 6 | Some Australian numbers come from the Australian Banking Association, not government pages | Low | Kept: the government pages returned 403 (see DECISIONS.md). I confirmed that IC3's page says "call 911 or your local police" |
+
+### Phone and judge review
+| # | Finding | What changed |
+|---|---|---|
+| 1 | The case page was about 11 phone screens long | New order: next step, tools, "These accounts differ", timeline, gaps, Check it together. The facts form (open while money status is unknown), links, add account, add event and activity now fold away with Show/Hide |
+| 2 | Judges would click "See what to say to the bank" instead of the rehearsal | The sample banner has a primary "Try the main feature: practise talking to Margaret →" button |
+| 3 | The recovery timeline was out of date order | Labelled "In the order things were added to the case, with the dates people gave". Free-text dates aren't parsed, to avoid guessing |
+| 4 | The draft report couldn't be sent as written | It opens with [your name], [relationship], [phone] and [bank, account ending]. Statuses are in plain words a bank will understand. "listed below" is removed |
+| 5 | "No" to "bank told?" still showed as unknown | Handled as its own case |
+| 6 | The payments table was cut off at 375px | Stacked cards on phones; the table stays for print and wider screens |
+| 7 | Headline numbers were after tuning | Labelled "(after fixes)", with "First, untuned run" under every stat, and a new limits bullet |
+| 8 | Undercounted unrun AI parts; technical wording | All 4 are counted; the "not run" text is in plain words; the command moved to the README |
+| 9 | The emergency number only appeared after all four answers | Shown as soon as a country is picked |
+| 10 | India was confusing | 1930 is only in the report step. UPI is added as a payment method. The missing emergency number is explained |
+| 11 | The bank script said "It was by…" before any payment | "It would be by…". The caller defaults to "relative" when you arrive from a case |
+| 12 | The sample banner said "written by the HoldLine team (not by AI)", but the AI builder wrote it | Now "written in advance for HoldLine" |
+| – | The sample button could hang on an error | try/catch with a plain message |
+| – | The dev-mode badge shows in screenshots | Noted for Phase 5: final screenshots from a production build |

@@ -59,6 +59,18 @@ export function domainCheck(registrable: string, rdap: RdapResult | null, now = 
       details: { domain: registrable, official: cmp.official.domain, reason: cmp.reason, fictional: Boolean(cmp.official.fictional) },
     };
   }
+  if (cmp.kind === "brand_mention") {
+    return {
+      kind: "domain",
+      status: "cannot_confirm",
+      summary: `${shown} uses the name "${cmp.brand.toUpperCase()}" but isn't ${defang(cmp.official.domain)}. Some real organisations use addresses like this, so this alone doesn't show anything.`,
+      whatWasChecked: "Compared the address with our list of official addresses.",
+      cannotProve: "Who owns the address. Check it on the organisation's own website.",
+      sourceUrl: cmp.official.sourceUrl,
+      sourceTitle: cmp.official.org,
+      details: { domain: registrable, official: cmp.official.domain, brand: cmp.brand },
+    };
+  }
   // Not on our list: report registration age if RDAP knows it. Never "bad" for a missing date.
   if (rdap?.ok && rdap.registeredOn) {
     const days = Math.max(0, Math.floor((now.getTime() - Date.parse(rdap.registeredOn)) / DAY));

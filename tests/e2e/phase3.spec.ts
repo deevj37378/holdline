@@ -68,6 +68,7 @@ test("people check: a named person answers through a link, and code updates the 
 
   await page.reload();
   await expect(page.locator("#claims").getByText("Doesn't match", { exact: true }).first()).toBeVisible();
+  await page.getByText("Links you've sent").click();
   await expect(page.getByText(/answer: no/)).toBeVisible();
 });
 
@@ -100,9 +101,11 @@ test("check it together: quiet mode, then sharing adds their account and shows w
 
   await page.reload();
   await expect(page.getByText(/^What Mum shared through a link/)).toBeVisible();
+  await page.getByRole("heading", { name: "Activity" }).click();
   await expect(page.getByText("Mum: Shared their answers")).toBeVisible();
 
   // Facts by hand (no AI in tests): who the money goes to, in each account.
+  await page.getByRole("heading", { name: "Add another account of the story" }).click();
   await page.getByText("Add a detail by hand").click();
   const form = page.locator("#add-account");
   const accounts = form.getByLabel("Which account");
@@ -113,6 +116,7 @@ test("check it together: quiet mode, then sharing adds their account and shows w
   await form.getByRole("button", { name: "Add the detail" }).click();
   await expect(form.getByText("Added “Mr Hart”.")).toBeVisible();
   await page.reload();
+  await page.getByRole("heading", { name: "Add another account of the story" }).click();
   await page.getByText("Add a detail by hand").click();
   await accounts.selectOption({ index: 1 });
   await form.getByLabel("What kind of detail").selectOption("payee");
@@ -133,6 +137,7 @@ test("a link can be turned off, and the family circle shares the work", async ({
   await page.getByRole("button", { name: "Make a link for Mum" }).click();
   const url = await linkFromShareBox(page);
   await page.reload();
+  await page.getByText("Links you've sent").click();
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByText("Turned off", { exact: true })).toBeVisible();

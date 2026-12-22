@@ -37,6 +37,8 @@ export function defang(domain: string): string {
 export type LookalikeResult =
   | { kind: "official"; official: OfficialDomain }
   | { kind: "lookalike"; official: OfficialDomain; reason: string }
+  /** Mentions a short brand name (e.g. "nhs", "irs") that real organisations also use. Not enough to contradict. */
+  | { kind: "brand_mention"; official: OfficialDomain; brand: string }
   | { kind: "unrelated" };
 
 function labelOf(registrable: string): string {
@@ -80,6 +82,8 @@ export function compareToOfficial(registrable: string, officials = OFFICIAL_DOMA
     // Brand names that aren't the domain label (e.g. "hmrc" for gov.uk). Generic words are skipped.
     const brand = (o.aliases ?? []).find((a) => /^[a-z0-9]{3,}$/.test(a) && !GENERIC_ALIASES.has(a) && rawTokens.some((t) => skeleton(t) === skeleton(a)));
     if (brand) {
+      // Three-letter names (nhs, irs, ssa, dwp, ftc) are shared by real sites (nhs.net, ssa-architects…): only "can't confirm".
+      if (brand.length < 4) return { kind: "brand_mention", official: o, brand };
       return { kind: "lookalike", official: o, reason: `Uses the name "${brand}", but isn't ${o.domain}.` };
     }
   }

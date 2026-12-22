@@ -1,8 +1,10 @@
 import "server-only";
-import { and, lt, sql } from "drizzle-orm";
+import { and, eq, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 
 export const RETENTION_DAYS = 90;
+/** Sample copies are for trying things out; they go sooner. */
+export const SAMPLE_RETENTION_DAYS = 7;
 
 /**
  * Daily retention job. Deletes cases with no activity for 90 days (cascades
@@ -12,7 +14,11 @@ export const RETENTION_DAYS = 90;
  */
 export async function purgeExpired(now = new Date()) {
   const cutoff = new Date(now.getTime() - RETENTION_DAYS * 86_400_000);
-  const cases = await db.delete(schema.caseTable).where(lt(schema.caseTable.lastActivityAt, cutoff)).returning({ id: schema.caseTable.id });
+  const sampleCutoff = new Date(now.getTime() - SAMPLE_RETENTION_DAYS * 86_400_000);
+  const cases = await db
+    .delete(schema.caseTable)
+    .where(or(lt(schema.caseTable.lastActivityAt, cutoff), and(eq(schema.caseTable.isSample, true), lt(schema.caseTable.lastActivityAt, sampleCutoff))))
+    .returning({ id: schema.caseTable.id });
   const sessions = await db.delete(schema.session).where(lt(schema.session.expiresAt, now)).returning({ id: schema.session.id });
   const counters = await db.delete(schema.rateCounter).where(lt(schema.rateCounter.expiresAt, now)).returning({ k: schema.rateCounter.key });
   // Guest accounts with no case left and no activity for the retention period.
@@ -21,7 +27,9 @@ export async function purgeExpired(now = new Date()) {
     .where(
       and(
         sql`${schema.user.isAnonymous} = true`,
-        lt(schema.user.updatedAt, cutoff),
+        lt(schema.user.createdAt, cutoff),
+        // Idle means no session used within the retention period, not just "signed up long ago".
+        sql`not exists (select 1 from session s where s.user_id = ${schema.user.id} and s.updated_at >= ${cutoff.toISOString()}::timestamptz)`,
         sql`not exists (select 1 from case_member m where m.user_id = ${schema.user.id})`,
       ),
     )

@@ -150,6 +150,10 @@ describe("found by the dev evaluation", () => {
     const { compareToOfficial } = await import("@/lib/checks/domain");
     expect(compareToOfficial("hmrc-payments.example").kind).toBe("lookalike");
     expect(compareToOfficial("police-auctions.example").kind).toBe("unrelated");
+    // Three-letter names are shared by real sites: only "can't confirm" (security review, Phase 4).
+    for (const d of ["nhs.net", "nhs.scot", "ssa-architects.co.uk", "irs-recruitment.co.uk", "ftc-logistics.com"]) expect(compareToOfficial(d).kind).toBe("brand_mention");
+    const { domainCheck } = await import("@/lib/checks/run");
+    expect(domainCheck("nhs.net", null).status).toBe("cannot_confirm");
   });
   it("a self-initiated Microsoft renewal isn't contradicted", async () => {
     const { processChecks } = await import("@/lib/checks/run");

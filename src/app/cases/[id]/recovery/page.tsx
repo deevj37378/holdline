@@ -52,7 +52,20 @@ export default async function RecoveryPage({ params }: { params: Promise<{ id: s
             {f.payments.length === 0 ? (
               <p className="mt-1">No payments recorded.</p>
             ) : (
-              <div className="mt-2 overflow-x-auto">
+              <>
+              <ul className="mt-2 grid gap-2 sm:hidden print:hidden">
+                {f.payments.map((p, i) => (
+                  <li key={i} className="rounded-lg bg-sunk p-3">
+                    <p className="font-bold">{p.status}: {p.amount}</p>
+                    <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-[0.95rem]">
+                      <dt className="font-semibold">To</dt><dd>{p.to}</dd>
+                      <dt className="font-semibold">How</dt><dd>{p.how}</dd>
+                      <dt className="font-semibold">When</dt><dd>{p.when}</dd>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 hidden overflow-x-auto sm:block print:block">
                 <table className="w-full min-w-[32rem] border-collapse text-left text-[0.95rem]">
                   <thead>
                     <tr className="border-b border-line">
@@ -72,6 +85,7 @@ export default async function RecoveryPage({ params }: { params: Promise<{ id: s
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
 
@@ -96,7 +110,7 @@ export default async function RecoveryPage({ params }: { params: Promise<{ id: s
               <span className="no-print"><CopyButton text={f.draftReport} label="Copy the draft" /></span>
             </div>
             <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-sunk p-3 font-sans text-[0.95rem]">{f.draftReport}</pre>
-            <p className="mt-1 text-[0.9rem] text-ink-faint">Written by code from the case, not by AI. Edit it in your own words before you send it.</p>
+            <p className="mt-1 text-[0.9rem] text-ink-faint">Written by code from the case, not by AI. Fill in the parts in [brackets], and edit it in your own words before you send it.</p>
           </section>
 
           {f.gaps.length > 0 && (

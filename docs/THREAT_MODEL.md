@@ -78,7 +78,7 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 
 **What remains**
 - A rule can be wrong for a particular bank or country, or a policy can change after the date we checked it.
-- A legitimate site can look like a lookalike domain.
+- A legitimate site can look like a lookalike domain. Short brand names shared by real organisations (nhs.net, ssa-architects…) only give "can't confirm". Longer brand names in someone else's address (for example "hmrc-accountants") are still marked as look-alikes, which can be wrong for a genuine firm.
 
 ## 6. A data breach
 
@@ -100,3 +100,5 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 - **AI spend cap.** The cap is checked before each call, so concurrent calls can overshoot it slightly.
 - **Helpers.** Helpers can turn off any link in the case. That's intended for a small family circle.
 - **Share URLs.** In production they're built only from `BETTER_AUTH_URL`, never from request headers.
+- **Retention job endpoint.** `handleSchedule` from `@vercel/schedules` 0.1.0 checks that schedule headers are present but doesn't authenticate them. If the route is reachable from outside, anyone could trigger it. It only applies the published retention rules and runs at most 4 times an hour, so the worst case is extra database load. Before the first deploy, test whether it's reachable with forged headers.
+- **Sample copies.** Each visitor can create up to 10 an hour per IP in production. Copies are deleted after 7 idle days, and a half-built copy is removed if creation fails.

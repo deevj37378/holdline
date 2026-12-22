@@ -13,7 +13,7 @@ test("judge path: sample case with no sign-up, rehearsal in two clicks", async (
   await expect(page.getByRole("heading", { name: "These accounts differ" })).toBeVisible();
   await expect(page.getByText("Tell the bank before the next payment goes")).toBeVisible();
   await page.screenshot({ path: shot("sample-case", info.project.name), fullPage: true });
-  await page.getByRole("link", { name: "Practise talking to Margaret" }).click(); // click 2
+  await page.getByRole("link", { name: /Try the main feature: practise talking to Margaret/ }).click(); // click 2
   await expect(page.getByRole("button", { name: "Start practising" })).toBeVisible();
 });
 

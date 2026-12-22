@@ -21,8 +21,8 @@ const FROM_CLAIM_METHOD: Record<string, PaymentMethod> = {
 /** Works with no sign-in and no AI. With ?case=, it pre-fills what the case already knows. */
 export default async function EmergencyPage({ searchParams }: { searchParams: Promise<{ case?: string }> }) {
   const { case: caseId } = await searchParams;
-  const countries = Object.values(PACKS).map((p) => ({ code: p!.code, name: p!.name }));
-  let initial: { country?: CountryCode; method?: PaymentMethod; when?: When } = {};
+  const countries = Object.values(PACKS).map((p) => ({ code: p!.code, name: p!.name, emergencyPhone: p!.emergencyNumber?.phone, emergencyNote: p!.emergencyNote }));
+  let initial: { country?: CountryCode; method?: PaymentMethod; when?: When; caller?: "self" | "relative" } = {};
   let back: { href: string; name: string } | null = null;
   if (caseId) {
     try {
@@ -30,6 +30,8 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
       if (s) {
         const v = await getCaseView(caseId, s.user.id);
         back = { href: `/cases/${caseId}`, name: v.case.personName };
+        // Arriving from a case means a relative is using it.
+        initial.caller = "relative";
         const methods = v.payments.map((p) => FROM_CLAIM_METHOD[p.method ?? ""]).filter(Boolean);
         if (v.case.country && (COUNTRY_CODES as readonly string[]).includes(v.case.country)) initial.country = v.case.country as CountryCode;
         if (methods[0]) initial.method = methods[0];

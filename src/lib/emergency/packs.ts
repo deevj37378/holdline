@@ -23,6 +23,8 @@ export type CountryPack = {
   name: string;
   /** Omitted when no official page we could read confirmed it; the UI then says "your local emergency number". */
   emergencyNumber?: { phone: string; source: Source };
+  /** Shown instead, when there's no confirmed number. */
+  emergencyNote?: string;
   /** Bank-side: how to reach your bank safely. */
   bankHelp?: Contact;
   /** Where to report, in order of preference. */
@@ -64,7 +66,6 @@ const AFP_CYBER: Source = { url: "https://www.afp.gov.au/crimes/cybercrime", tit
 const ABA_SCAMS: Source = { url: "https://www.ausbanking.org.au/for-customers/scams/", title: "Australian Banking Association: Scams", checkedOn: D };
 const SG_SCAMMED: Source = { url: "https://www.scamshield.gov.sg/i-have-been-scammed/", title: "ScamShield (Singapore Government): I've been scammed", checkedOn: D };
 const SG_HOME: Source = { url: "https://www.scamshield.gov.sg/", title: "ScamShield (Singapore Government)", checkedOn: D };
-const IN_I4C: Source = { url: "https://i4c.mha.gov.in/", title: "Indian Cybercrime Coordination Centre (Ministry of Home Affairs)", checkedOn: D };
 const IN_SANCHAR: Source = { url: "https://sancharsaathi.gov.in/", title: "Sanchar Saathi (Department of Telecommunications)", checkedOn: D };
 
 export const PACKS: Partial<Record<CountryCode, CountryPack>> = {
@@ -226,20 +227,15 @@ PACKS.IN = {
   code: "IN",
   name: "India",
   // The emergency number could not be read on an official page we could open (112.gov.in and mha.gov.in did not load), so it is not listed.
-  bankHelp: {
-    id: "in-1930",
-    label: "Call the cybercrime helpline 1930 if money has been lost",
-    phone: "1930",
-    note: "Sanchar Saathi says: if you have lost money, call 1930 or report at cybercrime.gov.in. Also call your bank on the number on the card.",
-    source: IN_SANCHAR,
-  },
+  emergencyNote: "We haven't listed India's emergency number because we couldn't confirm it on an official page. Call the number you would use for the police.",
   report: [
     {
       id: "in-cybercrime-portal",
-      label: "National Cyber Crime Reporting Portal",
+      label: "Cybercrime helpline and the National Cyber Crime Reporting Portal",
       phone: "1930",
       url: "https://cybercrime.gov.in/",
-      source: IN_I4C,
+      note: "Sanchar Saathi says: if you have lost money, call 1930 or report at cybercrime.gov.in.",
+      source: IN_SANCHAR,
     },
     {
       id: "in-chakshu",

@@ -322,4 +322,16 @@ describe("90-day retention job", async () => {
     expect(await db.select().from(schema.caseTable).where(eq(schema.caseTable.id, fresh.caseId))).toHaveLength(1);
     await db.delete(schema.caseTable).where(eq(schema.caseTable.id, fresh.caseId));
   });
+  it("sample copies go after 7 idle days; real cases don't", async () => {
+    const sample = await createCaseFromDraft(anna, { ...draft, claims: [] }, { relativeName: "Anna" });
+    const real = await createCaseFromDraft(anna, { ...draft, claims: [] }, { relativeName: "Anna" });
+    if (!sample.ok || !real.ok) throw new Error();
+    const eightDaysAgo = new Date(Date.now() - 8 * 86_400_000);
+    await db.update(schema.caseTable).set({ isSample: true, lastActivityAt: eightDaysAgo }).where(eq(schema.caseTable.id, sample.caseId));
+    await db.update(schema.caseTable).set({ lastActivityAt: eightDaysAgo }).where(eq(schema.caseTable.id, real.caseId));
+    await purgeExpired();
+    expect(await db.select().from(schema.caseTable).where(eq(schema.caseTable.id, sample.caseId))).toHaveLength(0);
+    expect(await db.select().from(schema.caseTable).where(eq(schema.caseTable.id, real.caseId))).toHaveLength(1);
+    await db.delete(schema.caseTable).where(eq(schema.caseTable.id, real.caseId));
+  });
 });

@@ -83,7 +83,8 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           {c.isSample && (
             <>
               <p className="eyebrow mb-1 text-accent">Sample case</p>
-              <p className="mb-2 text-[0.95rem] text-ink-soft">A made-up family and a fictional bank, written by the HoldLine team (not by AI). This copy is yours alone; change anything. The checks below were run by code when your copy was made.</p>
+              <p className="mb-2 text-[0.95rem] text-ink-soft">A made-up family and a fictional bank, written in advance for HoldLine. This copy is yours alone; change anything. Every check below was run by code when your copy was made.</p>
+              <Link href={`/cases/${c.id}/rehearse`} className="btn btn-primary mb-4">Try the main feature: practise talking to {c.personName} →</Link>
             </>
           )}
           <h1 className="text-[1.9rem] font-bold leading-tight">{c.title}</h1>
@@ -111,8 +112,81 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
           <Link href={`/cases/${c.id}/recovery`} className="btn btn-quiet">Recovery file</Link>
         </nav>
 
-        <section aria-labelledby="facts-h" className="card p-5">
-          <h2 id="facts-h" className="text-[1.2rem] font-bold">A few facts only you can tell us</h2>
+        {warnings.length > 0 && (
+          <section className="card border-2 border-differ bg-differ-bg p-4" aria-label="Warning signs in the messages">
+            <h2 className="flex items-center gap-2 font-bold text-differ"><BreakGlyph /> Something in these messages is written for a computer, not a person</h2>
+            <ul className="mt-2 grid list-disc gap-1 pl-6">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          </section>
+        )}
+
+        {differences.length > 0 && (
+          <section aria-labelledby="diff-h" className="grid gap-3">
+            <h2 id="diff-h" className="flex items-center gap-2 text-[1.3rem] font-bold text-differ"><BreakGlyph /> These accounts differ</h2>
+            <p>{DIFFER_NOTE}</p>
+            <ul className="grid gap-3">
+              {differences.map((d, i) => (
+                <li key={i} className="card border-2 border-differ bg-differ-bg p-4">
+                  <p className="font-bold">{FACT_LABEL[d.field]}</p>
+                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                    {[d.a, d.b].map((f, j) => (
+                      <figure key={j} className="rounded-lg bg-surface p-3">
+                        <figcaption className="text-[0.9rem] text-ink-faint">{accountLabel(f.accountId)}</figcaption>
+                        <blockquote className="mt-1 italic">&ldquo;{defangText(f.quote)}&rdquo;</blockquote>
+                      </figure>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-[0.95rem]">A gentle question to ask: &ldquo;I&apos;ve got a bit muddled. Is it {d.a.value} or {d.b.value}? Can you help me understand?&rdquo;</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="tl-h" id="claims">
+          <h2 id="tl-h" className="text-[1.5rem] font-bold">What was said, and when</h2>
+          {!anyContradicted && v.claims.length > 0 && <p className="mt-1 font-semibold">{NOTHING_CONTRADICTS}</p>}
+          <div className="mt-4">
+            {items.length === 0 ? (
+              <p className="card p-4 text-ink-soft">Nothing on the timeline yet.</p>
+            ) : (
+              <HoldLine label="Timeline">
+                {items.map((it) =>
+                  it.kind === "event" ? (
+                    <HoldLineItem key={it.e.id} node="event">
+                      <p className="text-[0.9rem] text-ink-faint">{it.e.occurredOn ?? it.e.createdAt.toISOString().slice(0, 10)}</p>
+                      <p className="whitespace-pre-line">{it.e.text}</p>
+                    </HoldLineItem>
+                  ) : (
+                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={laterInDiff.has(it.a.id)} />
+                  ),
+                )}
+                {v.payments
+                  .filter((p) => !p.accountId)
+                  .map((p) => (
+                    <PaymentItem key={p.id} p={p} />
+                  ))}
+              </HoldLine>
+            )}
+          </div>
+        </section>
+
+        {c.gaps.length > 0 && (
+          <section aria-labelledby="gaps-h">
+            <h2 id="gaps-h" className="text-[1.3rem] font-bold">What we don&apos;t know yet</h2>
+            <ul className="mt-2 grid list-disc gap-1 pl-6">{c.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
+          </section>
+        )}
+
+        <section aria-labelledby="together-h" className="card p-5">
+          <h2 id="together-h" className="text-[1.2rem] font-bold">Check it together with {c.personName}</h2>
+          <p className="mt-1">
+            A link for {c.personName} with a few calm questions in large type. They decide what, if anything, to share with you. The link never shows the case, and it starts by asking whether anyone is watching their screen.
+          </p>
+          <div className="mt-3"><CheckTogetherMaker caseId={c.id} name={c.personName} /></div>
+        </section>
+
+        <details id="facts" open={c.moneyStatus === "unknown"} className="fold card p-5" aria-labelledby="facts-h">
+          <summary><h2 id="facts-h" className="text-[1.2rem] font-bold">A few facts only you can tell us</h2></summary>
           <form key={`${c.moneyStatus}-${c.bankContacted}-${Boolean(c.talkHadAt)}`} action={updateFactsAction.bind(null, c.id)} className="mt-3 grid gap-4">
             <fieldset>
               <legend className="font-semibold">Has any money gone, or is a payment planned?</legend>
@@ -145,77 +219,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             </fieldset>
             <button className="btn btn-primary justify-self-start">Save these facts</button>
           </form>
-        </section>
-
-        {warnings.length > 0 && (
-          <section className="card border-2 border-differ bg-differ-bg p-4" aria-label="Warning signs in the messages">
-            <h2 className="flex items-center gap-2 font-bold text-differ"><BreakGlyph /> Something in these messages is written for a computer, not a person</h2>
-            <ul className="mt-2 grid list-disc gap-1 pl-6">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
-          </section>
-        )}
-
-        <section aria-labelledby="tl-h" id="claims">
-          <h2 id="tl-h" className="text-[1.5rem] font-bold">What was said, and when</h2>
-          {!anyContradicted && v.claims.length > 0 && <p className="mt-1 font-semibold">{NOTHING_CONTRADICTS}</p>}
-          <div className="mt-4">
-            {items.length === 0 ? (
-              <p className="card p-4 text-ink-soft">Nothing on the timeline yet.</p>
-            ) : (
-              <HoldLine label="Timeline">
-                {items.map((it) =>
-                  it.kind === "event" ? (
-                    <HoldLineItem key={it.e.id} node="event">
-                      <p className="text-[0.9rem] text-ink-faint">{it.e.occurredOn ?? it.e.createdAt.toISOString().slice(0, 10)}</p>
-                      <p className="whitespace-pre-line">{it.e.text}</p>
-                    </HoldLineItem>
-                  ) : (
-                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={laterInDiff.has(it.a.id)} />
-                  ),
-                )}
-                {v.payments
-                  .filter((p) => !p.accountId)
-                  .map((p) => (
-                    <PaymentItem key={p.id} p={p} />
-                  ))}
-              </HoldLine>
-            )}
-          </div>
-        </section>
-
-        {differences.length > 0 && (
-          <section aria-labelledby="diff-h" className="grid gap-3">
-            <h2 id="diff-h" className="flex items-center gap-2 text-[1.3rem] font-bold text-differ"><BreakGlyph /> These accounts differ</h2>
-            <p>{DIFFER_NOTE}</p>
-            <ul className="grid gap-3">
-              {differences.map((d, i) => (
-                <li key={i} className="card border-2 border-differ bg-differ-bg p-4">
-                  <p className="font-bold">{FACT_LABEL[d.field]}</p>
-                  <div className="mt-2 grid gap-3 sm:grid-cols-2">
-                    {[d.a, d.b].map((f, j) => (
-                      <figure key={j} className="rounded-lg bg-surface p-3">
-                        <figcaption className="text-[0.9rem] text-ink-faint">{accountLabel(f.accountId)}</figcaption>
-                        <blockquote className="mt-1 italic">&ldquo;{defangText(f.quote)}&rdquo;</blockquote>
-                      </figure>
-                    ))}
-                  </div>
-                  <p className="mt-2 text-[0.95rem]">A gentle question to ask: &ldquo;I&apos;ve got a bit muddled. Is it {d.a.value} or {d.b.value}? Can you help me understand?&rdquo;</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section aria-labelledby="together-h" className="card p-5">
-          <h2 id="together-h" className="text-[1.2rem] font-bold">Check it together with {c.personName}</h2>
-          <p className="mt-1">
-            A link for {c.personName} with a few calm questions in large type. They decide what, if anything, to share with you. The link never shows the case, and it starts by asking whether anyone is watching their screen.
-          </p>
-          <div className="mt-3"><CheckTogetherMaker caseId={c.id} name={c.personName} /></div>
-        </section>
+        </details>
 
         {links.length > 0 && (
-          <section aria-labelledby="links-h">
-            <h2 id="links-h" className="text-[1.2rem] font-bold">Links you&apos;ve sent</h2>
+        <details className="fold card p-5" aria-labelledby="links-h">
+          <summary><h2 id="links-h" className="text-[1.2rem] font-bold">Links you&apos;ve sent</h2></summary>
             <ul className="mt-2 grid gap-2">
               {links.map((l) => (
                 <li key={l.id} className="card flex flex-wrap items-center justify-between gap-3 p-3">
@@ -235,25 +243,18 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 </li>
               ))}
             </ul>
-          </section>
+        </details>
         )}
 
-        <section aria-labelledby="acc-h" id="add-account" className="card p-5">
-          <h2 id="acc-h" className="text-[1.2rem] font-bold">Add another account of the story</h2>
+        <details id="add-account" className="fold card p-5" aria-labelledby="acc-h">
+          <summary><h2 id="acc-h" className="text-[1.2rem] font-bold">Add another account of the story</h2></summary>
           <p className="mt-1 text-ink-soft">What {c.personName} told someone else, or a new message. HoldLine compares details like who the money goes to and why, and shows where accounts differ.</p>
           <AddAccountForm caseId={c.id} personName={c.personName} />
           <AddFactForm caseId={c.id} accounts={v.accounts.map((a) => ({ id: a.id, label: accountLabel(a.id) }))} />
-        </section>
+        </details>
 
-        {c.gaps.length > 0 && (
-          <section aria-labelledby="gaps-h">
-            <h2 id="gaps-h" className="text-[1.3rem] font-bold">What we don&apos;t know yet</h2>
-            <ul className="mt-2 grid list-disc gap-1 pl-6">{c.gaps.map((g) => <li key={g}>{g}</li>)}</ul>
-          </section>
-        )}
-
-        <section aria-labelledby="add-h" id="add-event" className="card p-5">
-          <h2 id="add-h" className="text-[1.2rem] font-bold">Add something that happened</h2>
+        <details id="add-event" open={step.id === "follow_up"} className="fold card p-5" aria-labelledby="add-h">
+          <summary><h2 id="add-h" className="text-[1.2rem] font-bold">Add something that happened</h2></summary>
           <form action={addEventAction.bind(null, c.id)} className="mt-3 grid gap-3">
             <label className="grid gap-1">
               <span className="font-semibold">What happened</span>
@@ -265,10 +266,10 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
             </label>
             <button className="btn btn-primary justify-self-start">Add to the timeline</button>
           </form>
-        </section>
+        </details>
 
-        <section aria-labelledby="act-h">
-          <h2 id="act-h" className="text-[1.2rem] font-bold">Activity</h2>
+        <details className="fold card p-5" aria-labelledby="act-h">
+          <summary><h2 id="act-h" className="text-[1.2rem] font-bold">Activity</h2></summary>
           <ul className="mt-2 grid gap-1 text-[0.95rem] text-ink-soft">
             {v.activity.map((a) => (
               <li key={a.id}>
@@ -276,7 +277,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               </li>
             ))}
           </ul>
-        </section>
+        </details>
 
         {v.access.role === "owner" && (
           <details className="card border-rule p-5">

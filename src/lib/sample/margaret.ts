@@ -95,6 +95,17 @@ export async function createSampleCase(user: { id: string; name: string }) {
   const r = await createCaseFromDraft(user, SAMPLE_DRAFT, { relativeName: "Anna", title: "Margaret and the 'safe account'" });
   if (!r.ok) throw new Error("Sample case failed validation");
   const caseId = r.caseId;
+  try {
+    await fill(caseId, user);
+  } catch (e) {
+    // Never leave a half-built sample behind.
+    await db.delete(schema.caseTable).where(eq(schema.caseTable.id, caseId));
+    throw e;
+  }
+  return caseId;
+}
+
+async function fill(caseId: string, user: { id: string; name: string }) {
   await db.update(schema.caseTable).set({ isSample: true, country: "GB", moneyStatus: "planned", bankContacted: "unknown" }).where(eq(schema.caseTable.id, caseId));
 
   // A later account, given to someone else, where details differ.
@@ -115,5 +126,4 @@ export async function createSampleCase(user: { id: string; name: string }) {
     { id: randomUUID(), caseId, authorId: user.id, authorName: "Anna", text: "We love you and nobody is cross with you.", shared: true },
     { id: randomUUID(), caseId, authorId: user.id, authorName: "Anna", text: "Sam thinks we should go round together. I think one of us at a time is better.", shared: false },
   ]);
-  return caseId;
 }

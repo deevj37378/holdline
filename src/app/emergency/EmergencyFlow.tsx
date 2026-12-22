@@ -33,13 +33,16 @@ export function EmergencyFlow({
   countries,
   initial = {},
 }: {
-  countries: { code: CountryCode; name: string }[];
+  countries: { code: CountryCode; name: string; emergencyPhone?: string; emergencyNote?: string }[];
   initial?: Partial;
 }) {
   const [a, setA] = useState<Partial>({ caller: "self", ...initial });
   const complete = a.country && a.method && a.when && a.remoteAccess;
   const plan = useMemo(() => (complete ? buildPlan(a as EmergencyInput) : null), [a, complete]);
-  const countryName = countries.find((c) => c.code === a.country)?.name;
+  const chosen = countries.find((c) => c.code === a.country);
+  const countryName = chosen?.name;
+  // Shown as soon as a country is picked: nobody should have to answer payment questions first.
+  const emergency = chosen ? { phone: chosen.emergencyPhone, note: chosen.emergencyNote } : null;
 
   return (
     <div className="mt-6 grid gap-6">
@@ -47,14 +50,16 @@ export function EmergencyFlow({
         <p className="font-semibold text-danger">
           If anyone is in danger, or someone is on their way to collect money, call your local emergency number now.
         </p>
-        {plan?.emergencyNumber && (
+        {emergency?.phone ? (
           <p className="mt-1 text-danger">
             In {countryName}:{" "}
-            <a className="btn mt-2 border-danger bg-white font-bold text-danger" href={`tel:${plan.emergencyNumber}`}>
-              Call {plan.emergencyNumber}
+            <a className="btn mt-2 border-danger bg-white font-bold text-danger" href={`tel:${emergency.phone}`}>
+              Call {emergency.phone}
             </a>
           </p>
-        )}
+        ) : emergency?.note ? (
+          <p className="mt-1 text-danger">{emergency.note}</p>
+        ) : null}
       </div>
 
       <form className="grid gap-6" onSubmit={(e) => e.preventDefault()} aria-label="About the payment">

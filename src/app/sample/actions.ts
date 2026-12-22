@@ -9,7 +9,7 @@ import { createSampleCase } from "@/lib/sample/margaret";
 export async function createSampleAction(): Promise<{ ok: true; caseId: string } | { ok: false; error: string }> {
   const user = await requireUser();
   const ip = (await clientIp()) ?? "unknown";
-  const limit = process.env.NODE_ENV === "production" ? 30 : 2000;
+  const limit = process.env.NODE_ENV === "production" ? 10 : 2000;
   if (!(await hit("sample_user", user.id, 10)) || !(await hit("sample_ip", ip, limit)))
     return { ok: false, error: "That's a lot of sample cases in a short time. Please wait a few minutes." };
   try {
