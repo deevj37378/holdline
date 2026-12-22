@@ -50,11 +50,32 @@ describe("country packs", () => {
       expect(s.checkedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
   });
-  it("every contact has a phone or a url", () => {
+  it("every report and support contact has a phone or a url (bank help may be advice only)", () => {
     for (const p of Object.values(PACKS)) {
-      for (const c of [p!.bankHelp, ...p!.report, ...p!.support].filter(Boolean)) {
+      for (const c of [...p!.report, ...p!.support]) {
         expect(Boolean(c!.phone || c!.url)).toBe(true);
       }
     }
+  });
+
+  it("has all five country packs", () => {
+    expect(Object.keys(PACKS).sort()).toEqual(["AU", "GB", "IN", "SG", "US"]);
+  });
+  it("Australia: 000, ReportCyber and IDCARE, read on official pages", () => {
+    const plan = buildPlan({ country: "AU", method: "bank_transfer", when: "last_24_hours", remoteAccess: "no" });
+    expect(plan.emergencyNumber).toBe("000");
+    const phones = plan.steps.flatMap((s) => s.contacts.map((c) => c.phone)).filter(Boolean);
+    expect(phones).toEqual(expect.arrayContaining(["1300 292 371", "1800 595 160"]));
+  });
+  it("Singapore: 999, Police Hotline and ScamShield 1799", () => {
+    const plan = buildPlan({ country: "SG", method: "bank_transfer", when: "last_24_hours", remoteAccess: "no" });
+    expect(plan.emergencyNumber).toBe("999");
+    const phones = plan.steps.flatMap((s) => s.contacts.map((c) => c.phone)).filter(Boolean);
+    expect(phones).toEqual(expect.arrayContaining(["1800-255-0000", "1799"]));
+  });
+  it("India: 1930 is first for money lost; no emergency number we couldn't confirm", () => {
+    const plan = buildPlan({ country: "IN", method: "bank_transfer", when: "last_24_hours", remoteAccess: "no" });
+    expect(plan.emergencyNumber).toBeUndefined();
+    expect(plan.steps.find((s) => s.id === "contact_provider")!.contacts[0].phone).toBe("1930");
   });
 });

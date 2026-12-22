@@ -183,7 +183,7 @@ export function buildPlan(input: EmergencyInput): EmergencyPlan {
   });
 
   return {
-    emergencyNumber: pack?.emergencyNumber.phone,
+    emergencyNumber: pack?.emergencyNumber?.phone,
     steps,
     bankScript: bankScript(input),
     urgencyNote:
