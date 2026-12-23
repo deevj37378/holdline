@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CF_DAILY_NEURONS, CF_PUBLIC_SHARE, DAILY_CAP_USD, IP_CALLS_PER_HOUR, USER_CALLS_PER_HOUR } from "./config";
 
@@ -54,11 +54,16 @@ export async function neuronsLeft(signedIn: boolean, estimate = 150): Promise<bo
  * reservation taken back. Stored under a separate row so the daily total errs high while calls run.
  */
 export async function reserveNeurons(n: number): Promise<void> {
-  await recordSpend("@reserve", 0, n);
-  await db.execute(sql`update ${schema.aiSpend} set ${schema.aiSpend.calls} = ${schema.aiSpend.calls} - 1 where ${schema.aiSpend.day} = ${today()} and ${schema.aiSpend.model} = '@reserve'`);
+  await db
+    .insert(schema.aiSpend)
+    .values({ day: today(), model: "@reserve", microUsd: 0, neurons: n, calls: 0 })
+    .onConflictDoUpdate({ target: [schema.aiSpend.day, schema.aiSpend.model], set: { neurons: sql`${schema.aiSpend.neurons} + ${n}` } });
 }
 export async function releaseNeurons(n: number): Promise<void> {
-  await db.execute(sql`update ${schema.aiSpend} set ${schema.aiSpend.neurons} = greatest(0, ${schema.aiSpend.neurons} - ${n}) where ${schema.aiSpend.day} = ${today()} and ${schema.aiSpend.model} = '@reserve'`);
+  await db
+    .update(schema.aiSpend)
+    .set({ neurons: sql`greatest(0, ${schema.aiSpend.neurons} - ${n})` })
+    .where(and(eq(schema.aiSpend.day, today()), eq(schema.aiSpend.model, "@reserve")));
 }
 
 /** Fixed one-hour window counter. Returns false when over the limit. */

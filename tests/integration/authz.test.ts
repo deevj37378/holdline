@@ -314,3 +314,14 @@ describe("90-day retention job", async () => {
     await db.delete(schema.caseTable).where(eq(schema.caseTable.id, real.caseId));
   });
 });
+
+describe("neuron reservation", async () => {
+  const { reserveNeurons, releaseNeurons, neuronsToday } = await import("@/lib/ai/guard");
+  it("a reservation counts while a call runs and is taken back after", async () => {
+    const before = await neuronsToday();
+    await reserveNeurons(120);
+    expect(await neuronsToday()).toBe(before + 120);
+    await releaseNeurons(120);
+    expect(await neuronsToday()).toBe(before);
+  });
+});

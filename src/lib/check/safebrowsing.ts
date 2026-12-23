@@ -92,7 +92,7 @@ export type SbResult = { ok: true; hits: { url: string; threat: string }[] } | {
 type SbResponse = { fullHashes?: { fullHash?: string; fullHashDetails?: { threatType?: string; attributes?: string[] }[] }[] };
 
 export async function safeBrowsingLookup(urls: string[], fetchImpl: typeof fetch = fetch): Promise<SbResult> {
-  const key = process.env.SAFE_BROWSING_API_KEY;
+  const key = process.env.SAFE_BROWSING_API_KEY || process.env.SAFE_BROWSING_KEY;
   if (!key) return { ok: false, reason: "no_key" };
   if (!urls.length) return { ok: true, hits: [] };
   const byHash = new Map<string, string>(); // full hash (base64) -> url

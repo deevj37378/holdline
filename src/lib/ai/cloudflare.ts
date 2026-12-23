@@ -11,7 +11,7 @@ import type { ProviderRequest, ProviderReply } from "./call";
  */
 export async function callCloudflare(req: ProviderRequest): Promise<ProviderReply> {
   const hasImage = req.parts.some((p) => p.type === "image");
-  const model = hasImage ? CF_VISION_MODEL : CF_TEXT_MODEL;
+  const model = hasImage ? process.env.CF_VISION_MODEL || CF_VISION_MODEL : process.env.CF_TEXT_MODEL || CF_TEXT_MODEL;
   const target = {
     url: `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID ?? "")}/ai/v1/chat/completions`,
     token: process.env.CLOUDFLARE_API_TOKEN ?? "",
