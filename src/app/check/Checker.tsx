@@ -9,6 +9,7 @@ import { AskBox, type AskPerson } from "./AskBox";
 import { ReportIt } from "./ReportIt";
 import type { CheckView } from "@/lib/check/present";
 import { APPLE_COPY } from "@/lib/install-sources";
+import { emlForCheck, parseEml } from "@/lib/eml";
 
 const subscribeOnline = (cb: () => void) => {
   window.addEventListener("online", cb);
@@ -152,6 +153,25 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
               const fs = Array.from(e.target.files ?? []).slice(0, 3);
               setFiles(fs);
               if ((e.target.files?.length ?? 0) > 3) setError("You can add up to 3 pictures. We kept the first 3.");
+            }}
+          />
+        </label>
+        <label className="btn btn-quiet btn-big cursor-pointer justify-self-start">
+          Add an email file (.eml)
+          <input
+            type="file"
+            accept=".eml,message/rfc822"
+            className="sr-only"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              if (f.size > 2_000_000) return setError("That email file is too big. Copy the message text and paste it instead.");
+              // Read on this device: nothing is sent until they press Check.
+              const t = emlForCheck(parseEml(await f.text()));
+              if (!t.trim()) return setError("We couldn't read that email file. Copy the message text and paste it instead.");
+              setError(null);
+              setText(t);
             }}
           />
         </label>

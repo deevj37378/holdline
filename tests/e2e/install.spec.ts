@@ -22,3 +22,12 @@ test("paste what I copied fills the box; the iPhone copying guide is sourced", a
   await page.getByText("How do I copy a message on iPhone?").click();
   await expect(page.getByText("iPhones can't share messages straight to a website", { exact: false })).toBeVisible();
 });
+
+test("an email file is read on the phone into the box, then checked", async ({ page }) => {
+  await page.goto("/");
+  const eml = "From: Made-up Sender <a@paypa1.com>\nSubject: Account limited\nContent-Type: text/plain\n\nPlease reply with the code we sent to confirm it's you.";
+  await page.locator('input[accept=".eml,message/rfc822"]').setInputFiles({ name: "test.eml", mimeType: "message/rfc822", buffer: Buffer.from(eml) });
+  await expect(page.getByRole("textbox", { name: "What do you want to check?" })).toHaveValue(/^From: Made-up Sender <a@paypa1\.com>\nSubject: Account limited\nPlease reply with the code/);
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.locator("#result-h")).toHaveText(/Stop/);
+});

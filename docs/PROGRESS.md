@@ -31,7 +31,7 @@ Tick a line only when its "Done when" is true, with how it was proved. On restar
 - [x] 2.4 "Ask my person" with the `payment` kind on every ask screen — e2e people.spec (Anna sees "with a payment", the answers and "How much: £300"; Mum sees "You asked for help with a payment")
 - [ ] 2.5 "Remind me in 1 hour / tomorrow morning" as a real push with the app closed; calendar file fallback — built (same queue as 2.7); needs the queue proven live, then a real phone
 - [x] 2.6 "HoldLine can't stop a payment. Only your bank can." — on the result and the quiet screen; e2e
-- [ ] 2.7 F5: Vercel Queues delay calls `advance()`; second person asked after 10 minutes with the page closed, on the live site — FIRST LIVE RUN FAILED (23 Dec 15:07–15:28 UTC: B never asked; no consumer request logged). Fix deployed in 681d9d9 (send outcome logged; proxy lets queue deliveries through). NEXT: rerun `node tests/live/handon.mjs` and read `vercel logs` for `{"queue":…}`; delete the Test accounts afterwards
+- [x] 2.7 F5: Vercel Queues delay calls `advance()`; second person asked after 10 minutes with the page closed, on the live site — live 23 Dec: asked 18:14:07 UTC, holder's page closed, consumer ran 18:24:13 (`{"job":"advance","next":true,"delivery":1}`), Test B saw the ask at 18:25:13 (`tests/live/handon.mjs`). First two runs failed: the consumer wasn't registered in vercel.json. Test accounts deleted
 - [x] 2.8 20 payment test cases (10 genuine) on /evidence — evals/payments/cases.json, all 20 as expected (0/10 genuine Stop, 0/10 scams "no warning signs"); section 6 of /evidence
 
 ## Stage 3. It already happened
@@ -55,7 +55,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [x] 5.2 iPhone: Paste button, screenshots first, sourced copying guide — e2e install.spec (paste fills the box; guide says iPhones can't share to web apps; Apple source). The picture picker takes images only, so iPhone offers the photo library first
 - [x] 5.3 "Put HoldLine on your phone" page with the real install prompt — /install uses `beforeinstallprompt` where the browser has it, else Apple/Google steps; e2e install.spec
 - [ ] 5.4 Email forwarding (hidden unless Resend keys are set)
-- [ ] 5.5 `.eml` file check
+- [x] 5.5 `.eml` file check — read on the device (`src/lib/eml.ts`, unit tests), e2e install.spec: a .eml fills the box and Check gives Stop
 
 ## Stage 6. Accounts, privacy and safety
 - [ ] 6.1 F9: case content encrypted; existing rows converted; raw-table test

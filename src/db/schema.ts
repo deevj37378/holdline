@@ -12,6 +12,7 @@ import {
   jsonb,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { sealed } from "./sealed";
 
 /* ---------- Better Auth tables (shape required by better-auth core) ---------- */
 
@@ -109,9 +110,9 @@ export const aiSpend = pgTable(
 
 export const caseTable = pgTable("case", {
   id: text("id").primaryKey(),
-  title: text("title").notNull(),
+  title: sealed("case", "title").notNull(),
   /** First name, or how the relative refers to them. */
-  personName: text("person_name").notNull(),
+  personName: sealed("case", "person_name").notNull(),
   personAge: integer("person_age"),
   country: text("country"), // emergency pack code
   isSample: boolean("is_sample").notNull().default(false),
@@ -140,7 +141,7 @@ export const caseMember = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     role: text("role").notNull(), // owner | helper
-    displayName: text("display_name").notNull(),
+    displayName: sealed("case_member", "display_name").notNull(),
     joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.caseId, t.userId] }), index("case_member_user_idx").on(t.userId)],
@@ -159,10 +160,10 @@ export const storyAccount = pgTable(
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // message | told_to_family | shared_by_person | note
-    givenBy: text("given_by").notNull(),
-    givenTo: text("given_to"),
-    occurredOn: text("occurred_on"), // free text date the user gave, e.g. "Mon 2 Dec"
-    text: text("text").notNull(),
+    givenBy: sealed("story_account", "given_by").notNull(),
+    givenTo: sealed("story_account", "given_to"),
+    occurredOn: sealed("story_account", "occurred_on"), // free text date the user gave, e.g. "Mon 2 Dec"
+    text: sealed("story_account", "text").notNull(),
     injectionWarnings: jsonb("injection_warnings").$type<string[]>().notNull().default([]),
     screenshotCount: integer("screenshot_count").notNull().default(0),
     createdBy: text("created_by").notNull(),
@@ -178,9 +179,9 @@ export const casePerson = pgTable(
     caseId: text("case_id")
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
+    name: sealed("case_person", "name").notNull(),
     role: text("role").notNull(), // person_at_risk | caller_or_sender | named_person | family | other
-    description: text("description"),
+    description: sealed("case_person", "description"),
   },
   (t) => [index("case_person_case_idx").on(t.caseId)],
 );
@@ -192,7 +193,7 @@ export const caseOrg = pgTable(
     caseId: text("case_id")
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
-    name: text("name").notNull(),
+    name: sealed("case_org", "name").notNull(),
     orgType: text("org_type").notNull(),
   },
   (t) => [index("case_org_case_idx").on(t.caseId)],
@@ -207,13 +208,13 @@ export const payment = pgTable(
       .references(() => caseTable.id, { onDelete: "cascade" }),
     accountId: text("account_id").references(() => storyAccount.id, { onDelete: "set null" }),
     status: text("status").notNull(), // made | planned
-    amount: text("amount"), // decimal as text, as stated
-    currency: text("currency"),
-    payee: text("payee"),
+    amount: sealed("payment", "amount"), // decimal as text, as stated
+    currency: sealed("payment", "currency"),
+    payee: sealed("payment", "payee"),
     method: text("method"),
-    date: text("date"),
-    reason: text("reason"),
-    quote: text("quote"),
+    date: sealed("payment", "date"),
+    reason: sealed("payment", "reason"),
+    quote: sealed("payment", "quote"),
   },
   (t) => [index("payment_case_idx").on(t.caseId)],
 );
@@ -228,16 +229,16 @@ export const claim = pgTable(
     accountId: text("account_id")
       .notNull()
       .references(() => storyAccount.id, { onDelete: "cascade" }),
-    quote: text("quote").notNull(),
-    summary: text("summary").notNull(),
-    saidBy: text("said_by").notNull(),
+    quote: sealed("claim", "quote").notNull(),
+    summary: sealed("claim", "summary").notNull(),
+    saidBy: sealed("claim", "said_by").notNull(),
     /** Structured fields used by deterministic checks. */
     speakerOrgType: text("speaker_org_type").notNull().default("unknown"),
-    speakerOrgName: text("speaker_org_name"),
+    speakerOrgName: sealed("claim", "speaker_org_name"),
     requestedAction: text("requested_action").notNull().default("none"),
     paymentMethod: text("payment_method").notNull().default("unknown"),
     domains: jsonb("domains").$type<string[]>().notNull().default([]),
-    namedPerson: text("named_person"),
+    namedPerson: sealed("claim", "named_person"),
     suggestedRuleId: text("suggested_rule_id"),
     /** Derived by code from the checks below. */
     status: text("status").notNull().default("not_checked"),
@@ -258,9 +259,9 @@ export const claimCheck = pgTable(
       .references(() => claim.id, { onDelete: "cascade" }),
     kind: text("kind").notNull(), // domain | process | people | call
     status: text("status").notNull(), // contradicted | supported | cannot_confirm | not_checked
-    summary: text("summary").notNull(),
-    whatWasChecked: text("what_was_checked").notNull(),
-    cannotProve: text("cannot_prove").notNull(),
+    summary: sealed("claim_check", "summary").notNull(),
+    whatWasChecked: sealed("claim_check", "what_was_checked").notNull(),
+    cannotProve: sealed("claim_check", "cannot_prove").notNull(),
     sourceUrl: text("source_url"),
     sourceTitle: text("source_title"),
     details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
@@ -277,8 +278,8 @@ export const caseEvent = pgTable(
     caseId: text("case_id")
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
-    occurredOn: text("occurred_on"),
-    text: text("text").notNull(),
+    occurredOn: sealed("case_event", "occurred_on"),
+    text: sealed("case_event", "text").notNull(),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -293,8 +294,8 @@ export const activity = pgTable(
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
     actorId: text("actor_id"),
-    actorName: text("actor_name").notNull(),
-    action: text("action").notNull(),
+    actorName: sealed("activity", "actor_name").notNull(),
+    action: sealed("activity", "action").notNull(),
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("activity_case_idx").on(t.caseId)],
@@ -340,7 +341,7 @@ export const rehearsalTurn = pgTable(
       .references(() => caseTable.id, { onDelete: "cascade" }),
     idx: integer("idx").notNull(),
     speaker: text("speaker").notNull(), // relative | person
-    text: text("text").notNull(),
+    text: sealed("rehearsal_turn", "text").notNull(),
     moves: jsonb("moves").$type<TaggedMove[]>().notNull().default([]),
     stateAfter: jsonb("state_after").$type<EngineState>().notNull(),
     outcome: text("outcome").notNull().default("continuing"),
@@ -365,9 +366,9 @@ export const shareLink = pgTable(
     purpose: text("purpose").notNull(), // people_check | check_together | circle_invite
     tokenHash: text("token_hash").notNull().unique(),
     createdBy: text("created_by").notNull(),
-    askerName: text("asker_name").notNull(),
-    recipientName: text("recipient_name").notNull(),
-    question: text("question"),
+    askerName: sealed("share_link", "asker_name").notNull(),
+    recipientName: sealed("share_link", "recipient_name").notNull(),
+    question: sealed("share_link", "question"),
     claimId: text("claim_id"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
@@ -390,8 +391,8 @@ export const accountFact = pgTable(
       .notNull()
       .references(() => storyAccount.id, { onDelete: "cascade" }),
     field: text("field").notNull(), // payee | amount | reason | organisation | how_met | secrecy_asked_by
-    value: text("value").notNull(),
-    quote: text("quote").notNull(),
+    value: sealed("account_fact", "value").notNull(),
+    quote: sealed("account_fact", "quote").notNull(),
   },
   (t) => [index("account_fact_case_idx").on(t.caseId)],
 );
@@ -403,7 +404,7 @@ export const task = pgTable(
     caseId: text("case_id")
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
-    title: text("title").notNull(),
+    title: sealed("task", "title").notNull(),
     kind: text("kind").notNull().default("other"), // call_check | call_bank | talk | other
     claimId: text("claim_id"),
     assigneeUserId: text("assignee_user_id"),
@@ -424,8 +425,8 @@ export const note = pgTable(
       .notNull()
       .references(() => caseTable.id, { onDelete: "cascade" }),
     authorId: text("author_id").notNull(),
-    authorName: text("author_name").notNull(),
-    text: text("text").notNull(),
+    authorName: sealed("note", "author_name").notNull(),
+    text: sealed("note", "text").notNull(),
     /** Private to the family unless marked shared. Shared notes may be shown to the person. */
     shared: boolean("shared").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

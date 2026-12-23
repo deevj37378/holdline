@@ -68,7 +68,7 @@ test("a screenshot without the image AI says it couldn't be read", async ({ page
   await page.goto("/");
   // A 1×1 PNG.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  await page.locator("input[type=file]").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: png });
+  await page.locator("input[type=file][accept^=image]").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: png });
   await expect(page.getByText("1 picture added.")).toBeVisible();
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.locator("#result-h")).toHaveText(/We couldn't check everything/);
