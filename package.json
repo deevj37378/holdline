@@ -12,8 +12,9 @@
     "e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "ci": "npm run typecheck && npm run lint && npm run test",
-    "eval": "tsx --conditions=react-server --env-file=.env.local evals/run.ts"
+    "ci": "npm run typecheck && npm run lint && npm run check:real && npm run test",
+    "eval": "tsx --conditions=react-server --env-file=.env.local evals/run.ts",
+    "check:real": "node scripts/check-real.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",

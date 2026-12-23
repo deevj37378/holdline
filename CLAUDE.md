@@ -1,11 +1,11 @@
 # HoldLine
 
-Before you click, pay or reply, check with HoldLine. For an older person and the one to three people they trust: Check, Ask, Protect, Recover. Spec: `PRODUCT_PROMPT.md` (replaces `BUILD_PROMPT.md` where they disagree; sections 5 and 8 of that file still apply).
+Before you click, pay or reply, check with HoldLine. For an older person and the one to three people they trust: Check, Ask, Protect, Recover. Spec: `FINAL_PROMPT.md` (replaces `PRODUCT_PROMPT.md` and `BUILD_PROMPT.md` where they disagree). Progress: `docs/PROGRESS.md`. Finish by 26 Dec 2026 12:00 IST.
 
-**Current phase:** 2 (My people) done and reviewed (invite with confirmation code, ask, escalate, answer, Is it really you?, push, passkey). Live at https://holdline-pi.vercel.app (GitHub deevj37378/holdline, public). Next: 3 (Pay, send, recover). No Resend key, so email forwarding is cut.
+Live: https://holdline-pi.vercel.app (GitHub deevj37378/holdline, public; a push to `main` deploys production). Before every push: `npm run ci`, `npm run build`, `npm run e2e`.
 
 ## Rules that always apply
-1. **AI reads. Code decides.** The AI finds signals and copies exact quotes. Tested TypeScript chooses every result, alert and next step.
+1. **AI reads. Code decides.** The AI reports facts (sender, situation, actions with a direction) and pressure signs, with exact quotes. Tested TypeScript (`src/lib/check/patterns.ts`, `decide.ts`) chooses every result, alert and next step. "Stop" from an AI-reported request needs both: code finds the exact quote in the message, **and** either the sender/situation matches the pattern or code finds the request's own words in that quote, in each supported language.
 2. **Never say "safe" and never show a scam percentage.** Exactly three results: `stop`, `check_first`, `nothing_found` ("We found no warning signs. That doesn't mean it's genuine.").
 3. **Every signal shown needs an exact quote** that code finds in the original text. Otherwise drop it.
 4. **Everything submitted is untrusted.** AI calls get no tools and no secrets; output validated with zod. Text that tries to instruct the AI is itself a warning sign.
@@ -14,7 +14,7 @@ Before you click, pay or reply, check with HoldLine. For an older person and the
 7. **Real messages go only to an AI provider that doesn't keep or train on them** (`src/lib/ai/policy.ts`). Never Gemini's free tier; Groq only with `GROQ_ZDR_CONFIRMED=true`.
 8. No invented statistics, testimonials or dead buttons. If a service fails, say what wasn't checked and carry on.
 9. Not legal, medical or financial advice. Danger to life comes first, with local emergency services.
-10. Never print, commit or log secrets, message content or names.
+10. Never print, commit or log secrets, message content or names. Text a person pastes is never put in a web address, a log, an alert or an error report.
 
 No scripted stories, sample cases, fictional banks or simulated conversations in the product. Test data lives only in `tests/` and `evals/`. Never write "elderly", "victim" or "vulnerable" in the interface.
 

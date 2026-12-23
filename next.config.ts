@@ -16,6 +16,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Browser tests run their own server in .next-e2e, so they never touch a running dev server.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   cacheComponents: false,
   partialPrefetching: false,
   poweredByHeader: false,

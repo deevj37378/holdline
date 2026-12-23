@@ -1,10 +1,10 @@
 import type { Provider } from "./config";
 
 /**
- * What may be sent to the AI. "fictional" is text HoldLine's team wrote for
+ * What may be sent to the AI. "builder_written" is text HoldLine's team wrote for
  * evaluation (never shown as part of the product). Everything a person brings is "private".
  */
-export type ContentKind = "fictional" | "private";
+export type ContentKind = "builder_written" | "private";
 
 export type ProviderTerms = { name: string; url: string; readOn: string; summary: string };
 

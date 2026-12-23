@@ -12,9 +12,9 @@ describe("policyBlock", () => {
     for (const c of ["US", "IN", "GB", null]) expect(policyBlock("gemini-free", "private", c, true)).toBe("private");
   });
   it("blocks the free tier in the UK, EEA and Switzerland, and when a live visitor's country is unknown", () => {
-    for (const c of ["GB", "gb", "DE", "NO", "CH", null]) expect(policyBlock("gemini-free", "fictional", c, true)).toBe("region");
-    for (const c of ["US", "IN", "AU", "SG"]) expect(policyBlock("gemini-free", "fictional", c, true)).toBeNull();
-    expect(policyBlock("gemini-free", "fictional", null, false)).toBeNull();
+    for (const c of ["GB", "gb", "DE", "NO", "CH", null]) expect(policyBlock("gemini-free", "builder_written", c, true)).toBe("region");
+    for (const c of ["US", "IN", "AU", "SG"]) expect(policyBlock("gemini-free", "builder_written", c, true)).toBeNull();
+    expect(policyBlock("gemini-free", "builder_written", null, false)).toBeNull();
   });
   it("doesn't restrict Claude or Workers AI", () => {
     expect(policyBlock("claude", "private", "GB", true)).toBeNull();
@@ -24,7 +24,7 @@ describe("policyBlock", () => {
     expect(policyBlock("groq", "private", "US", true, {})).toBe("private");
     expect(policyBlock("groq", "private", "US", true, { GROQ_ZDR_CONFIRMED: "yes" })).toBe("private");
     expect(policyBlock("groq", "private", "US", true, { GROQ_ZDR_CONFIRMED: "true" })).toBeNull();
-    expect(policyBlock("groq", "fictional", "US", true, {})).toBeNull();
+    expect(policyBlock("groq", "builder_written", "US", true, {})).toBeNull();
   });
   it("never lets Gemini receive private text, whatever else is set", () => {
     expect(mayReceivePrivate("gemini-free", { GROQ_ZDR_CONFIRMED: "true" })).toBe(false);
@@ -49,7 +49,7 @@ describe("callStructured on the free tier", () => {
     vi.restoreAllMocks();
     sent.mockReset();
   });
-  const run = async (content: "fictional" | "private") => {
+  const run = async (content: "builder_written" | "private") => {
     const { callStructured } = await import("@/lib/ai/call");
     return callStructured({ feature: "t", content, userId: "u", ip: null, effort: "low", system: "s", input: "hello", schema: z.object({ line: z.string() }), maxTokens: 100 });
   };
@@ -60,22 +60,22 @@ describe("callStructured on the free tier", () => {
   });
   it("sends nothing for a UK visitor", async () => {
     country = "GB";
-    expect(await run("fictional")).toMatchObject({ ok: false, reason: "region" });
+    expect(await run("builder_written")).toMatchObject({ ok: false, reason: "region" });
     expect(sent).not.toHaveBeenCalled();
   });
   it("moves to the second model when the first is out of allowance, and keeps the key out of the URL", async () => {
     sent.mockResolvedValueOnce(reply(429)).mockResolvedValueOnce(reply(200, '{"line":"Hi"}'));
-    expect(await run("fictional")).toMatchObject({ ok: true, data: { line: "Hi" } });
+    expect(await run("builder_written")).toMatchObject({ ok: true, data: { line: "Hi" } });
     expect(sent).toHaveBeenCalledTimes(2);
     for (const [url] of sent.mock.calls) expect(String(url)).not.toContain("test-key");
   });
   it("says so plainly when every model is out of allowance", async () => {
     sent.mockImplementation(async () => reply(429));
-    expect(await run("fictional")).toMatchObject({ ok: false, reason: "quota" });
+    expect(await run("builder_written")).toMatchObject({ ok: false, reason: "quota" });
   });
   it("rejects an answer that doesn't fit the schema", async () => {
     sent.mockImplementation(async () => reply(200, '{"other":1}'));
-    expect(await run("fictional")).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await run("builder_written")).toMatchObject({ ok: false, reason: "invalid" });
   });
 });
 

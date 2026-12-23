@@ -4,7 +4,7 @@ import { db, schema } from "@/db";
 import { purgeAsks } from "@/lib/people/asks";
 
 export const RETENTION_DAYS = 90;
-/** Sample copies are for trying things out; they go sooner. */
+/** Rows flagged is_sample by an old, removed feature go sooner. */
 export const SAMPLE_RETENTION_DAYS = 7;
 
 /**

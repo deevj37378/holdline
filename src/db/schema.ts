@@ -110,7 +110,7 @@ export const aiSpend = pgTable(
 export const caseTable = pgTable("case", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
-  /** First name or how the relative refers to them, e.g. "Mum" or "Margaret". */
+  /** First name, or how the relative refers to them. */
   personName: text("person_name").notNull(),
   personAge: integer("person_age"),
   country: text("country"), // emergency pack code
@@ -148,7 +148,7 @@ export const caseMember = pgTable(
 
 /**
  * One account of the story: what someone said, when, to whom. Pasted messages,
- * what Margaret told Anna on the phone, what she later shared herself.
+ * what the person said on the phone, what they later shared themselves.
  * `text` is the source every quote is checked against.
  */
 export const storyAccount = pgTable(
@@ -269,7 +269,7 @@ export const claimCheck = pgTable(
   (t) => [index("claim_check_claim_idx").on(t.claimId)],
 );
 
-/** Things that happened that aren't a quoted claim: "Anna called, Margaret hung up". */
+/** Things that happened that aren't a quoted claim, such as a call that was cut short. */
 export const caseEvent = pgTable(
   "case_event",
   {
@@ -313,7 +313,7 @@ export const rehearsal = pgTable(
       .references(() => caseTable.id, { onDelete: "cascade" }),
     createdBy: text("created_by").notNull(),
     difficulty: text("difficulty").notNull(),
-    mode: text("mode").notNull().default("ai"), // ai | scripted
+    mode: text("mode").notNull().default("ai"), // old rehearsal table: no longer used, kept so no data is dropped
     persona: jsonb("persona").$type<Persona>().notNull(),
     parentId: text("parent_id"),
     branchedAtTurn: integer("branched_at_turn"),
@@ -471,13 +471,13 @@ export const trustedContact = pgTable(
     contactId: text("contact_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** What the holder calls them, e.g. "Anna". */
+    /** What the holder calls them. */
     contactName: text("contact_name").notNull(),
-    /** What the contact calls the holder, e.g. "Mum". */
+    /** What the contact calls the holder. */
     holderName: text("holder_name").notNull(),
     /** Who to ask first: lower goes first. */
     position: integer("position").notNull().default(0),
-    /** "Tell Anna when a check says Stop". Off by default; only the holder can change it. */
+    /** "Tell [name] when a check says Stop". Off by default; only the holder can change it. */
     alertOnStop: boolean("alert_on_stop").notNull().default(false),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
     /**

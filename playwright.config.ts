@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const port = Number(process.env.E2E_PORT ?? 3000);
+// Its own port, build folder and database: see scripts/e2e-server.mjs.
+const port = Number(process.env.E2E_PORT ?? 3100);
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -14,11 +15,5 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_NO_SERVER
     ? undefined
-    : {
-        // Fixed conditions: real provider keys from .env.local are blanked, so tests never call outside services.
-        command: `CLOUDFLARE_API_TOKEN= CLOUDFLARE_ACCOUNT_ID= SAFE_BROWSING_KEY= SAFE_BROWSING_API_KEY= GROQ_API_KEY= ANTHROPIC_API_KEY= GEMINI_API_KEY= VAPID_PRIVATE_KEY= npx next dev -p ${port}`,
-        url: `http://localhost:${port}`,
-        reuseExistingServer: false,
-        timeout: 120_000,
-      },
+    : { command: "node scripts/e2e-server.mjs", url: `http://localhost:${port}`, reuseExistingServer: !process.env.CI, timeout: 180_000 },
 });

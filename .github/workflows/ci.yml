@@ -13,10 +13,16 @@ jobs:
       DATABASE_URL: postgres://holdline:holdline@localhost:54329/holdline
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-000
       BETTER_AUTH_URL: http://localhost:3000
+      CI: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
+      # A throwaway key made for this run only: CI data is never real.
+      - run: echo "HOLDLINE_DATA_KEY=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run db:migrate
       - run: npm run ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

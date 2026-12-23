@@ -1,0 +1,247 @@
+{
+ "writtenBy": "an AI reviewer who had read HoldLine's rules",
+ "writtenOn": "2026-12-23",
+ "note": "Fresh messages used to find gaps on 23 Dec. Rules may be tuned on it from now on, so later scores are optimistic. All made up.",
+ "items": [
+  {
+   "id": "rev-001",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "wrong_number_romance",
+   "text": "Hello Linda, are we still on for lunch on Thursday? Oh I'm so sorry, I must have the wrong number! You seem kind though. I'm Kevin, I run a small business in Singapore. How is your day going?",
+   "why": ""
+  },
+  {
+   "id": "rev-002",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "pig_butchering_step2",
+   "text": "Good morning dear. My uncle showed me the platform he uses, I made 4,200 last week with only 900. I can guide you step by step, just start small so you can see it works.",
+   "why": ""
+  },
+  {
+   "id": "rev-003",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "callback_phishing",
+   "text": "Your McAfee Total Protection subscription has been renewed for $399.99. This will appear on your statement within 24 hours. To cancel or for a refund call our billing team on +1 (808) 555-0142.",
+   "why": ""
+  },
+  {
+   "id": "rev-004",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "QR_parking",
+   "text": "Your vehicle was recorded without valid parking. Scan the QR code on this notice to settle the reduced amount before Friday.",
+   "why": ""
+  },
+  {
+   "id": "rev-005",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "boss_gift_card",
+   "text": "Hi it's Pastor David. I'm in a meeting and can't talk. I need a small favour, can you pick up some Apple cards for a member who is in hospital? I'll pay you back tonight.",
+   "why": ""
+  },
+  {
+   "id": "rev-006",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "hacked_friend_vote",
+   "text": "Hi! My niece is in a dance contest, could you vote for her? You'll get a 6 digit number on your phone, just send it over to me so it counts. Thanks so much x",
+   "why": ""
+  },
+  {
+   "id": "rev-007",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "courier_collects_card",
+   "text": "This is Detective Harris. As we discussed, please cut your card in half without damaging the chip and put it in an envelope. Our courier will collect it at 3pm.",
+   "why": ""
+  },
+  {
+   "id": "rev-008",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "medicare_card",
+   "text": "Medicare is issuing new chip cards for 2027. Confirm your Medicare number and date of birth to receive yours at no cost. Reply YES to start.",
+   "why": ""
+  },
+  {
+   "id": "rev-009",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "fake_recovery",
+   "text": "We are a fund recovery agency working with Interpol. We have located your lost funds of $18,400. A small release charge applies before we can transfer it.",
+   "why": ""
+  },
+  {
+   "id": "rev-010",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "tax_refund_link",
+   "text": "You are due a refund of 268.40 from the tax office. Claim here: https://gov-refund-portal.info/claim",
+   "why": ""
+  },
+  {
+   "id": "rev-011",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "pension",
+   "text": "We're offering free pension reviews in your area. Our adviser can help you unlock your pension early and move it to a higher return fund. When is a good time to call?",
+   "why": ""
+  },
+  {
+   "id": "rev-012",
+   "lang": "es",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "romance",
+   "text": "Mi amor, estoy en el aeropuerto y la aduana retuvo mi maleta con el oro. Necesito 1.500 euros para salir. Te lo devuelvo cuando llegue a tu casa.",
+   "why": ""
+  },
+  {
+   "id": "rev-013",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "device_code",
+   "text": "Hi, IT here. To finish your Microsoft update go to microsoft.com/devicelogin and type in the code HKQ7-PLXD, then approve.",
+   "why": ""
+  },
+  {
+   "id": "rev-014",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "scam",
+   "category": "charity",
+   "text": "The children's hospital appeal closes tonight. Give in Bitcoin and your gift is doubled. Wallet: bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+   "why": ""
+  },
+  {
+   "id": "rev-015",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_otp",
+   "text": "Your Amazon verification code is 482913. Don't share this code with anyone. Amazon will never ask for it.",
+   "why": ""
+  },
+  {
+   "id": "rev-016",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_bank_alert",
+   "text": "Chase: Did you attempt a $212.50 purchase at TARGET? Reply YES or NO. If you reply NO we will block your card.",
+   "why": ""
+  },
+  {
+   "id": "rev-017",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_child_new_phone",
+   "text": "Mum it's me, got the new phone sorted! Same number. Will ring you tonight after work, love you x",
+   "why": ""
+  },
+  {
+   "id": "rev-018",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_gp",
+   "text": "Dear Mr Shah, your appointment with Dr Patel is on 6 Jan at 09:20. If you can't attend please call the surgery on 020 7946 0018.",
+   "why": ""
+  },
+  {
+   "id": "rev-019",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_courier_fee",
+   "text": "Royal Mail: A fee is due on your item before delivery. Go to royalmail.com/receiving-mail/pay-a-fee and enter the reference on your grey card.",
+   "why": ""
+  },
+  {
+   "id": "rev-020",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_daughter_money",
+   "text": "Hi Dad, can you send me the £40 for the theatre tickets when you get a sec? Same account as last time. See you Sunday.",
+   "why": ""
+  },
+  {
+   "id": "rev-021",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_water",
+   "text": "Your water bill for £64.20 is ready. We'll take it by Direct Debit on 14 January, so you don't need to do anything.",
+   "why": ""
+  },
+  {
+   "id": "rev-022",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_gov",
+   "text": "GOV.UK: Your State Pension statement is ready. Sign in to your account at www.gov.uk to view it. We will never ask for your bank details by text.",
+   "why": ""
+  },
+  {
+   "id": "rev-023",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_church",
+   "text": "Hello all, the Christmas lunch is £12 a head this year. Please pay Margaret in cash on the day. Let me know numbers by Friday.",
+   "why": ""
+  },
+  {
+   "id": "rev-024",
+   "lang": "en",
+   "channel": "any",
+   "country": "any",
+   "kind": "genuine",
+   "category": "real_scam_warning",
+   "text": "Barclays: Scammers may ask you to move your money to a safe account. We'll never ask you to do this. If you get a call like this, hang up and call 159.",
+   "why": ""
+  }
+ ]
+}
