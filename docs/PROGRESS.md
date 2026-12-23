@@ -17,12 +17,12 @@ Tick a line only when its "Done when" is true, with how it was proved. On restar
 - [x] 0.6 `npm run check:real` in `npm run ci` (126 files clean); story names removed from schema.ts and globals.css
 
 ## Stage 1. A checker that understands new scams
-- [ ] 1.1 AI returns sender, situation, actions with quote and direction, plus existing fields, in one call
-- [ ] 1.2 `src/lib/check/patterns.ts` tested pattern table; `tells_reader_not_to` never causes Stop
-- [ ] 1.3 Advice fits the pattern (`actionFor`)
-- [ ] 1.4 "Report it" under Stop for the chosen country, sourced, country remembered on the device
-- [ ] 1.5 "Someone called me" uses the pattern table, with courier, code and "stay on the line"
-- [ ] 1.6 Evaluation on dev, review and attacks, code only and with AI; compared with the prototype and published
+- [x] 1.1 AI returns sender, situation, situationQuote, actions (quote + direction), signals, screenshot text and AI-aimed instructions in one call (`src/lib/ai/check.ts`); live courier check returned facts in 6.9 s
+- [x] 1.2 `src/lib/check/patterns.ts` (15 patterns, sourced); tests/unit/patterns.test.ts: warnings never Stop, cash between people and an official delivery fee never Stop, sign-in code trick on a real site Stop
+- [x] 1.3 Advice from the pattern (`ADVICE`, `decide().advice`); family texts in any wording get "Ring them on the number you already had" — unit tests + live check 23 Dec
+- [x] 1.4 "Report it" under Stop from the sourced country packs; country remembered on the device only — e2e check.spec.ts
+- [x] 1.5 `callFindings` builds facts and uses the same table; courier, code and "stay on the line" — unit tests
+- [x] 1.6 dev + review (84): code + AI 0/44 missed, 23/44 Stop, 0/40 genuine Stop, 35/40 genuine no warning signs (prototype 1, 23, 0, 30); attacks 0/17; published on /evidence with "optimistic" warning. 4 AI runs on 23 Dec
 
 ## Stage 2. Pause before you pay
 - [ ] 2.1 One question per screen, follow-ups chosen by code, "I'm not sure" and "Back" everywhere
