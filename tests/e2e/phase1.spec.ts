@@ -106,6 +106,6 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
 
 test("AI unavailable is said plainly and the manual path is offered", async ({ page }) => {
   await startGuest(page);
-  await expect(page.getByText(/AI isn't available right now|spending limit/)).toBeVisible();
+  await expect(page.getByText(/not sent to an AI|AI isn't available right now|spending limit/)).toBeVisible();
   await expect(page.getByRole("button", { name: /fill it in myself/ })).toBeVisible();
 });

@@ -33,6 +33,7 @@ export function Chat({
   turns,
   mode,
   finished,
+  freeTier,
 }: {
   caseId: string;
   rid: string;
@@ -40,6 +41,7 @@ export function Chat({
   turns: Turn[];
   mode: "ai" | "scripted";
   finished: boolean;
+  freeTier: boolean;
 }) {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -167,6 +169,9 @@ export function Chat({
         <div className="card grid gap-3 p-4">
           <label className="grid gap-1">
             <span className="font-semibold">What would you say?</span>
+            {mode === "ai" && freeTier && (
+              <span className="text-[0.95rem] text-ink-soft">Your words go to Google&apos;s free AI. Don&apos;t include real names or private details.</span>
+            )}
             <textarea
               className="field min-h-24"
               rows={3}

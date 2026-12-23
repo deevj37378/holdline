@@ -4,15 +4,28 @@ import { useState, useTransition } from "react";
 import { readCaseAction, saveCaseAction, type ReadResult } from "../actions";
 import type { Draft } from "@/lib/cases/draft";
 import { DraftEditor } from "./DraftEditor";
+import { EXAMPLE } from "@/lib/sample/example";
 
-type AiState = "ok" | "unavailable" | "cap";
+type AiState = "ok" | "unavailable" | "cap" | "private" | "region";
 
-export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState; defaultRelativeName: string }) {
+export function NewCaseFlow({ aiState, exampleOk, defaultRelativeName }: { aiState: AiState; exampleOk: boolean; defaultRelativeName: string }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [read, setRead] = useState<Extract<ReadResult, { ok: true }> | null>(null);
   const [relativeName, setRelativeName] = useState(defaultRelativeName);
   const aiOk = aiState === "ok";
+
+  function readExample() {
+    start(async () => {
+      setError(null);
+      const fd = new FormData();
+      fd.set("mode", "example");
+      const r = await readCaseAction(fd);
+      if (!r.ok) return setError(r.error);
+      setRelativeName(EXAMPLE.relativeName);
+      setRead(r);
+    });
+  }
 
   if (read) {
     return (
@@ -102,8 +115,20 @@ export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState
         <p className="card border-line bg-sunk p-4" role="status">
           {aiState === "cap"
             ? "HoldLine has reached today's AI spending limit. You can still build the case yourself; nothing else is affected."
-            : "The AI isn't available right now. You can still build the case yourself; nothing else is affected."}
+            : aiState === "private"
+              ? "What you write here is not sent to an AI. HoldLine's AI runs on a free service that isn't private enough for real family stories, so you'll build the case yourself. The checks work the same way."
+              : "The AI isn't available right now. You can still build the case yourself; nothing else is affected."}
         </p>
+      )}
+
+      {exampleOk && (
+        <section className="card grid gap-2 p-4" aria-labelledby="ex-h">
+          <h2 id="ex-h" className="text-[1.15rem] font-bold">See the AI read a made-up story</h2>
+          <p className="text-ink-soft">It drafts a case from Margaret&apos;s story, using only our example text. Nothing you&apos;ve typed is used.</p>
+          <button type="button" className="btn btn-quiet justify-self-start" disabled={pending} onClick={readExample}>
+            {pending ? "Reading it…" : "Read the example"}
+          </button>
+        </section>
       )}
 
       {error && (

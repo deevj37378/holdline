@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { callStructured, type AiResult } from "./call";
+import { callStructured, type AiResult, type Part } from "./call";
+import type { ContentKind } from "./policy";
 import { ExtractionSchema, type Extraction } from "@/lib/cases/draft";
 import { PROCESS_RULES } from "@/lib/checks/process-rules";
 import type { CheckedImage } from "@/lib/uploads";
@@ -27,6 +28,7 @@ ${PROCESS_RULES.map((r) => `  ${r.id}: ${r.title}`).join("\n")}
 export async function extractCase(input: {
   userId: string;
   ip: string | null;
+  content: ContentKind;
   personName: string;
   notes: string;
   messages: string;
@@ -34,7 +36,7 @@ export async function extractCase(input: {
 }): Promise<AiResult<Extraction>> {
   // A random tag name per request, so pasted text can't close the delimiter and start a fake source.
   const tag = `source_${randomBytes(6).toString("hex")}`;
-  const parts: ({ type: "text"; text: string } | { type: "image"; source: { type: "base64"; media_type: CheckedImage["mediaType"]; data: string } })[] = [];
+  const parts: Part[] = [];
   parts.push({
     type: "text",
     text: `The person the relative is worried about is called "${input.personName.replace(/"/g, "")}".`,
@@ -43,7 +45,7 @@ export async function extractCase(input: {
   if (input.messages.trim()) parts.push({ type: "text", text: `<${tag} key="messages" description="Messages pasted by the relative">\n${input.messages}\n</${tag}>` });
   if (input.images.length) {
     parts.push({ type: "text", text: `<${tag} key="screenshots" description="${input.images.length} screenshot(s). Transcribe their text into screenshotText first.">` });
-    for (const img of input.images) parts.push({ type: "image", source: { type: "base64", media_type: img.mediaType, data: img.base64 } });
+    for (const img of input.images) parts.push({ type: "image", mediaType: img.mediaType, base64: img.base64 });
     parts.push({ type: "text", text: `</${tag}>` });
   }
   parts.push({ type: "text", text: `Each source is wrapped in <${tag}> tags. Extract the structured case data now.` });
@@ -52,9 +54,10 @@ export async function extractCase(input: {
     feature: "extract_case",
     userId: input.userId,
     ip: input.ip,
+    content: input.content,
     effort: "medium",
     system: SYSTEM,
-    messages: [{ role: "user", content: parts }],
+    input: parts,
     schema: ExtractionSchema,
     maxTokens: 12_000,
   });

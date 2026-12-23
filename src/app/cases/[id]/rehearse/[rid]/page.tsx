@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { NotFoundError } from "@/lib/cases/access";
 import { currentState, debrief, getRehearsal } from "@/lib/rehearsal/repo";
 import { DIFFICULTY_LABEL, steadiness, INITIAL, type Difficulty } from "@/lib/rehearsal/engine";
+import { aiProvider } from "@/lib/ai/config";
 import { SWAPS } from "@/lib/rehearsal/scripted";
 import { MOVE_INFO, isHelp, type Move } from "@/lib/rehearsal/moves";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
@@ -78,6 +79,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ id: 
           name={name}
           mode={r.mode as "ai" | "scripted"}
           finished={finished}
+          freeTier={aiProvider() === "gemini-free"}
           turns={turns.map((t) => ({ idx: t.idx, speaker: t.speaker, text: t.text, moves: t.moves }))}
         />
 

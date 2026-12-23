@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { aiProvider } from "@/lib/ai/config";
+import { GEMINI_TERMS_URL } from "@/lib/ai/policy";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -6,6 +8,7 @@ export const metadata: Metadata = { title: "Privacy" };
 const RETENTION_URL = "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data";
 
 export default function PrivacyPage() {
+  const free = aiProvider() === "gemini-free";
   return (
     <>
       <SiteHeader />
@@ -13,7 +16,7 @@ export default function PrivacyPage() {
         <h1 className="text-[1.9rem] font-bold">Privacy</h1>
         <p>
           HoldLine holds sensitive things: what someone you love was told, payments, names. Here is exactly what happens to
-          them. Last updated 22 December 2026.
+          them. Last updated 23 December 2026.
         </p>
 
         <section>
@@ -29,7 +32,7 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-[1.3rem] font-bold">What we never store</h2>
           <ul className="mt-2 grid list-disc gap-1 pl-6">
-            <li>Screenshots. They are read once in memory to draft your case, then discarded.</li>
+            <li>Screenshots. If the AI reads one to draft your case, it&apos;s held in memory once, then discarded.</li>
             <li>Anything you enter in Emergency mode. It runs in your browser.</li>
             <li>Bank logins, balances or locations. HoldLine never asks for them and can&apos;t see or move anyone&apos;s money.</li>
           </ul>
@@ -45,6 +48,26 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-[1.3rem] font-bold">The AI provider</h2>
+          {free ? (
+            <>
+              <p className="mt-2 font-semibold">HoldLine doesn&apos;t send a real case to an AI.</p>
+              <p className="mt-2">
+                Its AI is Google&apos;s Gemini, on the free service. Google says it uses what is sent there to improve its products, that
+                people may read it, and that personal or sensitive information shouldn&apos;t be sent. So we use it only for made-up text:
+                the example story, and practice on the sample case.
+              </p>
+              <p className="mt-2">
+                The one thing of yours that reaches Google is what you type in AI practice on the sample case, so please keep real names and
+                private details out of it. AI practice is for people aged 18 and over, and it&apos;s switched off in the UK, the European
+                Economic Area and Switzerland, where Google doesn&apos;t allow apps to use the free service. Read{" "}
+                <a href={GEMINI_TERMS_URL} target="_blank" rel="noopener noreferrer">
+                  Google&apos;s Gemini API terms
+                </a>{" "}
+                (checked 23 December 2026).
+              </p>
+            </>
+          ) : (
+            <>
           <p className="mt-2">
             HoldLine uses Claude, made by Anthropic, to draft cases from your text and screenshots and to play the person in
             practice conversations. When you use those features, the text (and screenshots) are sent to Anthropic&apos;s API.
@@ -58,6 +81,8 @@ export default function PrivacyPage() {
             </a>{" "}
             (checked 22 December 2026).
           </p>
+            </>
+          )}
           <p className="mt-2">You can use every part of HoldLine without the AI by choosing to fill things in yourself.</p>
         </section>
 

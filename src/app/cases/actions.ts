@@ -9,6 +9,7 @@ import { extractCase } from "@/lib/ai/extract";
 import { extractionToDraft, validateDraft, type Draft } from "@/lib/cases/draft";
 import { addEvent, createCaseFromDraft, deleteCase, recheckClaim, updateFacts } from "@/lib/cases/repo";
 import { detectInjection } from "@/lib/text/injection";
+import { EXAMPLE } from "@/lib/sample/example";
 import { hit } from "@/lib/ai/guard";
 import { NotFoundError } from "@/lib/cases/access";
 import { AuthError } from "@/lib/auth";
@@ -40,13 +41,15 @@ export type ReadResult =
 /** Step 1: read what the relative gave us. AI drafts; if it's unavailable, an empty draft for manual entry. */
 export async function readCaseAction(form: FormData): Promise<ReadResult> {
   const user = await requireUser();
-  const personName = str(form, "personName", 60).trim();
-  const relativeName = str(form, "relativeName", 60).trim() || "Me";
-  const notes = str(form, "notes", 20_000);
-  const messages = str(form, "messages", 20_000);
+  // "example": the AI reads our own made-up story. Anything typed or attached is ignored, so it can't be sent.
+  const example = form.get("mode") === "example";
+  const personName = example ? EXAMPLE.personName : str(form, "personName", 60).trim();
+  const relativeName = example ? EXAMPLE.relativeName : str(form, "relativeName", 60).trim() || "Me";
+  const notes = example ? EXAMPLE.notes : str(form, "notes", 20_000);
+  const messages = example ? EXAMPLE.messages : str(form, "messages", 20_000);
   const useAi = form.get("mode") !== "manual";
   if (!personName) return { ok: false, error: "Please tell us what to call the person you're worried about." };
-  const files = form.getAll("screenshots").filter((x): x is File => x instanceof File);
+  const files = (example ? [] : form.getAll("screenshots")).filter((x): x is File => x instanceof File);
   if (!notes.trim() && !messages.trim() && files.every((f) => f.size === 0))
     return { ok: false, error: "Please write a few words about what's happening, paste a message, or add a screenshot." };
 
@@ -63,7 +66,7 @@ export async function readCaseAction(form: FormData): Promise<ReadResult> {
 
   if (!useAi) return { ok: true, draft: emptyDraft, dropped: { claims: 0, paymentQuotes: 0 }, usedAi: false };
 
-  const r = await extractCase({ userId: user.id, ip: await clientIp(), personName, notes, messages, images: shots.ok ? shots.images : [] });
+  const r = await extractCase({ userId: user.id, ip: await clientIp(), content: example ? "fictional" : "private", personName, notes, messages, images: shots.ok ? shots.images : [] });
   // Images are dropped here: they were only ever in memory for this request.
   if (!r.ok) {
     const note = shots.images.length ? " The screenshots couldn't be read without it, so please type out the important words." : "";

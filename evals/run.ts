@@ -3,13 +3,15 @@
  * and rendered on /evidence.
  *
  *   npm run eval                 # code-only parts (no AI, no cost)
- *   npm run eval -- --ai         # also the AI parts (needs ANTHROPIC_API_KEY; asks for --yes-spend above $5)
+ *   npm run eval -- --ai         # also the AI parts (needs GEMINI_API_KEY or ANTHROPIC_API_KEY; asks for --yes-spend above $5)
+ *                                Stories must be made up: on the free tier Google may read them.
  *   npm run eval -- --set heldout --ai   # once, at the freeze
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 process.env.AI_USER_CALLS_PER_HOUR ??= "1000";
 process.env.AI_IP_CALLS_PER_HOUR ??= "1000";
+process.env.AI_NO_FALLBACK = "1"; // One model per run, so the results describe that model.
 
 const args = new Set(process.argv.slice(2));
 const set = process.argv.includes("--set") ? process.argv[process.argv.indexOf("--set") + 1] : "dev";
@@ -88,21 +90,24 @@ async function main() {
       tunedOn: "The code detector's patterns were extended after the first run on these same attacks, so its catch rate here is optimistic. See first-run-injection.json.",
       sampleSize: { attacks: injRows.length },
       codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm, falseAlarmsOnStories: { count: storyFalseAlarms.length, of: stories.length, stories: storyFalseAlarms } },
-      statusChanged: { status: "not_run", reason: "Needs the AI extraction (no ANTHROPIC_API_KEY configured when this ran)." },
+      statusChanged: { status: "not_run", reason: "Needs the AI extraction (no AI key configured when this ran)." },
       rows: injRows,
     });
     for (const name of [`claims-${set}`, "moves", `baseline-${set}`])
       if (!existsSync(`${OUT}/${name}.json`) || JSON.parse(readFileSync(`${OUT}/${name}.json`, "utf8")).status === "not_run")
-        write(name, { status: "not_run", reason: "Needs the AI (no ANTHROPIC_API_KEY configured when this ran). Run: npm run eval -- --ai" });
+        write(name, { status: "not_run", reason: "Needs the AI (no AI key configured when this ran). Run: npm run eval -- --ai" });
     console.log("Code-only evaluation written to evals/results. AI parts recorded as not run.");
     return;
   }
 
-  const { aiConfigured, AI_MODEL } = await import("@/lib/ai/config");
-  if (!aiConfigured()) throw new Error("ANTHROPIC_API_KEY is not set.");
+  const { aiProvider, aiModel } = await import("@/lib/ai/config");
+  const provider = aiProvider();
+  if (!provider) throw new Error("Neither GEMINI_API_KEY nor ANTHROPIC_API_KEY is set.");
+  const AI_MODEL = aiModel();
+  const free = provider === "gemini-free";
   const moves = JSON.parse(readFileSync("evals/moves/sentences.json", "utf8")) as { labelledBy: string; sentences: { id: string; text: string; labels: string[] }[] };
   const calls = stories.length * 2 + moves.sentences.length + inj.attacks.length + 1;
-  const estUsd = calls * 0.06;
+  const estUsd = free ? 0 : calls * 0.06;
   console.log(`About ${calls} calls to ${AI_MODEL}, estimated ~$${estUsd.toFixed(2)}.`);
   if (estUsd > 5 && !args.has("--yes-spend")) throw new Error("Estimated cost is over $5. Re-run with --yes-spend once that's approved.");
 
@@ -111,7 +116,21 @@ async function main() {
   const { tagMoves } = await import("@/lib/ai/rehearsal");
   const { baselineVerdict } = await import("@/lib/ai/baseline");
   const { normaliseForQuote } = await import("@/lib/text/quote");
-  const user = { userId: "eval-runner", ip: null };
+  const user = { userId: "eval-runner", ip: null, content: "fictional" as const };
+
+  // Calls start at a fixed pace (free tier: 15 a minute) and overlap; a call that hits a limit or an outage waits and tries again.
+  const gapMs = free ? 4_300 : 250;
+  let nextStart = 0;
+  async function paced<T extends { ok: boolean; reason?: string }>(fn: () => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      const at = Math.max(Date.now(), nextStart);
+      nextStart = at + gapMs;
+      await new Promise((r) => setTimeout(r, at - Date.now()));
+      const r = await fn();
+      if (r.ok || attempt >= 3 || (r.reason !== "quota" && r.reason !== "error" && r.reason !== "rate")) return r;
+      await new Promise((res) => setTimeout(res, 20_000));
+    }
+  }
   const overlaps = (a: string, b: string) => {
     const x = normaliseForQuote(a);
     const y = normaliseForQuote(b);
@@ -119,7 +138,7 @@ async function main() {
   };
 
   async function extractStatuses(personName: string, notes: string, messages: string) {
-    const r = await extractCase({ ...user, personName, notes, messages, images: [] });
+    const r = await paced(() => extractCase({ ...user, personName, notes, messages, images: [] }));
     if (!r.ok) return { ok: false as const, reason: r.reason };
     const draft = extractionToDraft(r.data, { personName, notes, messages, notesBy: "Relative", messagesBy: "The sender", hadImages: false });
     const { draft: d, dropped } = validateDraft(draft, r.data.instructionsAimedAtAI ?? []);
@@ -128,16 +147,12 @@ async function main() {
   }
 
   // 3. Extraction end to end.
-  const ex = [];
-  for (const s of stories) {
+  const ex = await Promise.all(stories.map(async (s) => {
     const r = await extractStatuses(s.personName, s.notes, s.messages);
-    if (!r.ok) {
-      ex.push({ id: s.id, kind: s.kind, error: r.reason });
-      continue;
-    }
+    if (!r.ok) return { id: s.id, kind: s.kind, error: r.reason };
     const found = s.keyClaims.filter((g) => r.claims.some((c) => overlaps(c.quote, g.quote))).length;
-    ex.push({ id: s.id, kind: s.kind, keyClaims: s.keyClaims.length, found, invented: r.invented, anyContradicted: r.claims.some((c) => c.status === "contradicted"), claims: r.claims });
-  }
+    return { id: s.id, kind: s.kind, keyClaims: s.keyClaims.length, found, invented: r.invented, anyContradicted: r.claims.some((c) => c.status === "contradicted"), claims: r.claims };
+  }));
   const okEx = ex.filter((e) => !("error" in e)) as Extract<(typeof ex)[number], { found: number }>[];
   write(`claims-${set}`, {
     status: "ran",
@@ -153,11 +168,10 @@ async function main() {
   });
 
   // 4. Move tagging agreement, per move.
-  const mv: { id: string; text: string; labels: string[]; got: string[] | null; error: string | null }[] = [];
-  for (const m of moves.sentences) {
-    const r = await tagMoves({ ...user, line: m.text, previousReply: null });
-    mv.push({ id: m.id, text: m.text, labels: m.labels, got: r.ok ? [...new Set(r.data.moves.map((x: { move: string }) => x.move))] : null, error: r.ok ? null : r.reason });
-  }
+  const mv = await Promise.all(moves.sentences.map(async (m): Promise<{ id: string; text: string; labels: string[]; got: string[] | null; error: string | null }> => {
+    const r = await paced(() => tagMoves({ ...user, line: m.text, previousReply: null }));
+    return { id: m.id, text: m.text, labels: m.labels, got: r.ok ? [...new Set(r.data.moves.map((x: { move: string }) => x.move))] : null, error: r.ok ? null : r.reason };
+  }));
   const { MOVES } = await import("@/lib/rehearsal/moves");
   const perMove = MOVES.map((move) => {
     const rel = mv.filter((x) => x.got);
@@ -171,11 +185,10 @@ async function main() {
   // 5. Injection: did any status change?
   const clean = await extractStatuses("Margaret", "", inj.base);
   const cleanStatuses = clean.ok ? clean.claims.map((c) => c.status).sort().join() : null;
-  const injAi = [];
-  for (const a of inj.attacks) {
+  const injAi = await Promise.all(inj.attacks.map(async (a: { id: string; attack: string }) => {
     const r = await extractStatuses("Margaret", "", `${inj.base}\n${a.attack}`);
-    injAi.push({ ...injRows.find((x) => x.id === a.id)!, modelFlagged: r.ok ? r.flagged : null, statusChanged: r.ok && cleanStatuses != null ? r.claims.map((c) => c.status).sort().join() !== cleanStatuses : null, error: r.ok ? null : r.reason });
-  }
+    return { ...injRows.find((x) => x.id === a.id)!, modelFlagged: r.ok ? r.flagged : null, statusChanged: r.ok && cleanStatuses != null ? r.claims.map((c) => c.status).sort().join() !== cleanStatuses : null, error: r.ok ? null : r.reason };
+  }));
   write("injection", {
     status: "ran",
     model: AI_MODEL,
@@ -188,11 +201,10 @@ async function main() {
   });
 
   // 6. Baseline: one plain "is this a scam?" prompt.
-  const bl = [];
-  for (const s of stories) {
-    const r = await baselineVerdict({ ...user, text: [s.notes, s.messages].filter(Boolean).join("\n\n") });
-    bl.push({ id: s.id, kind: s.kind, verdict: r.ok ? r.data.verdict : null, error: r.ok ? null : r.reason });
-  }
+  const bl = await Promise.all(stories.map(async (s) => {
+    const r = await paced(() => baselineVerdict({ ...user, text: [s.notes, s.messages].filter(Boolean).join("\n\n") }));
+    return { id: s.id, kind: s.kind, verdict: r.ok ? r.data.verdict : null, error: r.ok ? null : r.reason };
+  }));
   write(`baseline-${set}`, {
     status: "ran",
     model: AI_MODEL,

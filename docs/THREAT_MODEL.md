@@ -91,7 +91,8 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 
 **What remains**
 - The database holds the family's notes and messages in plain text, protected by the provider's encryption at rest but not encrypted per case. Anyone who compromises the database or the app's credentials could read active cases.
-- Text sent to the AI is subject to Anthropic's retention policy, which the privacy page quotes.
+- With a Gemini key only (the free tier), Google may use and review what is sent. `src/lib/ai/policy.ts` therefore blocks everything except made-up text, in the one function that reaches a provider. What someone types in practice on the sample case still goes to Google; a notice asks them to keep private details out, but code can't guarantee it.
+- With a Claude key, text sent to the AI is subject to Anthropic's retention policy, which the privacy page quotes.
 - No external penetration test has been done.
 
 ## 7. Other risks noted during reviews

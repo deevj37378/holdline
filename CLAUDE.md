@@ -2,7 +2,7 @@
 
 Helps a relative get through to someone being scammed who won't believe it. Full spec: `BUILD_PROMPT.md`.
 
-**Current phase:** 4 (Proof and hardening) built locally; reviews in progress. AI evals need an API key. Next: Phase 5 (Polish). Preview deploy waiting on approval.
+**Current phase:** 4 (Proof and hardening) built locally; reviews in progress. AI runs on Gemini's free tier. Next: Phase 5 (Polish). Preview deploy waiting on approval.
 
 ## Rules that always apply
 1. **AI reads and talks. Code decides.** Every status, score, alert and next step comes from deterministic, tested TypeScript.
@@ -25,7 +25,7 @@ Emergency mode contacts: only numbers read on the official page (`source` + `che
 - `npm run eval` — code-only evaluation into `evals/results` (shown on `/evidence`); `-- --ai` runs the AI parts (ask first if over $5)
 
 ## Layout
-- `src/lib/ai/` — every Claude call, prompt and schema (only place the SDK is used)
+- `src/lib/ai/` — every AI call, prompt and schema. `call.ts` is the only way to a provider: Claude if `ANTHROPIC_API_KEY` is set, else Gemini free tier. On the free tier `policy.ts` allows only made-up text (sample case, example story) and blocks the UK/EEA/Switzerland. Never loosen that
 - `src/lib/emergency/` — country packs and the plan engine (no AI)
 - `src/db/schema.ts` — Drizzle schema; `src/lib/auth.ts` — Better Auth (email+password, guest via anonymous plugin)
 - `src/proxy.ts` — per-request nonce CSP; `/s/*` share pages get no-referrer + noindex

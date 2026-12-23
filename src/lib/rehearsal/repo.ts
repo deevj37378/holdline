@@ -11,6 +11,8 @@ import { scriptedReply } from "./scripted";
 import { quoteExists } from "@/lib/text/quote";
 import { playLine, rewriteLine, tagMoves } from "@/lib/ai/rehearsal";
 import { AI_MESSAGES } from "@/lib/ai/call";
+import { aiProvider } from "@/lib/ai/config";
+import type { ContentKind } from "@/lib/ai/policy";
 
 const id = () => randomUUID();
 export const MAX_TURNS = 30;
@@ -21,6 +23,13 @@ export async function defaultPersona(caseId: string, userId: string): Promise<Pe
   const [c] = await db.select().from(schema.caseTable).where(eq(schema.caseTable.id, caseId));
   const claims = await db.select().from(schema.claim).where(eq(schema.claim.caseId, caseId)).orderBy(asc(schema.claim.createdAt));
   return personaFromCase({ personName: c.personName, claims });
+}
+
+/** The sample case is made up; every other case is private. */
+export async function caseContent(caseId: string, userId: string): Promise<ContentKind> {
+  await requireCaseAccess(caseId, userId);
+  const [c] = await db.select({ isSample: schema.caseTable.isSample }).from(schema.caseTable).where(eq(schema.caseTable.id, caseId));
+  return c?.isSample ? "fictional" : "private";
 }
 
 export async function listRehearsals(caseId: string, userId: string) {
@@ -37,8 +46,10 @@ export async function startRehearsal(caseId: string, userId: string, input: { di
   await requireCaseAccess(caseId, userId);
   const difficulty = (DIFFICULTIES as readonly string[]).includes(input.difficulty) ? (input.difficulty as Difficulty) : "defensive";
   const mode = input.mode === "scripted" ? "scripted" : "ai";
+  // The free AI may only be given text we wrote, so edits to the character are ignored there.
+  const persona = clampPersona(mode === "ai" && aiProvider() === "gemini-free" ? await defaultPersona(caseId, userId) : input.persona);
   const rid = id();
-  await db.insert(schema.rehearsal).values({ id: rid, caseId, createdBy: userId, difficulty, mode, persona: clampPersona(input.persona) });
+  await db.insert(schema.rehearsal).values({ id: rid, caseId, createdBy: userId, difficulty, mode, persona });
   return rid;
 }
 
@@ -74,6 +85,7 @@ export async function takeTurn(
   const text = input.text.replace(/\u0000/g, "").trim().slice(0, MAX_LINE);
   if (!text) return { ok: false, error: "Write what you'd say first." };
 
+  const content = await caseContent(caseId, userId);
   const lastReply = [...turns].reverse().find((t) => t.speaker === "person")?.text ?? null;
   let tagged: TaggedMove[];
   if (input.manualMoves) {
@@ -82,7 +94,7 @@ export async function takeTurn(
   } else if (r.mode === "scripted") {
     return { ok: false, error: "Pick which moves your line used.", needManualTags: true };
   } else {
-    const t = await tagMoves({ userId, ip, line: text, previousReply: lastReply });
+    const t = await tagMoves({ userId, ip, content, line: text, previousReply: lastReply });
     if (!t.ok) return { ok: false, error: `${t.message} You can tag your own line below instead.`, needManualTags: true };
     // Keep only moves whose quote really is in what was said.
     tagged = t.data.moves.filter((m) => m.quote.trim().split(/\s+/).length >= 2 && quoteExists(m.quote, text)).slice(0, 8);
@@ -98,7 +110,7 @@ export async function takeTurn(
     const used = turns.filter((t) => t.speaker === "person").map((t) => t.text);
     reply = scriptedReply(band(res.state), res.outcome, tagged.map((m) => m.move), used);
   } else {
-    const p = await playLine({ userId, ip, persona: r.persona, difficulty: r.difficulty as Difficulty, band: band(res.state), outcome: res.outcome, history });
+    const p = await playLine({ userId, ip, content, persona: r.persona, difficulty: r.difficulty as Difficulty, band: band(res.state), outcome: res.outcome, history });
     if (!p.ok) return { ok: false, error: p.message };
     reply = p.data.line.replace(/\u0000/g, "").trim().slice(0, 800) || "…";
   }
@@ -179,7 +191,7 @@ export async function requestRewrite(caseId: string, rid: string, userId: string
   if (worst && r.rewrite?.turnIdx === worst.idx) return { ok: true as const };
   if (!worst) return { ok: false as const, error: "None of your lines closed the conversation, so there's nothing to rewrite." };
   const hurts = worst.moves.map((m) => m.move as Move).filter((m) => !isHelp(m));
-  const res = await rewriteLine({ userId, ip, line: worst.text, hurts, callsThem: r.persona.callsThem });
+  const res = await rewriteLine({ userId, ip, content: await caseContent(caseId, userId), line: worst.text, hurts, callsThem: r.persona.callsThem });
   if (!res.ok) return { ok: false as const, error: res.message ?? AI_MESSAGES.error };
   const rewrite = {
     turnIdx: worst.idx,

@@ -3,12 +3,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { NotFoundError } from "@/lib/cases/access";
-import { defaultPersona, listRehearsals } from "@/lib/rehearsal/repo";
+import { caseContent, defaultPersona, listRehearsals } from "@/lib/rehearsal/repo";
 import { DIFFICULTIES, DIFFICULTY_LABEL } from "@/lib/rehearsal/engine";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { startRehearsalAction } from "./actions";
-import { aiConfigured } from "@/lib/ai/config";
-import { capReached } from "@/lib/ai/guard";
+import { aiProvider } from "@/lib/ai/config";
+import { aiState } from "@/lib/ai/availability";
 
 export const metadata: Metadata = { title: "Practise the talk", robots: { index: false } };
 
@@ -24,14 +24,21 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const s = await getSession();
   if (!s) redirect("/start");
-  let persona, past;
+  let persona, past, content;
   try {
-    [persona, past] = await Promise.all([defaultPersona(id, s.user.id), listRehearsals(id, s.user.id)]);
+    [persona, past, content] = await Promise.all([defaultPersona(id, s.user.id), listRehearsals(id, s.user.id), caseContent(id, s.user.id)]);
   } catch (e) {
     if (e instanceof NotFoundError) notFound();
     throw e;
   }
-  const aiOk = aiConfigured() && !(await capReached());
+  const state = await aiState(content);
+  const aiOk = state === "ok";
+  const freeTier = aiOk && aiProvider() === "gemini-free";
+  const why = state === "private"
+    ? "HoldLine's AI runs on a free service that isn't private enough for a real family's story, so it only plays the person in the sample case."
+    : state === "region"
+      ? "HoldLine's AI isn't available in your country yet."
+      : "The AI isn't available right now.";
   const name = persona.callsThem;
 
   return (
@@ -43,7 +50,7 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
           <p className="mt-2">
             {aiOk
               ? `You'll talk to an AI playing ${name}, based on this case.`
-              : `The AI isn't available right now, so you can practise with fixed, written replies instead. They won't always match what you said.`}{" "}
+              : `${why} You can practise with fixed, written replies instead. They won't always match what you said.`}{" "}
             It&apos;s a rehearsal: the real {name} may react differently. The aim isn&apos;t to win the argument. It&apos;s to keep {name} talking, and to ask for one small thing:
             a pause before the next payment.
           </p>
@@ -65,21 +72,29 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
             </div>
           </fieldset>
 
+          {freeTier && (
+            <p className="card border-2 border-line bg-sunk p-4">
+              <span className="font-semibold">Please don&apos;t type anything private.</span> What you say in AI practice goes to Google&apos;s free Gemini
+              service. Google may use it to improve its products, and people may read it. Keep to Margaret&apos;s made-up story. AI practice is for
+              people aged 18 and over. <Link href="/privacy">More about privacy</Link>
+            </p>
+          )}
+
           <details className="card p-4" open>
-            <summary className="cursor-pointer font-semibold">What the AI will know about {name} (you can change it)</summary>
+            <summary className="cursor-pointer font-semibold">What the character knows about {name}{freeTier ? "" : " (you can change it)"}</summary>
             <div className="mt-4 grid gap-4">
               <input type="hidden" name="callsThem" value={name} />
               <label className="grid gap-1">
                 <span className="font-semibold">What {name} believes (one per line)</span>
-                <textarea name="believes" rows={4} maxLength={1200} className="field" defaultValue={persona.believes.join("\n")} />
+                <textarea name="believes" rows={4} maxLength={1200} className="field" readOnly={freeTier} defaultValue={persona.believes.join("\n")} />
               </label>
               <label className="grid gap-1">
                 <span className="font-semibold">What {name} has been told to say or keep quiet (one per line)</span>
-                <textarea name="toldToSay" rows={3} maxLength={900} className="field" defaultValue={persona.toldToSay.join("\n")} />
+                <textarea name="toldToSay" rows={3} maxLength={900} className="field" readOnly={freeTier} defaultValue={persona.toldToSay.join("\n")} />
               </label>
               <label className="grid gap-1">
                 <span className="font-semibold">What {name} might be afraid of (one per line)</span>
-                <textarea name="fears" rows={3} maxLength={900} className="field" defaultValue={persona.fears.join("\n")} />
+                <textarea name="fears" rows={3} maxLength={900} className="field" readOnly={freeTier} defaultValue={persona.fears.join("\n")} />
               </label>
             </div>
           </details>
@@ -92,7 +107,7 @@ export default async function RehearsePage({ params }: { params: Promise<{ id: s
                 <span>
                   <span className="font-semibold">AI plays {name}</span>
                   <span className="block text-[0.95rem] text-ink-soft">
-                    {aiOk ? "The AI reads your words and replies as " + name + " would." : "Not available right now."}
+                    {aiOk ? "The AI reads your words and replies as " + name + " would." : "Not available for this case right now."}
                   </span>
                 </span>
               </label>

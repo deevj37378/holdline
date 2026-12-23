@@ -33,7 +33,7 @@ export async function addAccountWithFacts(caseId: string, a: NewAccount, ai: { u
   });
   let aiMessage: string | null = null;
   if (ai) {
-    const r = await extractFacts({ userId: ai.userId, ip: ai.ip, text });
+    const r = await extractFacts({ userId: ai.userId, ip: ai.ip, content: "private", text });
     if (r.ok) {
       const facts = r.data.facts.filter((f) => f.quote.length >= 2 && quoteExists(f.quote, text)).slice(0, 12);
       if (facts.length)
