@@ -81,7 +81,7 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
   // The same code as Check marks what doesn't fit in the message, with its exact words and a source.
   const misfit = page.locator("#claims").getByText("What doesn't fit, and why").first();
   await expect(misfit).toBeVisible();
-  await expect(page.locator("#claims blockquote", { hasText: "Move them to a safe account today" }).first()).toBeVisible();
+  await expect(page.locator("#claims blockquote", { hasText: "Do not tell anyone at your branch" }).first()).toBeVisible();
   await page.screenshot({ path: shot("case", info.project.name), fullPage: true });
 
   // Bank told → next step moves on to practising

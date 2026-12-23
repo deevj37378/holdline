@@ -68,6 +68,9 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     const all = [...(a.kind === "message" ? messageMisfits(a.text) : []), ...v.claims.filter((c) => c.accountId === a.id).flatMap((c) => claimMisfits(c, a.text))];
     // One reason per quote: a code rule and the matching pattern often point at the same words.
     const seen = new Set<string>();
+    const norm = (q: string) => q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    // Words a claim card below already marks "Doesn't match" aren't repeated here.
+    for (const c of v.claims) if (c.accountId === a.id && c.status === "contradicted") seen.add(`stop|${norm(c.quote)}`);
     const key = (m: Misfit) => `${m.result}|${m.quote.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
     return all.filter((m) => !seen.has(m.why) && !seen.has(key(m)) && seen.add(m.why) && seen.add(key(m))).sort((x, y) => (x.result === y.result ? 0 : x.result === "stop" ? -1 : 1));
   };
