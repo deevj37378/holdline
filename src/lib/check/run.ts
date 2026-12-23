@@ -24,7 +24,21 @@ export type AiReading = {
 export const AI_BUSY_NOTE =
   "Skipped: a lot of checks came from your internet connection in the last hour (this happens in shared places like libraries and care homes). Everything else was checked.";
 
-export type AiOutcome = { ran: true; reading: AiReading } | { ran: false; reason: "not_configured" | "failed" | "off" | "busy"; message?: string };
+export type AiOutcome = { ran: true; reading: AiReading } | { ran: false; reason: "not_configured" | "failed" | "off" | "busy" | "slow"; message?: string };
+
+/** The code result never waits longer than this for the AI (longer with pictures, which only the AI can read). */
+export const AI_DEADLINE_MS = 10_000;
+export const AI_DEADLINE_IMAGES_MS = 25_000;
+export const AI_SLOW_NOTE = "The AI took too long, so this part wasn't checked. The result above is from the checks that run in code.";
+
+/** Races the AI against the clock. A late answer is ignored. */
+export function withDeadline(p: Promise<AiOutcome>, ms: number): Promise<AiOutcome> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<AiOutcome>((r) => {
+    t = setTimeout(() => r({ ran: false, reason: "slow" }), ms);
+  });
+  return Promise.race([p.catch((): AiOutcome => ({ ran: false, reason: "failed" })), late]).finally(() => clearTimeout(t));
+}
 
 export type CheckDeps = {
   ai: (text: string, hasImages: boolean) => Promise<AiOutcome>;
@@ -175,7 +189,9 @@ export async function runCheck(
           ? "This part didn't work just now."
           : ai.reason === "busy"
             ? AI_BUSY_NOTE
-            : undefined,
+            : ai.reason === "slow"
+              ? AI_SLOW_NOTE
+              : undefined,
   });
 
   const decision = decide(findings, checks);

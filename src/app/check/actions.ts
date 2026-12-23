@@ -10,7 +10,7 @@ import { hit } from "@/lib/ai/guard";
 import { clientIp } from "@/lib/request";
 import { checkScreenshots } from "@/lib/uploads";
 import { readForCheck } from "@/lib/ai/check";
-import { checkLinks, runCheck, type AiOutcome } from "@/lib/check/run";
+import { AI_DEADLINE_IMAGES_MS, AI_DEADLINE_MS, checkLinks, runCheck, withDeadline, type AiOutcome } from "@/lib/check/run";
 import { ASKER, decidePayment, METHOD, PAYEE, PURPOSE, websiteForCheck, YNU as PAY_YNU } from "@/lib/pay/questions";
 import { safeBrowsingLookup } from "@/lib/check/safebrowsing";
 import { rdapLookup } from "@/lib/checks/rdap";
@@ -77,13 +77,14 @@ export async function checkMessageAction(form: FormData): Promise<CheckReply> {
     if (!shots.ok) return { ok: false, error: shots.error };
 
     const useAi = await aiAllowed(userId, signedIn, ip);
-    const ai = async (t: string): Promise<AiOutcome> => {
-      if (!useAi) return { ran: false, reason: "busy" };
+    const read = async (t: string): Promise<AiOutcome> => {
       const r = await readForCheck({ text: t, images: shots.images, userId, signedIn, ip });
       if (r.ok) return { ran: true, reading: r.data };
       if (r.reason === "unavailable" || r.reason === "private" || r.reason === "region") return { ran: false, reason: "not_configured", message: r.message };
       return { ran: false, reason: "failed", message: r.message };
     };
+    const ai = async (t: string): Promise<AiOutcome> =>
+      useAi ? withDeadline(read(t), shots.images.length ? AI_DEADLINE_IMAGES_MS : AI_DEADLINE_MS) : { ran: false, reason: "busy" };
     const d = await runCheck(
       { text, hasImages: shots.images.length > 0 },
       { ai, safeBrowsing: (urls) => safeBrowsingLookup(urls), rdap: (domain) => rdapLookup(domain) },

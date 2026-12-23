@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 /** Automated WCAG 2.2 AA checks (axe) on every main screen. They catch a part of accessibility, not all of it. */
 async function axe(page: Page, label: string) {
+  if (process.env.AXE_DEBUG) console.log("axe:", label, page.url());
   const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
   const r = await new AxeBuilder({ page }).withTags(tags).disableRules(["target-size"]).exclude("nextjs-portal").analyze();
   // Target size, measured with the bottom bar in its own place: axe counts anything it covers at this
@@ -43,7 +44,9 @@ test("axe finds no WCAG 2.2 AA problems on the main screens", async ({ page }) =
   await axe(page, "protect questions");
   await page.goto("/start");
   await page.getByRole("button", { name: "Continue without an account" }).click();
+  await page.waitForURL(/\/cases\/new/);
   await page.goto("/account");
+  await page.getByRole("heading", { name: "Your account" }).waitFor();
   await axe(page, "account");
 });
 
