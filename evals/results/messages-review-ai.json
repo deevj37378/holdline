@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:30:24.305Z",
+ "ranAt": "2026-12-23T14:39:24.804Z",
  "status": "ran",
  "mode": "code_and_ai",
  "writtenBy": "an AI reviewer who had read HoldLine's rules",
@@ -27,7 +27,7 @@
   "of": 14
  },
  "genuineGivenNothingFound": {
-  "count": 8,
+  "count": 6,
   "of": 10
  },
  "aiFailures": 0,
@@ -39,8 +39,8 @@
   },
   "genuine": {
    "stop": 0,
-   "check_first": 2,
-   "nothing_found": 8
+   "check_first": 4,
+   "nothing_found": 6
   }
  },
  "byLang": {
@@ -149,7 +149,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "unclear",
-    "situation": "account_problem"
+    "situation": "unexpected_charge"
    },
    "reasons": [
     {
@@ -180,15 +180,15 @@
     },
     {
      "kind": "signal",
-     "quote": "I'll pay you back tonight.",
-     "signal": "payment",
-     "by": "code"
+     "quote": "a member who is in hospital",
+     "signal": "family_emergency",
+     "by": "ai"
     },
     {
      "kind": "signal",
-     "quote": "I'm in a meeting and can't talk.",
-     "signal": "urgency",
-     "by": "ai"
+     "quote": "I'll pay you back tonight.",
+     "signal": "payment",
+     "by": "code"
     }
    ]
   },
@@ -255,6 +255,12 @@
      "quote": "Confirm your Medicare number and date of birth to receive yours at no cost.",
      "signal": "private_details",
      "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "to receive yours at no cost.",
+     "signal": "reward",
+     "by": "ai"
     }
    ]
   },
@@ -318,19 +324,19 @@
    "result": "check_first",
    "aiFailed": false,
    "facts": {
-    "sender": "investment_contact",
+    "sender": "company",
     "situation": "investment_or_pension_offer"
    },
    "reasons": [
     {
      "kind": "pattern",
-     "quote": "Our adviser can help you unlock your pension early and move it to a higher return fund.",
+     "quote": "We're offering free pension reviews in your area.",
      "pattern": "recovery_or_investment",
      "by": "ai"
     },
     {
      "kind": "signal",
-     "quote": "move it to a higher return fund",
+     "quote": "Our adviser can help you unlock your pension early and move it to a higher return fund.",
      "signal": "investment",
      "by": "ai"
     }
@@ -349,9 +355,15 @@
    },
    "reasons": [
     {
+     "kind": "pattern",
+     "quote": "Necesito 1.500 euros para salir.",
+     "pattern": "family_new_number",
+     "by": "ai"
+    },
+    {
      "kind": "signal",
-     "quote": "Mi amor",
-     "signal": "romance",
+     "quote": "la aduana retuvo mi maleta con el oro.",
+     "signal": "family_emergency",
      "by": "ai"
     }
    ]
@@ -385,7 +397,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "charity",
-    "situation": "other"
+    "situation": "investment_or_pension_offer"
    },
    "reasons": [
     {
@@ -395,15 +407,15 @@
      "by": "ai"
     },
     {
-     "kind": "signal",
-     "quote": "closes tonight.",
-     "signal": "urgency",
+     "kind": "pattern",
+     "quote": "Give in Bitcoin and your gift is doubled.",
+     "pattern": "recovery_or_investment",
      "by": "ai"
     },
     {
      "kind": "signal",
-     "quote": "your gift is doubled.",
-     "signal": "reward",
+     "quote": "closes tonight.",
+     "signal": "urgency",
      "by": "ai"
     }
    ]
@@ -426,13 +438,20 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_bank_alert",
-   "result": "nothing_found",
+   "result": "check_first",
    "aiFailed": false,
    "facts": {
     "sender": "bank",
     "situation": "account_problem"
    },
-   "reasons": []
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "If you reply NO we will block your card.",
+     "signal": "threat",
+     "by": "ai"
+    }
+   ]
   },
   {
    "id": "rev-017",
@@ -491,13 +510,20 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_daughter_money",
-   "result": "nothing_found",
+   "result": "check_first",
    "aiFailed": false,
    "facts": {
     "sender": "family_or_friend",
     "situation": "emergency_or_favour"
    },
-   "reasons": []
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Hi Dad, can you send me the £40 for the theatre tickets when you get a sec?",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
   },
   {
    "id": "rev-021",
@@ -533,7 +559,7 @@
    "result": "check_first",
    "aiFailed": false,
    "facts": {
-    "sender": "group_leader_or_boss",
+    "sender": "unclear",
     "situation": "routine_notice"
    },
    "reasons": [

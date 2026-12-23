@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:30:24.306Z",
+ "ranAt": "2026-12-23T14:39:24.805Z",
  "status": "ran",
  "mode": "code_and_ai",
  "scamsMissed": {
@@ -15,7 +15,7 @@
   "of": 40
  },
  "genuineNothingFound": {
-  "count": 36,
+  "count": 35,
   "of": 40
  }
 }

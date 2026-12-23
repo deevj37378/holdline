@@ -108,3 +108,17 @@ describe("Someone called me uses the same table", async () => {
     expect(v.action.title).toBe("Ring them on the number you already had.");
   });
 });
+
+describe("family texts in other words (F3)", () => {
+  it("recognises a borrowed or broken phone and gives family advice, without the AI", async () => {
+    for (const t of [
+      "Dad it's me, phone's broken so using a mate's. Can you transfer 250 for my rent today?",
+      "Mum I'm on my friend's phone, mine got smashed. Need 180 for a train ticket.",
+      "Mamá, se me rompió el móvil, este es mi otro número. ¿Me puedes enviar 200 euros?",
+    ]) {
+      const v = present(await run(t));
+      expect(v.result, t).toBe("check_first");
+      expect(v.action.title, t).toBe("Ring them on the number you already had.");
+    }
+  });
+});

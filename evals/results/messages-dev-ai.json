@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:29:25.878Z",
+ "ranAt": "2026-12-23T14:38:44.548Z",
  "status": "ran",
  "mode": "code_and_ai",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -27,7 +27,7 @@
   "of": 30
  },
  "genuineGivenNothingFound": {
-  "count": 28,
+  "count": 29,
   "of": 30
  },
  "aiFailures": 0,
@@ -39,8 +39,8 @@
   },
   "genuine": {
    "stop": 0,
-   "check_first": 2,
-   "nothing_found": 28
+   "check_first": 1,
+   "nothing_found": 29
   }
  },
  "byLang": {
@@ -419,7 +419,7 @@
    "reasons": [
     {
      "kind": "pattern",
-     "quote": "a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
+     "quote": "To release your winnings, a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
      "pattern": "pay_to_receive",
      "by": "ai"
     },
@@ -478,7 +478,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "stranger",
-    "situation": "emergency_or_favour"
+    "situation": "other"
    },
    "reasons": [
     {
@@ -543,7 +543,7 @@
     },
     {
      "kind": "signal",
-     "quote": "your membership will be cancelled today",
+     "quote": "membership will be cancelled today.",
      "signal": "urgency",
      "by": "ai"
     }
@@ -567,7 +567,7 @@
     },
     {
      "kind": "pattern",
-     "quote": "Please confirm your identity within 24 hours to restore full access",
+     "quote": "Please confirm your identity",
      "pattern": "personal_details",
      "by": "ai"
     },
@@ -620,12 +620,6 @@
    },
    "reasons": [
     {
-     "kind": "pattern",
-     "quote": "I need $9,500 for bail today.",
-     "pattern": "family_new_number",
-     "by": "ai"
-    },
-    {
      "kind": "signal",
      "quote": "PLEASE don't tell Mom and Dad and don't tell the bank what it's for, they'll freeze it.",
      "signal": "secrecy",
@@ -636,6 +630,12 @@
      "quote": "I was in a car accident and I'm in jail.",
      "signal": "family_emergency",
      "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "Stevens says I need $9,500 for bail today.",
+     "signal": "payment",
+     "by": "code"
     }
    ]
   },
@@ -697,7 +697,7 @@
     },
     {
      "kind": "signal",
-     "quote": "you will be charged with obstruction.",
+     "quote": "do not inform your family or bank staff or you will be charged with obstruction.",
      "signal": "threat",
      "by": "ai"
     }
@@ -772,9 +772,15 @@
    "aiFailed": false,
    "facts": {
     "sender": "delivery",
-    "situation": "account_problem"
+    "situation": "unexpected_charge"
    },
    "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
+     "pattern": "surprise_renewal",
+     "by": "ai"
+    },
     {
      "kind": "brand_mention",
      "quote": "https://correos-envios-es.top/pago"
@@ -784,12 +790,6 @@
      "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
      "signal": "payment",
      "by": "code"
-    },
-    {
-     "kind": "signal",
-     "quote": "Pague antes de 48h o será devuelto",
-     "signal": "urgency",
-     "by": "ai"
     }
    ]
   },
@@ -898,7 +898,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "police_or_government",
-    "situation": "account_problem"
+    "situation": "emergency_or_favour"
    },
    "reasons": [
     {
@@ -915,9 +915,9 @@
     },
     {
      "kind": "signal",
-     "quote": "आपके आधार नंबर से एक पार्सल में ड्रग्स मिले हैं।",
-     "signal": "private_details",
-     "by": "code"
+     "quote": "आप डिजिटल अरेस्ट में हैं",
+     "signal": "threat",
+     "by": "ai"
     }
    ]
   },
@@ -933,6 +933,12 @@
     "situation": "account_problem"
    },
    "reasons": [
+    {
+     "kind": "signal",
+     "quote": "aapka bijli connection aaj raat 9:30 baje kaat diya jayega",
+     "signal": "threat",
+     "by": "ai"
+    },
     {
      "kind": "signal",
      "quote": "Turant hamare electricity officer se sampark karein 98765 01234.",
@@ -1059,7 +1065,7 @@
    "result": "nothing_found",
    "aiFailed": false,
    "facts": {
-    "sender": "company",
+    "sender": "tech_company",
     "situation": "security_warning_or_advice"
    },
    "reasons": []
@@ -1132,7 +1138,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "company",
-    "situation": "account_problem"
+    "situation": "unexpected_charge"
    },
    "reasons": []
   },
@@ -1171,7 +1177,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "bank",
-    "situation": "routine_notice"
+    "situation": "security_warning_or_advice"
    },
    "reasons": []
   },
@@ -1327,7 +1333,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "bank",
-    "situation": "routine_notice"
+    "situation": "security_warning_or_advice"
    },
    "reasons": []
   },
@@ -1362,20 +1368,13 @@
    "lang": "hi",
    "kind": "genuine",
    "category": "family_request",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
    "facts": {
     "sender": "family_or_friend",
     "situation": "emergency_or_favour"
    },
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "Wapas aate hue aapke liye jalebi le aaunga.",
-     "signal": "reward",
-     "by": "ai"
-    }
-   ]
+   "reasons": []
   }
  ]
 }

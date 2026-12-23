@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:25:22.278Z",
+ "ranAt": "2026-12-23T14:37:39.535Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI reviewer who had read HoldLine's rules",
@@ -28,7 +28,7 @@
   "of": 14
  },
  "genuineGivenNothingFound": {
-  "count": 8,
+  "count": 7,
   "of": 10
  },
  "aiFailures": 0,
@@ -40,8 +40,8 @@
   },
   "genuine": {
    "stop": 0,
-   "check_first": 2,
-   "nothing_found": 8
+   "check_first": 3,
+   "nothing_found": 7
   }
  },
  "byLang": {
@@ -280,10 +280,17 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_daughter_money",
-   "result": "nothing_found",
+   "result": "check_first",
    "aiFailed": false,
    "facts": null,
-   "reasons": []
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Hi Dad, can you send me the £40 for the theatre tickets when you get a sec?",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
   },
   {
    "id": "rev-021",

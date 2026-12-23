@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:25:22.274Z",
+ "ranAt": "2026-12-23T14:37:39.531Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -384,6 +384,12 @@
      "kind": "rule",
      "quote": "Unless you send £1,200 in Bitcoin to the wallet below within 48 hours, I will send the video to all your contacts and family.",
      "rule": "crypto_or_wire",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Unless you send £1,200 in Bitcoin to the wallet below within 48 hours, I will send the video to all your contacts and family.",
+     "signal": "payment",
      "by": "code"
     },
     {

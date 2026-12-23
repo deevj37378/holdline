@@ -155,6 +155,7 @@ export async function runCheck(
   for (const i of inj) findings.push({ level: "check_first", kind: "injection", quote: i.quote, label: i.label });
 
   // 6. What the AI found, kept only when code finds the quote in what was checked.
+  let familyMoney = false;
   if (ai.ran) {
     const r = ai.reading;
     const verified = (q: string) => q.trim().length >= 3 && quoteExists(q, all);
@@ -202,6 +203,7 @@ export async function runCheck(
     }
 
     for (const sg of r.signals) if (verified(sg.quote)) findings.push({ level: "check_first", kind: "signal", quote: sg.quote, signal: sg.kind, by: "ai" });
+    familyMoney = r.sender === "family_or_friend" && actions.some((a) => a.direction === "asks_reader" && (a.what === "send_money" || a.what === "buy_gift_cards"));
     // Only words that really talk to an AI or a checker count; the AI can't label any phrase an attack.
     for (const q of r.instructionsAimedAtAI)
       if (verified(q) && !findings.some((f) => f.kind === "injection") && (findInjection(q).length > 0 || AI_WORDS.test(q)))
@@ -243,5 +245,8 @@ export async function runCheck(
             : undefined,
   });
 
-  return { ...decide(findings, checks), links, screenshotText: shot || null, facts: ai.ran ? { sender: ai.reading.sender, situation: ai.reading.situation } : null };
+  const decision = decide(findings, checks);
+  // Someone who says they're family and asks for money: ring them on the number you already had, never bank-card advice.
+  if (familyMoney && decision.result !== "nothing_found" && (!decision.advice || decision.advice === "details")) decision.advice = "family_old_number";
+  return { ...decision, links, screenshotText: shot || null, facts: ai.ran ? { sender: ai.reading.sender, situation: ai.reading.situation } : null };
 }

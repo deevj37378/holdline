@@ -274,13 +274,14 @@ const SIGNAL_RES: { kind: SignalKind; re: RegExp; needsLink?: boolean }[] = [
   },
   {
     kind: "family_emergency",
-    re: /(?:hi|hello|hey) (?:mum|mom|mam|dad|grandma|grandpa|nan|nana|gran|granny)\b.{0,60}(?:new (?:number|phone)|lost my phone|broke my phone|phone (?:is )?broken)|this is my new number|it['’]?s me,? (?:your|ur) (?:son|daughter|grandson|granddaughter)|hola (?:mamá|mama|papá|papa).{0,60}nuevo número|नया नंबर|naya number/iu,
+    // A new or borrowed phone, said by someone who sounds like family. Any wording, in each supported language.
+    re: /(?:new|different|temporary|temp|this is my) (?:number|phone|mobile)|(?:lost|broke|broken|dropped|smashed|cracked) (?:my )?(?:phone|mobile)|(?:phone|mobile)(?:['’]s| is| has| got)? (?:broken|broke|dead|lost|stolen|smashed|cracked|not working|in for repair)|(?:using|on|borrowed) (?:a |my )?(?:friend|mate|pal|colleague|flatmate|roommate|boyfriend|girlfriend)['’]?s? (?:phone|mobile)|it['’]?s me,? (?:your|ur) (?:son|daughter|grandson|granddaughter|boy|girl)|(?:nuevo|otro) (?:número|teléfono|móvil)|(?:se me )?(?:rompió|perdí|perdió|cayó) (?:el|mi) (?:teléfono|móvil|celular)|teléfono de un amigo|नया नंबर|नया फोन|फोन (?:टूट|खो)|naya (?:number|phone)|phone (?:toot|kho) gaya|dost ka phone/iu,
   },
   {
     kind: "payment",
     re: w(
       // Asking for money, not mentioning it: "we've blocked a payment" is not a request.
-      "pay|make a payment|send (?:me |us )?(?:the )?money|transfer (?:the |me |us |it )?(?:money|funds|[£$€₹]|rs\\.?)|fee|fine|owe|owed|outstanding|balance due|amount due|invoice|bail|deposit|pague|abone|transfiera|multa|tarifa|factura|भुगतान करें|भुगतान करना|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
+      "pay|make a payment|send (?:me |us )?(?:the )?(?:money|[£$€₹]?\\d[\\d,.]*)|transfer (?:the |me |us |it )?(?:money|funds|[£$€₹]|rs\\.?|\\d[\\d,.]*)|(?:lend|need|borrow) (?:me )?(?:some money|[£$€₹]?\\d[\\d,.]*)|(?:me puedes|puedes|podrías|me podrías) (?:enviar|mandar|transferir|prestar)|envíame \\d[\\d,.]*|mándame \\d[\\d,.]*|fee|fine|owe|owed|outstanding|balance due|amount due|invoice|bail|deposit|pague|abone|transfiera|multa|tarifa|factura|भुगतान करें|भुगतान करना|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
     ),
   },
   {
@@ -320,6 +321,8 @@ export function codeSignals(text: string, unofficialLink: boolean): CodeSignal[]
     const s = ss.find((x) => !(WARNABLE.has(kind) && warnsAgainst(x)) && [...x.matchAll(g)].some((m) => !signalNegated(x, m.index ?? 0, m[0].length)));
     if (s) out.push({ kind, quote: s });
   }
+  // A new phone on its own is news, not a warning sign: it counts when money is asked for too.
+  if (!out.some((o) => o.kind === "payment")) return out.filter((o) => o.kind !== "family_emergency");
   return out;
 }
 
