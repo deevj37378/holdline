@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { decryptJson, encryptJson } from "@/lib/crypto";
 import { pushToUser, type PushStatus } from "@/lib/push/send";
 import { contactsOf } from "./repo";
+import { enqueue } from "@/lib/jobs/queue";
 
 export const ESCALATE_MS = 10 * 60_000;
 export const ASK_DAYS = 30;
@@ -28,7 +29,7 @@ export const AskPayload = z.object({
   heading: z.string().max(200),
   reasons: z.array(z.object({ text: z.string().max(400), quote: z.string().max(600).nullable() })).max(5),
   action: z.object({ title: z.string().max(200), detail: z.string().max(600) }),
-  kind: z.enum(["message", "call"]),
+  kind: z.enum(["message", "call", "payment"]),
 });
 export type AskPayload = z.infer<typeof AskPayload>;
 
@@ -64,6 +65,8 @@ export async function createCheckAsk(holderId: string, payload: AskPayload, mode
       await db.update(at).set({ pushStatus: status }).where(eq(at.id, tg.id));
     }),
   );
+  // Moves on after 10 minutes even with every page closed. The holder's page check stays as a backup.
+  await enqueue({ type: "advance", id }, ESCALATE_MS / 1000 + 5, `advance-${id}-0`);
   return { ok: true as const, id };
 }
 
@@ -110,8 +113,27 @@ export async function advance(askId: string, now = new Date()) {
   await db.update(at).set({ pushStatus: status }).where(eq(at.id, next.id));
 }
 
+/** When an open, unanswered ask next needs moving on; null when it's answered, closed or finished. */
+export async function nextStepIn(askId: string, now = new Date()): Promise<{ seconds: number; key: string } | null> {
+  const [row] = await db.select().from(a).where(eq(a.id, askId));
+  if (!row || row.closedAt || row.gaveUpAt) return null;
+  const targets = await db.select({ askedAt: at.askedAt, answer: at.answer }).from(at).where(eq(at.askId, askId));
+  if (targets.some((x) => x.answer)) return null;
+  const latest = Math.max(...targets.filter((x) => x.askedAt).map((x) => x.askedAt!.getTime()));
+  if (!Number.isFinite(latest)) return null;
+  return { seconds: Math.max(5, (latest + ESCALATE_MS - now.getTime()) / 1000 + 5), key: String(latest) };
+}
+
+/** "Call me, please": tells everyone they trust, without saying why. Lock screens show only this. */
+export async function callMe(holderId: string) {
+  const people = await contactsOf(holderId);
+  return Promise.all(
+    people.map(async (p) => ({ name: p.name, status: await pushToUser(p.contactId, { title: "HoldLine", body: `${p.holderName} would like you to call them`, url: "/people", tag: "call-me" }) })),
+  );
+}
+
 export type TargetStatus = { name: string; asked: boolean; push: PushStatus | null; answer: Answer | null; answeredAt: string | null; removed: boolean };
-export type HolderAskView = { id: string; kind: "check" | "is_it_you"; result: string | null; createdAt: string; gaveUp: boolean; targets: TargetStatus[]; sent: { heading: string; reasons: string[] } | null };
+export type HolderAskView = { id: string; kind: "check" | "is_it_you"; result: string | null; createdAt: string; gaveUp: boolean; targets: TargetStatus[]; sent: { heading: string; reasons: string[]; kind: AskPayload["kind"] } | null };
 
 /** The older person's view of their own ask. Null for anyone else. */
 export async function holderAsk(askId: string, holderId: string, now = new Date()): Promise<HolderAskView | null> {
@@ -147,7 +169,7 @@ export async function holderAsk(askId: string, holderId: string, now = new Date(
 function summary(row: { id: string; payload: string | null }) {
   if (!row.payload) return null;
   const p = AskPayload.safeParse(decryptJson(row.payload, aad(row.id)));
-  return p.success ? { heading: p.data.heading, reasons: p.data.reasons.map((r) => r.text) } : null;
+  return p.success ? { heading: p.data.heading, reasons: p.data.reasons.map((r) => r.text), kind: p.data.kind } : null;
 }
 
 export type ContactAskView = {

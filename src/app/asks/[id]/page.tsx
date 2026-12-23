@@ -37,7 +37,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
             </>
           ) : (
             <>
-              <h1 className="text-[2rem] font-bold leading-tight">{asContact.holderName} would like your help</h1>
+              <h1 className="text-[2rem] font-bold leading-tight">{asContact.holderName} would like your help{asContact.payload?.kind === "payment" ? " with a payment" : ""}</h1>
               {asContact.payload ? (
                 <>
                   <section aria-labelledby="said-h" className="card grid gap-3 p-5">
@@ -59,7 +59,11 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
                   {asContact.payload.text.trim() && (
                     <section aria-labelledby="msg-h" className="grid gap-2">
                       <h2 id="msg-h" className="text-[1.3rem] font-bold">
-                        {asContact.payload.kind === "call" ? "What they told HoldLine about the call" : "The message they checked"}
+                        {asContact.payload.kind === "call"
+                          ? "What they told HoldLine about the call"
+                          : asContact.payload.kind === "payment"
+                            ? "What they told HoldLine about the payment"
+                            : "The message they checked"}
                       </h2>
                       <p className="whitespace-pre-wrap break-words rounded-lg border-2 border-line bg-sunk p-4 text-[1.05rem]">{defangText(asContact.payload.text)}</p>
                       <p className="text-[1rem] text-ink-soft">Links are shown broken on purpose, so nobody opens them by accident.</p>

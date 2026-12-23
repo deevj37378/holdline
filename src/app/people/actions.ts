@@ -8,7 +8,8 @@ import { auth, getSession } from "@/lib/auth";
 import { hit } from "@/lib/ai/guard";
 import { clientIp, siteOrigin } from "@/lib/request";
 import { acceptInvite, cleanName, confirmContact, createInvite, createLostAccessInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
-import { answerAsk, AskPayload, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
+import { createReminder } from "@/lib/jobs/reminders";
+import { answerAsk, AskPayload, callMe, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
 
 type Reply<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -181,4 +182,38 @@ export async function testPushAction(): Promise<Reply<{ status: string }>> {
   const { pushToUser } = await import("@/lib/push/send");
   const status = await pushToUser(userId, { title: "HoldLine", body: "Test alert: alerts work on this phone", url: "/people", tag: "test" });
   return { ok: true, status };
+}
+
+/** "Call me, please" from quiet mode. Says nothing about why, on any screen. */
+export async function callMeAction(): Promise<Reply<{ told: { name: string; status: string }[] }>> {
+  const userId = await me();
+  if (!userId) return { ok: false, error: "Add someone you trust first, on My people." };
+  if (!(await hit("call_me", userId, prod ? 6 : 1000))) return { ok: false, error: BUSY };
+  const told = await callMe(userId);
+  if (!told.length) return { ok: false, error: "Add someone you trust first, on My people." };
+  return { ok: true, told };
+}
+
+/**
+ * "Remind me in 1 hour / tomorrow morning". The phone works out the time (it knows its own clock and
+ * time zone). Signs the device in as a guest if needed, saves its alert subscription, then queues the reminder.
+ */
+export async function remindAction(input: { dueAt: unknown; sub?: { endpoint?: unknown; keys?: unknown } }): Promise<Reply> {
+  const due = typeof input.dueAt === "number" ? new Date(input.dueAt) : null;
+  const now = Date.now();
+  if (!due || Number.isNaN(due.getTime()) || due.getTime() < now + 5 * 60_000 || due.getTime() > now + 2 * 86_400_000) return { ok: false, error: "That time didn't work. Please try again." };
+  const userId = await userOrGuest();
+  if (!userId) return { ok: false, error: BUSY };
+  if (!(await hit("remind", userId, prod ? 10 : 1000))) return { ok: false, error: BUSY };
+  if (input.sub) {
+    const s = input.sub;
+    if (!validPushEndpoint(s.endpoint) || !validKeys(s.keys)) return { ok: false, error: "This browser's alert service isn't one HoldLine can use." };
+    await db
+      .insert(schema.pushSubscription)
+      .values({ id: crypto.randomUUID(), userId, endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth })
+      .onConflictDoUpdate({ target: schema.pushSubscription.endpoint, set: { userId, p256dh: s.keys.p256dh, auth: s.keys.auth, createdAt: new Date() } });
+  }
+  const subs = await db.select({ id: schema.pushSubscription.id }).from(schema.pushSubscription).where(eq(schema.pushSubscription.userId, userId));
+  if (!subs.length) return { ok: false, error: "Alerts aren't on for this phone yet." };
+  return createReminder(userId, due);
 }

@@ -25,14 +25,14 @@ Tick a line only when its "Done when" is true, with how it was proved. On restar
 - [x] 1.6 dev + review (84): code + AI 0/44 missed, 23/44 Stop, 0/40 genuine Stop, 35/40 genuine no warning signs (prototype 1, 23, 0, 30); attacks 0/17; published on /evidence with "optimistic" warning. 4 AI runs on 23 Dec
 
 ## Stage 2. Pause before you pay
-- [ ] 2.1 One question per screen, follow-ups chosen by code, "I'm not sure" and "Back" everywhere
-- [ ] 2.2 Answers compared by code; three results; look-alike and Safe Browsing on any website; works without AI
-- [ ] 2.3 Quiet mode with "Call me, please"
+- [x] 2.1 One question per screen, follow-ups chosen by code, "I'm not sure" and "Back" everywhere — /pay; unit tests (max four follow-ups, chosen by answers); e2e pay.spec.ts uses Back and answers "I'm not sure"
+- [x] 2.2 Answers compared by code; three results; look-alike and Safe Browsing on any website; works without AI — `decidePayment`, `checkLinks`; unit test with a typo look-alike → Stop; e2e runs with no AI keys
+- [x] 2.3 Quiet mode with "Call me, please" — e2e "someone on the phone switches to a quiet screen" (no Stop/scam words); integration test `callMe`
 - [ ] 2.4 "Ask my person" with the `payment` kind on every ask screen
 - [ ] 2.5 "Remind me in 1 hour / tomorrow morning" as a real push with the app closed; calendar file fallback
-- [ ] 2.6 "HoldLine can't stop a payment. Only your bank can."
+- [x] 2.6 "HoldLine can't stop a payment. Only your bank can." — on the result and the quiet screen; e2e
 - [ ] 2.7 F5: Vercel Queues delay calls `advance()`; second person asked after 10 minutes with the page closed, on the live site
-- [ ] 2.8 20 payment test cases (10 genuine) on /evidence
+- [x] 2.8 20 payment test cases (10 genuine) on /evidence — evals/payments/cases.json, all 20 as expected (0/10 genuine Stop, 0/10 scams "no warning signs"); section 6 of /evidence
 
 ## Stage 3. It already happened
 - [ ] 3.1 "What happened?" with multiple answers and "I'm not sure"

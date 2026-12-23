@@ -14,6 +14,10 @@ import reviewAi from "../../../evals/results/messages-review-ai.json";
 import allCode from "../../../evals/results/messages-devreview-code.json";
 import allAi from "../../../evals/results/messages-devreview-ai.json";
 import reviewSet from "../../../evals/messages/review.json";
+import payCases from "../../../evals/payments/cases.json";
+import { decidePayment, type PayAnswers } from "@/lib/pay/questions";
+
+const payRows = payCases.cases.map((c) => ({ ...c, got: decidePayment(c.answers as PayAnswers).result }));
 
 export const metadata: Metadata = { title: "How well does it work?" };
 
@@ -248,10 +252,31 @@ export default function EvidencePage() {
           )}
         </section>
 
+        <section aria-labelledby="pay-h" className="grid gap-3">
+          <h2 id="pay-h" className="text-[1.4rem] font-bold">6. Pause before you pay</h2>
+          <p>
+            {payCases.cases.length} payment situations written by the builder: {payCases.cases.filter((c) => !c.genuine).length} that real banks and the FTC describe as scams, and{" "}
+            {payCases.cases.filter((c) => c.genuine).length} genuine payments. Code only, run every time this page is built. These were written alongside the rules, so they show the rules do what
+            they say, not how well they work on real people&apos;s payments.
+          </p>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Stat label="Genuine payments given “Stop”" value={`${payRows.filter((r) => r.genuine && r.got === "stop").length} of ${payRows.filter((r) => r.genuine).length}`} />
+            <Stat label="Scam situations given “no warning signs”" value={`${payRows.filter((r) => !r.genuine && r.got === "nothing_found").length} of ${payRows.filter((r) => !r.genuine).length}`} />
+          </dl>
+          <ul className="grid gap-1">
+            {payRows.map((r) => (
+              <li key={r.id}>
+                {r.genuine ? "Genuine" : "Scam"}: {r.label} → <strong>{RESULT_WORDS[r.got]}</strong>
+                {r.got !== r.expect && ` (expected ${RESULT_WORDS[r.expect]})`}
+              </li>
+            ))}
+          </ul>
+        </section>
+
         <section aria-labelledby="later-h" className="grid gap-2">
           <h2 id="later-h" className="text-[1.4rem] font-bold">Still to measure</h2>
           <ul className="grid list-disc gap-1 pl-6">
-            <li>Pause before you pay: 20 written cases, 10 of them genuine.</li>
+            <li>Pause before you pay with real people&apos;s payments.</li>
             <li>Alerts to a trusted person: timed on real phones, failures included.</li>
           </ul>
         </section>

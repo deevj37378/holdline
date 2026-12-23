@@ -29,6 +29,7 @@ export const GUEST_OWNED_COLUMNS: { table: string; column: string }[] = [
   { table: "ask", column: "holder_id" },
   { table: "push_subscription", column: "user_id" },
   { table: "check_history", column: "user_id" },
+  { table: "reminder", column: "user_id" },
 ];
 
 export async function transferGuestData(fromUserId: string, toUserId: string) {

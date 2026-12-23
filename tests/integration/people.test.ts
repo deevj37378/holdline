@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { acceptInvite, confirmContact, contactsOf, createInvite, createLostAccessInvite, myPeople, pendingCodesFor, peekInvite, removeConnection, revokeInvite, setAlertOnStop } from "@/lib/people/repo";
-import { advance, answerAsk, contactAsk, createCheckAsk, createIsItYou, deleteAsk, holderAsk, type AskPayload } from "@/lib/people/asks";
+import { advance, nextStepIn, callMe, answerAsk, contactAsk, createCheckAsk, createIsItYou, deleteAsk, holderAsk, type AskPayload } from "@/lib/people/asks";
 
 const mk = (n: string) => ({ id: `test-${n}-${randomUUID()}`, name: n });
 const mum = mk("Mum");
@@ -173,13 +173,28 @@ describe("asking someone I trust", () => {
     const t0 = Date.now();
     await advance(askId, new Date(t0 + 5 * 60_000));
     expect(await contactAsk(askId, ben.id)).toBeNull();
+    // The queue job is due 10 minutes after the last person was asked.
+    const first = await nextStepIn(askId, new Date(t0));
+    expect(first!.seconds).toBeGreaterThan(9 * 60);
+    expect(first!.seconds).toBeLessThanOrEqual(10 * 60 + 5);
+    await advance(askId, new Date(t0 + 11 * 60_000));
+    // The queue delivers at least once: a repeated delivery doesn't skip a person.
     await advance(askId, new Date(t0 + 11 * 60_000));
     expect((await contactAsk(askId, ben.id))?.payload?.text).toBe(SECRET);
     expect(await contactAsk(askId, cara.id)).toBeNull();
+    const second = await nextStepIn(askId, new Date(t0 + 11 * 60_000));
+    expect(second!.key).not.toBe(first!.key);
     await advance(askId, new Date(t0 + 22 * 60_000));
     expect(await contactAsk(askId, cara.id)).not.toBeNull();
     const h = await holderAsk(askId, mum.id, new Date(t0 + 33 * 60_000));
     expect(h?.gaveUp).toBe(true);
+    expect(await nextStepIn(askId, new Date(t0 + 34 * 60_000))).toBeNull();
+  });
+
+  it("'Call me, please' tells their people without saying why", async () => {
+    const told = await callMe(mum.id);
+    expect(told.map((t) => t.name).sort()).toEqual(["Anna", "Ben", "Cara"]);
+    expect(await callMe(mallory.id)).toEqual([]);
   });
 
   it("strangers and wrong answers are refused; a real answer reaches the older person", async () => {

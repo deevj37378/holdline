@@ -73,7 +73,7 @@ export function AskStatus({ initial, url }: { initial: HolderAskView; url: strin
 
   return (
     <div className="grid gap-6">
-      <h1 className="text-[2rem] font-bold leading-tight">{v.kind === "is_it_you" ? `You asked ${names}: is it really you?` : "You asked for help with a check"}</h1>
+      <h1 className="text-[2rem] font-bold leading-tight">{v.kind === "is_it_you" ? `You asked ${names}: is it really you?` : v.sent?.kind === "payment" ? "You asked for help with a payment" : "You asked for help with a check"}</h1>
 
       {v.sent && (
         <details className="card p-4">

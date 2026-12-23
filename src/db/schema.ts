@@ -601,3 +601,18 @@ export const checkHistory = pgTable(
   },
   (t) => [index("check_history_user_idx").on(t.userId)],
 );
+
+/** "Remind me in 1 hour / tomorrow morning". Only the time: never what the payment was. */
+export const reminder = pgTable(
+  "reminder",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("reminder_user_idx").on(t.userId)],
+);

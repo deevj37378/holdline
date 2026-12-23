@@ -164,6 +164,9 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
       )}
 
       <div className="grid gap-3 border-t border-rule pt-5">
+        <Link href="/pay" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start">
+          I&apos;m about to pay someone
+        </Link>
         <button type="button" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start" onClick={() => setMode("call")}>
           Someone called me
         </button>

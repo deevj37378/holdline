@@ -69,77 +69,10 @@ export async function runCheck(
     checks.push({ id: "screenshots", label: "Reading your pictures", status: "failed", note: "We couldn't read them today. Please type or paste the words instead." });
 
   // 2. Links: never opened.
-  const links = extractLinks(all);
-  const brandSeen = new Set<string>();
-  for (const l of links) {
-    const look = linkLook(l);
-    if (look.kind === "lookalike") findings.push({ level: "stop", kind: "lookalike", quote: l.raw, org: look.org, official: look.official, reason: look.reason });
-    if (look.kind === "brand_mention" && !brandSeen.has(look.official)) {
-      brandSeen.add(look.official);
-      findings.push({ level: "check_first", kind: "brand_mention", quote: l.raw, org: look.org, official: look.official });
-    }
-    for (const t of linkTricks(l)) {
-      if (t.kind === "brand_subdomain")
-        findings.push({ level: "stop", kind: "lookalike", quote: l.raw, org: t.brand, official: t.official, reason: TRICK_WORDS.brand_subdomain });
-      else if (t.kind === "at_sign" && /\./.test(t.shownAs))
-        findings.push({ level: "stop", kind: "lookalike", quote: l.raw, org: t.shownAs, official: t.shownAs, reason: TRICK_WORDS.at_sign });
-      else findings.push({ level: "check_first", kind: "link_trick", quote: l.raw, trick: TRICK_WORDS[t.kind] });
-    }
-  }
-  checks.push({
-    id: "lookalike",
-    label: "Fake versions of real web addresses, and link tricks",
-    status: links.length ? (findings.some((f) => f.kind === "lookalike" || f.kind === "link_trick") ? "found" : "nothing") : "skipped",
-  });
-
-  if (links.length) {
-    if (deps.safeBrowsing === "skip") checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "skipped", note: "Not part of this run." });
-    else if (!deps.safeBrowsing) checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "failed", note: "We didn't check this today." });
-    else {
-      const sb = await deps.safeBrowsing(links.map((l) => l.url));
-      if (!sb.ok)
-        checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "failed", note: sb.reason === "no_key" ? "We didn't check this today." : "Google's service didn't answer." });
-      else {
-        for (const h of sb.hits) {
-          const l = links.find((x) => x.url === h.url);
-          if (l) findings.push({ level: "stop", kind: "dangerous_link", quote: l.raw, threat: h.threat });
-        }
-        checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: sb.hits.length ? "found" : "nothing" });
-      }
-    }
-
-    // Registration age for addresses that aren't official. At most three lookups.
-    const toLook = [...new Set(links.filter((l) => l.registrable && linkLook(l).kind !== "official").map((l) => l.registrable!))].slice(0, 3);
-    if (deps.rdap === "skip") checks.push({ id: "rdap", label: "How new the website is", status: "skipped", note: "Not part of this run." });
-    else if (!toLook.length) checks.push({ id: "rdap", label: "How new the website is", status: "skipped" });
-    else if (!deps.rdap) checks.push({ id: "rdap", label: "How new the website is", status: "failed", note: "Not checked in this run." });
-    else {
-      const rdap = deps.rdap;
-      const results = await Promise.all(toLook.map(async (d) => [d, await rdap(d)] as const));
-      let anyFail = false;
-      let anyNew = false;
-      for (const [d, r] of results) {
-        if (!r.ok) {
-          if (r.reason !== "reserved") anyFail = true;
-          continue;
-        }
-        if (!r.registeredOn) continue;
-        const days = Math.max(0, Math.floor((now.getTime() - Date.parse(r.registeredOn)) / DAY));
-        if (days < NEW_DOMAIN_DAYS) {
-          anyNew = true;
-          findings.push({ level: "check_first", kind: "new_domain", quote: links.find((l) => l.registrable === d)!.raw, days });
-        }
-      }
-      checks.push({
-        id: "rdap",
-        label: "How new the website is",
-        status: anyNew ? "found" : anyFail ? "failed" : "nothing",
-        note: anyFail ? "We couldn't find out how old every website is." : undefined,
-      });
-    }
-  } else {
-    checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "skipped" });
-  }
+  const lk = await checkLinks(all, deps, now);
+  findings.push(...lk.findings);
+  checks.push(...lk.checks);
+  const links = lk.links;
 
   // 3. Requests real organisations never make, found by code.
   // Rules read a folded copy, so invisible characters, look-alike letters and line breaks can't hide the words.
@@ -249,4 +182,82 @@ export async function runCheck(
   // Someone who says they're family and asks for money: ring them on the number you already had, never bank-card advice.
   if (familyMoney && decision.result !== "nothing_found" && (!decision.advice || decision.advice === "details")) decision.advice = "family_old_number";
   return { ...decision, links, screenshotText: shot || null, facts: ai.ran ? { sender: ai.reading.sender, situation: ai.reading.situation } : null };
+}
+
+/** Links in some text, checked without opening them: look-alikes, link tricks, Google's list and website age. Also used by "I'm about to pay someone". */
+export async function checkLinks(all: string, deps: Pick<CheckDeps, "safeBrowsing" | "rdap">, now: Date): Promise<{ links: FoundLink[]; findings: Finding[]; checks: CheckLog[] }> {
+  const findings: Finding[] = [];
+  const checks: CheckLog[] = [];
+  const links = extractLinks(all);
+  const brandSeen = new Set<string>();
+  for (const l of links) {
+    const look = linkLook(l);
+    if (look.kind === "lookalike") findings.push({ level: "stop", kind: "lookalike", quote: l.raw, org: look.org, official: look.official, reason: look.reason });
+    if (look.kind === "brand_mention" && !brandSeen.has(look.official)) {
+      brandSeen.add(look.official);
+      findings.push({ level: "check_first", kind: "brand_mention", quote: l.raw, org: look.org, official: look.official });
+    }
+    for (const t of linkTricks(l)) {
+      if (t.kind === "brand_subdomain")
+        findings.push({ level: "stop", kind: "lookalike", quote: l.raw, org: t.brand, official: t.official, reason: TRICK_WORDS.brand_subdomain });
+      else if (t.kind === "at_sign" && /\./.test(t.shownAs))
+        findings.push({ level: "stop", kind: "lookalike", quote: l.raw, org: t.shownAs, official: t.shownAs, reason: TRICK_WORDS.at_sign });
+      else findings.push({ level: "check_first", kind: "link_trick", quote: l.raw, trick: TRICK_WORDS[t.kind] });
+    }
+  }
+  checks.push({
+    id: "lookalike",
+    label: "Fake versions of real web addresses, and link tricks",
+    status: links.length ? (findings.some((f) => f.kind === "lookalike" || f.kind === "link_trick") ? "found" : "nothing") : "skipped",
+  });
+
+  if (links.length) {
+    if (deps.safeBrowsing === "skip") checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "skipped", note: "Not part of this run." });
+    else if (!deps.safeBrowsing) checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "failed", note: "We didn't check this today." });
+    else {
+      const sb = await deps.safeBrowsing(links.map((l) => l.url));
+      if (!sb.ok)
+        checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "failed", note: sb.reason === "no_key" ? "We didn't check this today." : "Google's service didn't answer." });
+      else {
+        for (const h of sb.hits) {
+          const l = links.find((x) => x.url === h.url);
+          if (l) findings.push({ level: "stop", kind: "dangerous_link", quote: l.raw, threat: h.threat });
+        }
+        checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: sb.hits.length ? "found" : "nothing" });
+      }
+    }
+
+    // Registration age for addresses that aren't official. At most three lookups.
+    const toLook = [...new Set(links.filter((l) => l.registrable && linkLook(l).kind !== "official").map((l) => l.registrable!))].slice(0, 3);
+    if (deps.rdap === "skip") checks.push({ id: "rdap", label: "How new the website is", status: "skipped", note: "Not part of this run." });
+    else if (!toLook.length) checks.push({ id: "rdap", label: "How new the website is", status: "skipped" });
+    else if (!deps.rdap) checks.push({ id: "rdap", label: "How new the website is", status: "failed", note: "Not checked in this run." });
+    else {
+      const rdap = deps.rdap;
+      const results = await Promise.all(toLook.map(async (d) => [d, await rdap(d)] as const));
+      let anyFail = false;
+      let anyNew = false;
+      for (const [d, r] of results) {
+        if (!r.ok) {
+          if (r.reason !== "reserved") anyFail = true;
+          continue;
+        }
+        if (!r.registeredOn) continue;
+        const days = Math.max(0, Math.floor((now.getTime() - Date.parse(r.registeredOn)) / DAY));
+        if (days < NEW_DOMAIN_DAYS) {
+          anyNew = true;
+          findings.push({ level: "check_first", kind: "new_domain", quote: links.find((l) => l.registrable === d)!.raw, days });
+        }
+      }
+      checks.push({
+        id: "rdap",
+        label: "How new the website is",
+        status: anyNew ? "found" : anyFail ? "failed" : "nothing",
+        note: anyFail ? "We couldn't find out how old every website is." : undefined,
+      });
+    }
+  } else {
+    checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "skipped" });
+  }
+  return { links, findings, checks };
 }

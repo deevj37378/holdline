@@ -9,7 +9,7 @@ import { askAction } from "@/app/people/actions";
 export type AskPerson = { id: string; name: string };
 
 /** "Ask someone I trust": one tap sends this check to one person (then the next) or to everyone. */
-export function AskBox({ people, view, text, kind }: { people: AskPerson[]; view: CheckView; text: string; kind: "message" | "call" }) {
+export function AskBox({ people, view, text, kind }: { people: AskPerson[]; view: CheckView; text: string; kind: "message" | "call" | "payment" }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -48,7 +48,9 @@ export function AskBox({ people, view, text, kind }: { people: AskPerson[]; view
       <h3 id="askbox-h" className="text-[1.3rem] font-bold">
         Not sure? Ask someone you trust
       </h3>
-      <p className="text-ink-soft">They&apos;ll see this message and the reasons above{kind === "message" ? ", not any picture you added" : ""}.</p>
+      <p className="text-ink-soft">{kind === "payment"
+          ? "They'll see your answers about the payment and the reasons above."
+          : <>They&apos;ll see this message and the reasons above{kind === "message" ? ", not any picture you added" : ""}.</>}</p>
       <div className="grid gap-3">
         {people.map((p) => (
           <button key={p.id} type="button" className="btn btn-primary btn-big justify-start text-left" disabled={pending} onClick={() => send("one_by_one", p.id)}>
