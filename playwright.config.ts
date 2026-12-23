@@ -6,7 +6,9 @@ const port = Number(process.env.E2E_PORT ?? 3100);
 export default defineConfig({
   testDir: "tests/e2e",
   outputDir: "test-results",
-  timeout: 60_000,
+  timeout: 90_000,
+  // The browser tests run against `next dev`, which compiles each page on first use; under parallel load that can take several seconds.
+  expect: { timeout: 15_000 },
   fullyParallel: false,
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [

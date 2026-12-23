@@ -5,9 +5,10 @@ import { EmergencyFlow } from "./EmergencyFlow";
 import { PACKS, COUNTRY_CODES, type CountryCode } from "@/lib/emergency/packs";
 import { getSession } from "@/lib/auth";
 import { getCaseView } from "@/lib/cases/repo";
-import type { PaymentMethod, When } from "@/lib/emergency/plan";
+import type { PaymentMethod } from "@/lib/emergency/plan";
+import { OfflineReady } from "./OfflineReady";
 
-export const metadata: Metadata = { title: "Money is moving right now" };
+export const metadata: Metadata = { title: "Help now · HoldLine" };
 
 const FROM_CLAIM_METHOD: Record<string, PaymentMethod> = {
   bank_transfer: "bank_transfer",
@@ -22,7 +23,7 @@ const FROM_CLAIM_METHOD: Record<string, PaymentMethod> = {
 export default async function EmergencyPage({ searchParams }: { searchParams: Promise<{ case?: string }> }) {
   const { case: caseId } = await searchParams;
   const countries = Object.values(PACKS).map((p) => ({ code: p!.code, name: p!.name, emergencyPhone: p!.emergencyNumber?.phone, emergencyNote: p!.emergencyNote }));
-  let initial: { country?: CountryCode; method?: PaymentMethod; when?: When; caller?: "self" | "relative" } = {};
+  let initial: { country?: CountryCode; method?: PaymentMethod; paid?: boolean; caller?: "self" | "relative" } = {};
   let back: { href: string; name: string } | null = null;
   if (caseId) {
     try {
@@ -35,7 +36,7 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
         const methods = v.payments.map((p) => FROM_CLAIM_METHOD[p.method ?? ""]).filter(Boolean);
         if (v.case.country && (COUNTRY_CODES as readonly string[]).includes(v.case.country)) initial.country = v.case.country as CountryCode;
         if (methods[0]) initial.method = methods[0];
-        if (v.payments.some((p) => p.status === "planned")) initial.when = "about_to_pay";
+        if (v.payments.some((p) => p.status === "made")) initial.paid = true;
       }
     } catch {
       initial = {}; // Emergency mode never fails because of a case lookup.
@@ -44,17 +45,18 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-3xl px-4 pb-10 pt-6">
+      <main id="main" className="mx-auto min-w-0 max-w-3xl px-4 pb-10 pt-6 [overflow-wrap:anywhere]">
         {back && (
           <Link href={back.href} className="mb-3 inline-flex min-h-12 items-center font-semibold">
             ← Back to {back.name}&apos;s case
           </Link>
         )}
-        <h1 className="text-[1.9rem] font-bold leading-tight">Money is moving right now</h1>
+        <h1 className="text-[1.9rem] font-bold leading-tight">Something has already happened</h1>
         <p className="mt-2 max-w-prose text-ink-soft">
-          Four quick questions, then a list of what to do, in order. Nothing here uses AI and nothing is saved.
+          Tell us what happened, then we&apos;ll go through what to do, one step at a time, most urgent first. No sign-in, no AI. Your progress stays on this phone.
         </p>
         <EmergencyFlow countries={countries} initial={initial} />
+        {!caseId && <OfflineReady />}
       </main>
       <SiteFooter />
     </>

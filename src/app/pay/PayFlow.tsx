@@ -104,7 +104,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
     </legend>
   );
   const ynu = (k: FollowUp) => (
-    <fieldset className="grid gap-3">
+    <fieldset className="grid min-w-0 gap-3">
       {legend(FOLLOW_UP_QUESTIONS[k])}
       {(["yes", "no", "not_sure"] as Ynu[]).map((v) => big(v === "yes" ? "Yes" : v === "no" ? "No" : "I'm not sure", () => go({ [k]: v }), v))}
     </fieldset>
@@ -150,7 +150,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
       <p className="text-ink-soft">{main >= 0 ? `Question ${main + 1} of ${MAIN.length}` : "A few more questions"}</p>
 
       {step === "payee" && (
-        <fieldset className="grid gap-3">
+        <fieldset className="grid min-w-0 gap-3">
           {legend("Who is the money going to?")}
           {PAYEE.map((k) => big(PAYEE_LABELS[k], () => go({ payee: k }), k))}
         </fieldset>
@@ -163,7 +163,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
             go({});
           }}
         >
-          <fieldset className="grid gap-3">
+          <fieldset className="grid min-w-0 gap-3">
             {legend("How much is it?")}
             <label htmlFor="pay-amount" className="text-ink-soft">
               Type it the way you would say it, for example 250 or £1,500. This only goes to people you choose to ask.
@@ -185,19 +185,19 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
         </form>
       )}
       {step === "method" && (
-        <fieldset className="grid gap-3">
+        <fieldset className="grid min-w-0 gap-3">
           {legend("How will you pay?")}
           {METHOD.map((k) => big(METHOD_LABELS[k], () => go({ method: k }), k))}
         </fieldset>
       )}
       {step === "purpose" && (
-        <fieldset className="grid gap-3">
+        <fieldset className="grid min-w-0 gap-3">
           {legend("What is it for?")}
           {PURPOSE.map((k) => big(PURPOSE_LABELS[k], () => go({ purpose: k }), k))}
         </fieldset>
       )}
       {step === "asker" && (
-        <fieldset className="grid gap-3">
+        <fieldset className="grid min-w-0 gap-3">
           {legend("Who asked you to pay?")}
           {ASKER.map((k) => big(ASKER_LABELS[k], () => go({ asker: k }), k))}
         </fieldset>
@@ -210,7 +210,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
             go({});
           }}
         >
-          <fieldset className="grid gap-3">
+          <fieldset className="grid min-w-0 gap-3">
             {legend("Were you given a website for this?")}
             <label htmlFor="pay-site" className="text-ink-soft">
               Type or paste it, and we&apos;ll check it without opening it.
