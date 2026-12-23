@@ -4,7 +4,7 @@ import { compareToOfficial, registrableDomain } from "@/lib/checks/domain";
 import { OFFICIAL_DOMAINS } from "@/lib/checks/official-domains";
 
 /** A web address found in the text. Never fetched. `raw` is exactly as written, so it can be quoted. */
-export type FoundLink = { raw: string; url: string; host: string; registrable: string | null };
+export type FoundLink = { raw: string; url: string; host: string; registrable: string | null; isIp: boolean };
 
 const LINK_RE =
   /(?:\b(?:https?|hxxps?):\/\/[^\s<>"'`]+)|(?:\bwww(?:\.|\[\.\])[^\s<>"'`]+)|(?:\b(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?(?:\.|\[\.\]))+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,30})\b(?:\/[^\s<>"'`]*)?)/giu;
@@ -34,7 +34,8 @@ export function extractLinks(text: string): FoundLink[] {
     if (!isIp && (NOT_A_TLD.has(tld) || !parse(host).isIcann)) continue;
     if (seen.has(raw)) continue;
     seen.add(raw);
-    out.push({ raw, url: u.toString(), host, registrable: isIp ? null : registrableDomain(host) });
+    // gov.uk itself is a public suffix, so it has no registrable part; treat the host as its own address.
+    out.push({ raw, url: u.toString(), host, registrable: isIp ? null : (registrableDomain(host) ?? host), isIp });
     if (out.length >= 10) break;
   }
   return out;
@@ -68,7 +69,7 @@ export function linkTricks(l: FoundLink): LinkTrick[] {
   // https://paypal.com@evil.example/ : everything before "@" is ignored by the browser.
   const at = l.raw.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/)[0];
   if (at.includes("@")) t.push({ kind: "at_sign", shownAs: at.split("@")[0] });
-  if (!l.registrable) t.push({ kind: "raw_ip" });
+  if (l.isIp) t.push({ kind: "raw_ip" });
   // paypal.com.account-check.info: a real brand's address used as the first part of someone else's.
   if (l.registrable) {
     const sub = l.host.slice(0, Math.max(0, l.host.length - l.registrable.length - 1));

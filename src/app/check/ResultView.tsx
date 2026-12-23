@@ -1,0 +1,148 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import type { CheckView } from "@/lib/check/present";
+import { SB_ADVISORY_URL } from "@/lib/check/google-words";
+
+const noop = () => () => {};
+
+/** Word, shape and colour together: never colour alone. */
+const LOOK = {
+  stop: { box: "border-danger bg-danger-bg", ink: "text-danger", shape: "octagon", word: "Stop" },
+  check_first: { box: "border-differ bg-differ-bg", ink: "text-differ", shape: "triangle", word: "Check first" },
+  nothing_found: { box: "border-line bg-surface", ink: "text-ink", shape: "circle", word: "No warning signs found" },
+} as const;
+
+function Shape({ kind }: { kind: "octagon" | "triangle" | "circle" }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round">
+      {kind === "octagon" && (
+        <>
+          <path d="M16 4h16l12 12v16L32 44H16L4 32V16z" />
+          <path d="M17 17l14 14M31 17L17 31" />
+        </>
+      )}
+      {kind === "triangle" && (
+        <>
+          <path d="M24 5 45 42H3z" />
+          <path d="M24 19v11M24 36v.5" />
+        </>
+      )}
+      {kind === "circle" && (
+        <>
+          <circle cx="24" cy="24" r="19" />
+          <path d="M16 24h16" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const STATUS_WORD = { found: "Found something", nothing: "Nothing found", failed: "Couldn't check", skipped: "Not needed" } as const;
+
+export function ResultView({ view, headingRef }: { view: CheckView; headingRef?: React.Ref<HTMLHeadingElement> }) {
+  const look = LOOK[view.result];
+  const canSpeak = useSyncExternalStore(noop, () => "speechSynthesis" in window, () => false);
+  const [speaking, setSpeaking] = useState(false);
+  const google = view.reasons.some((r) => r.google);
+
+  function speak() {
+    const s = window.speechSynthesis;
+    if (speaking) {
+      s.cancel();
+      setSpeaking(false);
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(view.readAloud);
+    u.rate = 0.9;
+    u.lang = document.documentElement.lang || "en";
+    u.onend = () => setSpeaking(false);
+    u.onerror = () => setSpeaking(false);
+    s.cancel();
+    s.speak(u);
+    setSpeaking(true);
+  }
+
+  return (
+    <section aria-labelledby="result-h" className="grid gap-5">
+      <div className={`card border-[3px] p-5 ${look.box}`}>
+        <div className={`flex items-start gap-4 ${look.ink}`}>
+          <Shape kind={look.shape} />
+          <div>
+            <p className="eyebrow">{look.word}</p>
+            <h2 id="result-h" ref={headingRef} tabIndex={-1} className="text-[1.75rem] font-bold leading-tight outline-none">
+              {view.heading}
+            </h2>
+          </div>
+        </div>
+        {view.reasons.length > 0 && (
+          <ul className="mt-4 grid gap-4">
+            {view.reasons.map((r, i) => (
+              <li key={i} className="grid gap-1">
+                <p className="font-semibold">{r.text}</p>
+                {r.quote && (
+                  <blockquote className="border-l-4 border-current/40 pl-3 text-[1.1rem] text-ink-soft">
+                    &ldquo;{r.quote}&rdquo;
+                  </blockquote>
+                )}
+                {r.source && (
+                  <p className="text-[1rem] text-ink-soft">
+                    {r.source.publisher}:{" "}
+                    <a href={r.source.url} target="_blank" rel="noopener noreferrer">
+                      &ldquo;{r.source.quote}&rdquo;
+                    </a>
+                  </p>
+                )}
+                {r.google && (
+                  <p className="text-[1rem] text-ink-soft">
+                    <a href={r.google.learnMore} target="_blank" rel="noopener noreferrer">
+                      Learn more about this kind of site
+                    </a>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {view.fromScreenshot && <p className="mt-3 text-[1rem] text-ink-soft">Words from your screenshots were read by AI, so a quote may differ slightly from the picture.</p>}
+      </div>
+
+      <div className="card border-2 border-ink p-5">
+        <h3 className="text-[1.4rem] font-bold">{view.action.title}</h3>
+        <p className="mt-1">{view.action.detail}</p>
+      </div>
+
+      {canSpeak && (
+        <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={speak} aria-pressed={speaking}>
+          {speaking ? "Stop reading" : "Read this aloud"}
+        </button>
+      )}
+
+      <details className="fold card p-5">
+        <summary className="text-[1.2rem] font-bold">What we checked and couldn&apos;t check</summary>
+        <ul className="mt-3 grid gap-2">
+          {view.checks.map((c) => (
+            <li key={c.id} className="flex flex-wrap justify-between gap-x-4">
+              <span>{c.label}</span>
+              <span className={c.status === "failed" ? "font-semibold text-differ" : "text-ink-soft"}>
+                {STATUS_WORD[c.status]}
+                {c.note ? `: ${c.note}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-[1rem] text-ink-soft">
+          We never open links in what you check. Nothing you checked was saved. This isn&apos;t legal or financial advice, and no check can prove a message is genuine.
+        </p>
+        {google && (
+          <p className="mt-2 text-[1rem] text-ink-soft">
+            <a href={SB_ADVISORY_URL} target="_blank" rel="noopener noreferrer">
+              Advisory provided by Google
+            </a>
+            . Google works to provide the most accurate and up-to-date information about unsafe web resources, but can&apos;t guarantee it is comprehensive or error-free.
+          </p>
+        )}
+      </details>
+    </section>
+  );
+}

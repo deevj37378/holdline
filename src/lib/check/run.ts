@@ -132,7 +132,7 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
   for (const b of broken) findings.push({ level: "stop", kind: "rule", quote: b.quote, ruleId: b.rule.id, reason: b.rule.reason, source: b.rule.source, by: "code" });
 
   // 4. Pressure signs found by code.
-  for (const s of codeSignals(all, links.length > 0)) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "code" });
+  for (const s of codeSignals(all, links.some((l) => linkLook(l).kind !== "official"))) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "code" });
 
   // 5. Text that tries to instruct an AI.
   const inj = findInjection(all);

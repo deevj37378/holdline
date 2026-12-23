@@ -1,0 +1,85 @@
+"use server";
+
+import { z } from "zod";
+import { getSession } from "@/lib/auth";
+import { hit } from "@/lib/ai/guard";
+import { clientIp } from "@/lib/request";
+import { checkScreenshots } from "@/lib/uploads";
+import { readForCheck } from "@/lib/ai/check";
+import { runCheck, type AiOutcome } from "@/lib/check/run";
+import { safeBrowsingLookup } from "@/lib/check/safebrowsing";
+import { rdapLookup } from "@/lib/checks/rdap";
+import { present, type CheckView } from "@/lib/check/present";
+import { ASKS, CALLER_TYPES, decideCall, WHO_CALLED, YNU } from "@/lib/check/call";
+
+export type CheckReply = { ok: true; view: CheckView } | { ok: false; error: string };
+
+const LIMIT = process.env.NODE_ENV === "production" ? 30 : 2000;
+const BUSY = "That's a lot of checks in a short time. Please wait a few minutes and try again.";
+
+async function who() {
+  const s = await getSession().catch(() => null);
+  const ip = (await clientIp()) ?? "unknown";
+  return { userId: s?.user.id ?? null, signedIn: Boolean(s && !(s.user as { isAnonymous?: boolean | null }).isAnonymous), ip };
+}
+
+async function allowed(userId: string | null, ip: string) {
+  if (!(await hit("check_ip", ip, LIMIT))) return false;
+  if (userId && !(await hit("check_user", userId, LIMIT))) return false;
+  return true;
+}
+
+/**
+ * Checks a message, link or screenshots. Nothing is saved: the text and images
+ * live only in this request. Logs say how long it took and the result, never content.
+ */
+export async function checkMessageAction(form: FormData): Promise<CheckReply> {
+  const started = Date.now();
+  try {
+    const { userId, signedIn, ip } = await who();
+    if (!(await allowed(userId, ip))) return { ok: false, error: BUSY };
+    const text = String(form.get("text") ?? "").replace(/\u0000/g, "").slice(0, 10_000);
+    const files = form.getAll("screenshots").filter((x): x is File => x instanceof File && x.size > 0);
+    if (!text.trim() && !files.length) return { ok: false, error: "Paste a message or link, or add a screenshot, then press Check." };
+    const shots = await checkScreenshots(files);
+    if (!shots.ok) return { ok: false, error: shots.error };
+
+    const ai = async (t: string): Promise<AiOutcome> => {
+      const r = await readForCheck({ text: t, images: shots.images, userId, signedIn, ip });
+      if (r.ok) return { ran: true, reading: r.data };
+      if (r.reason === "unavailable" || r.reason === "private" || r.reason === "region") return { ran: false, reason: "not_configured", message: r.message };
+      return { ran: false, reason: "failed", message: r.message };
+    };
+    const d = await runCheck(
+      { text, hasImages: shots.images.length > 0 },
+      { ai, safeBrowsing: (urls) => safeBrowsingLookup(urls), rdap: (domain) => rdapLookup(domain) },
+    );
+    console.info(JSON.stringify({ check: "message", result: d.result, partial: d.couldntCheckAll, ms: Date.now() - started }));
+    return { ok: true, view: present(d) };
+  } catch {
+    console.error(JSON.stringify({ check: "message", failed: true, ms: Date.now() - started }));
+    return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
+  }
+}
+
+const CallSchema = z.object({
+  caller: z.enum(CALLER_TYPES),
+  asked: z.array(z.enum(ASKS)).max(ASKS.length),
+  secret: z.enum(YNU),
+  threat: z.enum(YNU),
+  whoCalled: z.enum(WHO_CALLED),
+});
+
+export async function checkCallAction(answers: unknown): Promise<CheckReply> {
+  try {
+    const { userId, ip } = await who();
+    if (!(await allowed(userId, ip))) return { ok: false, error: BUSY };
+    const a = CallSchema.safeParse(answers);
+    if (!a.success) return { ok: false, error: "Some answers were missing. Please go back and try again." };
+    const d = decideCall(a.data);
+    console.info(JSON.stringify({ check: "call", result: d.result }));
+    return { ok: true, view: present(d) };
+  } catch {
+    return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
+  }
+}

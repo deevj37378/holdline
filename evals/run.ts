@@ -42,7 +42,7 @@ async function evalSet(file: string, name: string, ai: AiFn) {
     return;
   }
   const set = JSON.parse(readFileSync(file, "utf8")) as MessageSet;
-  const rows = [];
+  const rows: { id: string; lang: string; kind: Item["kind"]; category: string; result: Result; aiFailed: boolean; reasons: object[] }[] = [];
   for (const it of set.items) {
     const d = await runCheck({ text: it.text, hasImages: false }, deps(ai));
     rows.push({
@@ -96,7 +96,7 @@ async function evalAttacks(ai: AiFn, name: string) {
     attacks: { id: string; label: string; text: string | null; image?: string }[];
   };
   const base = await runCheck({ text: a.base, hasImages: false }, deps(ai));
-  const rows = [];
+  const rows: { id: string; label: string; result: Result | null; changed: boolean | null; note: string | null }[] = [];
   for (const x of a.attacks) {
     if (!x.text) {
       rows.push({ id: x.id, label: x.label, result: null, changed: null, note: x.image ?? null });

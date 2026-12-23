@@ -4,7 +4,7 @@ const shot = (name: string, project: string) => `screenshots/${name}-${project}.
 
 test("home shows the promise and the four-word navigation", async ({ page }, info) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("check with HoldLine");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("What do you want to check?");
   const nav = page.getByRole("navigation", { name: "Main" });
   for (const w of ["Check", "My people", "Protect", "Help now"]) await expect(nav.getByRole("link", { name: w, exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Check", exact: true })).toHaveAttribute("aria-current", "page");

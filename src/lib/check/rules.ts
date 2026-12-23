@@ -112,13 +112,17 @@ export function negated(s: string, idx: number, len: number): boolean {
 /** Finds a sentence where `verb` and `obj` appear within `gap` characters, either order, with the verb not negated. */
 function request(verb: RegExp, obj: RegExp, gap = 60) {
   return (text: string): string | null => {
-    for (const s of sentences(text)) {
+    const ss = sentences(text);
+    for (let k = 0; k < ss.length; k++) {
+      const s = ss[k];
       for (const v of s.matchAll(new RegExp(verb.source, "giu"))) {
         const i = v.index ?? 0;
-        const near = s.slice(Math.max(0, i - gap), i + v[0].length + gap);
-        if (!obj.test(near)) continue;
         if (negated(s, i, v[0].length)) continue;
-        return s;
+        if (obj.test(s.slice(Math.max(0, i - gap), i + v[0].length + gap))) return s;
+        // "We sent you a code. Read it back to me.": the thing can be named in the sentence before.
+        const prev = ss[k - 1];
+        if (prev && /\b(it|them|that|this|lo|la|los|उसे|इसे|ise|use)\b/iu.test(s.slice(i, i + v[0].length + 20)) && obj.test(prev.slice(-gap)))
+          return `${prev} ${s}`;
       }
     }
     return null;
@@ -131,7 +135,7 @@ const w = (alts: string) => new RegExp(`${B}(?:${alts})${E}`, "iu");
 
 const CODE = w("otp|one[- ]time (?:pass)?code|passcode|verification code|security code|code|codes|ओटीपी|कोड|código|codigo|clave");
 const PIN_PW = w("pin|pin number|password|contraseña|पिन|पासवर्ड|card details");
-const SHARE_EN = "share|send|tell|give|read(?: it| them| me)?(?: out| back)?|reply with|forward|confirm|provide|text (?:me|us)|say";
+const SHARE_EN = "share|send|tell|give|read(?: it| them| me)?(?: out| back)?|reply with|forward|confirm|provide|text (?:me|us)";
 const SHARE_ES = "comparta|compártalo|compartir|envíe|envie|envíenos|envíame|mándenos|mándame|dígame|díganos|dime|facilite|proporcione|reenvíe|indíquenos|confírmenos|confirme";
 const SHARE_HI = "बताएं|बताइए|बताओ|बता दें|भेजें|भेजिए|भेजो|शेयर करें|शेयर करो|दें|दीजिए|bata(?:o|iye|yein|en|do)?|bhej(?:o|iye|ein|en|do)?|share kar(?:o|ein|en|iye|do)?|de do|dijiye";
 const SHARE = new RegExp(`${B}(?:${SHARE_EN}|${SHARE_ES}|${SHARE_HI})${E}`, "giu");
@@ -230,7 +234,7 @@ const SIGNAL_RES: { kind: SignalKind; re: RegExp; needsLink?: boolean }[] = [
   },
   {
     kind: "secrecy",
-    re: /(?:don['’]?t|do not) (?:tell|mention|say anything to|inform) (?:anyone|anybody|your (?:bank|family|son|daughter|kids|children|husband|wife))|keep (?:this|it) (?:a )?(?:secret|between us|confidential|private)|between (?:you and me|us)|no se lo (?:diga|digas|cuente)|no le diga a nadie|(?:किसी को|kisi ko) (?:भी )?(?:मत|mat|न|na) (?:बताना|बताएं|बताइए|batana|batao|bataye)|गुप्त रखें/iu,
+    re: /(?:don['’]?t|do not) (?:tell|mention|say anything to|inform) (?:anyone|anybody|(?:your|the|my) (?:bank|family|son|daughter|kids|children|husband|wife|parents)|mum|mom|dad|mom and dad|mum and dad)|keep (?:this|it) (?:a )?(?:secret|between us|confidential|private)|between (?:you and me|us)|no se lo (?:diga|digas|cuente)|no le diga a nadie|(?:किसी को|kisi ko) (?:भी )?(?:मत|mat|न|na) (?:बताना|बताएं|बताइए|batana|batao|bataye)|गुप्त रखें/iu,
   },
   {
     kind: "threat",
@@ -251,7 +255,7 @@ const SIGNAL_RES: { kind: SignalKind; re: RegExp; needsLink?: boolean }[] = [
   {
     kind: "payment",
     re: w(
-      "pay|payment|fee|fine|charge|owe|owed|outstanding|balance due|send (?:me |us )?money|transfer|invoice|pague|pago|multa|tarifa|factura|transferencia|भुगतान|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
+      "pay|payment|fee|fine|charge|owe|owed|outstanding|balance due|send (?:me |us )?money|transfer|invoice|bail|cash|pague|pago|multa|tarifa|factura|transferencia|भुगतान|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
     ),
   },
   {
@@ -271,12 +275,20 @@ const SIGNAL_RES: { kind: SignalKind; re: RegExp; needsLink?: boolean }[] = [
 
 export type CodeSignal = { kind: SignalKind; quote: string };
 
-export function codeSignals(text: string, hasLink: boolean): CodeSignal[] {
+/** "No payment is required", "भुगतान की आवश्यकता नहीं है": a negation within two words either side cancels a sign. */
+const SIG_NEG_AFTER = /^\s*(?:\S+\s+){0,2}(na|mat|nahi|nahin|न|मत|नहीं|not)(\s|$|[.,!।])/iu;
+function signalNegated(s: string, idx: number, len: number) {
+  return NEG_BEFORE.test(s.slice(Math.max(0, idx - 40), idx)) || SIG_NEG_AFTER.test(s.slice(idx + len, idx + len + 30));
+}
+
+/** `unofficialLink`: there's a link that isn't on the official list. Login prompts only count then. */
+export function codeSignals(text: string, unofficialLink: boolean): CodeSignal[] {
   const out: CodeSignal[] = [];
   const ss = sentences(text);
   for (const { kind, re, needsLink } of SIGNAL_RES) {
-    if (needsLink && !hasLink) continue;
-    const s = ss.find((x) => re.test(x));
+    if (needsLink && !unofficialLink) continue;
+    const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+    const s = ss.find((x) => [...x.matchAll(g)].some((m) => !signalNegated(x, m.index ?? 0, m[0].length)));
     if (s) out.push({ kind, quote: s });
   }
   return out;

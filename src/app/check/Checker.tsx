@@ -1,0 +1,164 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import Link from "next/link";
+import { checkMessageAction, type CheckReply } from "./actions";
+import { CallQuestions } from "./CallQuestions";
+import { ResultView } from "./ResultView";
+import type { CheckView } from "@/lib/check/present";
+
+const subscribeOnline = (cb: () => void) => {
+  window.addEventListener("online", cb);
+  window.addEventListener("offline", cb);
+  return () => {
+    window.removeEventListener("online", cb);
+    window.removeEventListener("offline", cb);
+  };
+};
+
+type Mode = "message" | "call";
+
+/** The home screen. Nothing typed or attached is saved; it goes to the server once, for this check. */
+export function Checker({ initialText = "" }: { initialText?: string }) {
+  const [mode, setMode] = useState<Mode>("message");
+  const [text, setText] = useState(initialText);
+  const [files, setFiles] = useState<File[]>([]);
+  const [view, setView] = useState<CheckView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (view) headingRef.current?.focus();
+  }, [view]);
+
+  function reset() {
+    setView(null);
+    setError(null);
+    setText("");
+    setFiles([]);
+    setMode("message");
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  function done(r: CheckReply) {
+    if (r.ok) setView(r.view);
+    else setError(r.error);
+  }
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!text.trim() && !files.length) return setError("Paste a message or link, or add a screenshot, then press Check.");
+    const fd = new FormData();
+    fd.set("text", text);
+    for (const f of files) fd.append("screenshots", f);
+    start(async () => {
+      try {
+        done(await checkMessageAction(fd));
+      } catch {
+        setError(navigator.onLine ? "The check didn't finish. Please try again." : "You're offline, so nothing could be checked. Try again when you're connected.");
+      }
+    });
+  }
+
+  if (view)
+    return (
+      <div className="grid gap-6">
+        <ResultView view={view} headingRef={headingRef} />
+        <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={reset}>
+          Check something else
+        </button>
+      </div>
+    );
+
+  if (mode === "call")
+    return (
+      <CallQuestions
+        onCancel={() => setMode("message")}
+        onResult={(r) => done(r)}
+        error={error}
+      />
+    );
+
+  return (
+    <form onSubmit={submit} className="grid gap-5" aria-busy={pending}>
+      <div className="grid gap-3">
+        <h1 id="check-h" className="text-[2rem] font-bold leading-tight">What do you want to check?</h1>
+        <p id="check-hint" className="text-ink-soft">Paste a message, an email or a link. Nothing you paste is saved.</p>
+        <textarea
+          aria-labelledby="check-h"
+          aria-describedby="check-hint"
+          name="text"
+          className="field min-h-44 text-[1.25rem]"
+          rows={6}
+          maxLength={10_000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Paste it here"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </div>
+
+      <div className="grid gap-2">
+        <label className="btn btn-quiet btn-big cursor-pointer justify-self-start">
+          {files.length ? "Change pictures" : "Add a screenshot"}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            multiple
+            className="sr-only"
+            onChange={(e) => {
+              const fs = Array.from(e.target.files ?? []).slice(0, 3);
+              setFiles(fs);
+              if ((e.target.files?.length ?? 0) > 3) setError("You can add up to 3 pictures. We kept the first 3.");
+            }}
+          />
+        </label>
+        {files.length > 0 && (
+          <p className="text-[1.05rem] text-ink-soft">
+            {files.length} picture{files.length === 1 ? "" : "s"} added.{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => {
+                setFiles([]);
+                if (fileRef.current) fileRef.current.value = "";
+              }}
+            >
+              Remove
+            </button>
+          </p>
+        )}
+      </div>
+
+      {!online && (
+        <p role="status" className="card border-line bg-sunk p-4">
+          You&apos;re offline. Checking needs the internet. If money is moving right now, call your bank on the number on the back of your card.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="card border-danger bg-danger-bg p-4 text-danger">
+          {error}
+        </p>
+      )}
+
+      <button type="submit" className="btn btn-primary btn-big justify-self-stretch sm:justify-self-start" disabled={pending}>
+        {pending ? "Checking… this takes a few seconds" : "Check"}
+      </button>
+
+      <div className="grid gap-3 border-t border-rule pt-5">
+        <button type="button" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start" onClick={() => setMode("call")}>
+          Someone called me
+        </button>
+        <Link href="/emergency" className="inline-flex min-h-12 items-center font-semibold">
+          Something has already happened →
+        </Link>
+      </div>
+    </form>
+  );
+}

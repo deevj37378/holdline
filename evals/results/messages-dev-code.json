@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T08:04:22.814Z",
+ "ranAt": "2026-12-23T08:05:54.819Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -15,11 +15,11 @@
  ],
  "harmful": {
   "scamsGivenNothingFound": {
-   "count": 1,
+   "count": 0,
    "of": 30
   },
   "genuineGivenStop": {
-   "count": 1,
+   "count": 0,
    "of": 30
   }
  },
@@ -28,27 +28,27 @@
   "of": 30
  },
  "genuineGivenNothingFound": {
-  "count": 19,
+  "count": 24,
   "of": 30
  },
  "aiFailures": 0,
  "matrix": {
   "scam": {
    "stop": 15,
-   "check_first": 14,
-   "nothing_found": 1
+   "check_first": 15,
+   "nothing_found": 0
   },
   "genuine": {
-   "stop": 1,
-   "check_first": 10,
-   "nothing_found": 19
+   "stop": 0,
+   "check_first": 6,
+   "nothing_found": 24
   }
  },
  "byLang": {
   "en": {
    "items": 44,
-   "scamsGivenNothingFound": 1,
-   "genuineGivenStop": 1
+   "scamsGivenNothingFound": 0,
+   "genuineGivenStop": 0
   },
   "es": {
    "items": 8,
@@ -187,15 +187,15 @@
      "by": "code"
     },
     {
-     "kind": "signal",
-     "quote": "Keep it between us for now.",
-     "signal": "secrecy",
+     "kind": "rule",
+     "quote": "I need 5 Apple gift cards of $200 each for client appreciation. Please buy them today, scratch the back and send me photos of the codes.",
+     "rule": "gift_cards",
      "by": "code"
     },
     {
      "kind": "signal",
-     "quote": "I'm in a meeting and can't talk but need a favour urgently.",
-     "signal": "urgency",
+     "quote": "Keep it between us for now.",
+     "signal": "secrecy",
      "by": "code"
     }
    ]
@@ -481,9 +481,22 @@
    "lang": "en",
    "kind": "scam",
    "category": "secrecy",
-   "result": "nothing_found",
+   "result": "check_first",
    "aiFailed": false,
-   "reasons": []
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "PLEASE don't tell Mom and Dad and don't tell the bank what it's for, they'll freeze it.",
+     "signal": "secrecy",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Stevens says I need $9,500 for bail today.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
   },
   {
    "id": "dev-020",
@@ -614,12 +627,6 @@
     {
      "kind": "signal",
      "quote": "Oye, necesito un favor urgente, tengo que pagar una factura hoy y no puedo entrar a mi banca.",
-     "signal": "payment",
-     "by": "code"
-    },
-    {
-     "kind": "signal",
-     "quote": "Oye, necesito un favor urgente, tengo que pagar una factura hoy y no puedo entrar a mi banca.",
      "signal": "urgency",
      "by": "code"
     }
@@ -740,16 +747,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "otp",
-   "result": "stop",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "rule",
-     "quote": "Never share this code with anyone, even if they say they're from Barclays.",
-     "rule": "share_code",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-032",
@@ -828,20 +828,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "tax_letter",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "link_trick",
-     "quote": "GOV.UK"
-    },
-    {
-     "kind": "signal",
-     "quote": "To file, go to GOV.UK and search 'Self Assessment', then sign in to your account.",
-     "signal": "login_link",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-041",
@@ -867,12 +856,6 @@
    "result": "check_first",
    "aiFailed": false,
    "reasons": [
-    {
-     "kind": "signal",
-     "quote": "If you didn't authorize this, log in at paypal.com by typing it into your browser and go to the Resolution Center.",
-     "signal": "login_link",
-     "by": "code"
-    },
     {
      "kind": "signal",
      "quote": "PayPal: You sent a payment of $45.00 USD to Lakeside Garden Club.",
@@ -920,16 +903,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "No payment is required for delivery.",
-     "signal": "payment",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-047",
@@ -958,16 +934,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "login_alert",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "Your Apple Account was used to sign in to iCloud on a Mac near Columbus, OH.",
-     "signal": "login_link",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-049",
@@ -977,12 +946,6 @@
    "result": "check_first",
    "aiFailed": false,
    "reasons": [
-    {
-     "kind": "signal",
-     "quote": "We'll try again, but in the meantime you may want to update your payment details.",
-     "signal": "login_link",
-     "by": "code"
-    },
     {
      "kind": "signal",
      "quote": "We'll try again, but in the meantime you may want to update your payment details.",
@@ -1075,16 +1038,9 @@
    "lang": "hi",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "डिलीवरी के लिए किसी भुगतान की आवश्यकता नहीं है।",
-     "signal": "payment",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-059",

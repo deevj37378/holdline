@@ -30,6 +30,10 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-[1.3rem] font-bold">What we never store</h2>
           <ul className="mt-2 grid list-disc gap-1 pl-6">
+            <li>
+              What you check on the home page. The text and pictures are held in memory while the check runs, then dropped. We keep only a count of checks for rate limits, with
+              no content, and our logs record the result and how long it took, never the message.
+            </li>
             <li>Screenshots. If the AI reads one, it&apos;s held in memory once, then discarded.</li>
             <li>Passwords you check on the Protect page. They never leave your device; only 5 characters of a code made from them are sent.</li>
             <li>Anything you enter in Emergency mode. It runs in your browser.</li>
@@ -81,6 +85,11 @@ export default function PrivacyPage() {
             We never open a suspicious link. To check how old a web address is, we send only the address&apos;s domain name
             (for example <span className="font-mono">example[.]com</span>) to the public domain registry service rdap.org and
             the registry it points to. Nothing else about your case is sent.
+          </p>
+          <p className="mt-2">
+            To look a link up in Google Safe Browsing&apos;s list of dangerous sites, we turn the address into codes (SHA-256 hashes) and send Google only the first 4 bytes of each code,
+            never the address itself. Google sends back the full codes for any listed sites that start the same way, and we compare them here. Google&apos;s Safe Browsing
+            service is free for non-commercial use.
           </p>
         </section>
 

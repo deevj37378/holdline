@@ -8,15 +8,10 @@ import { parse } from "tldts";
  * Only 4-byte SHA-256 prefixes are sent, never the address. Matching full hashes is done here.
  * Free for non-commercial use only. Warnings must say "may"/"suspected" and carry Google's attribution.
  */
-export const SB_ADVISORY_URL = "https://developers.google.com/safe-browsing/v4/advisory";
-const ENDPOINT = "https://safebrowsing.googleapis.com/v5/hashes:search";
+import { THREAT_WORDS } from "./google-words";
+export { SB_ADVISORY_URL, THREAT_WORDS } from "./google-words";
 
-export const THREAT_WORDS: Record<string, { label: string; learnMore: string }> = {
-  SOCIAL_ENGINEERING: { label: "Suspected deceptive site", learnMore: "https://www.antiphishing.org/" },
-  MALWARE: { label: "This site may harm your device", learnMore: "https://developers.google.com/search/docs/monitor-debug/security/malware" },
-  UNWANTED_SOFTWARE: { label: "This site may contain harmful programs", learnMore: "https://www.google.com/about/unwanted-software-policy.html" },
-  POTENTIALLY_HARMFUL_APPLICATION: { label: "This site may contain harmful apps", learnMore: "https://developers.google.com/search/docs/monitor-debug/security/malware" },
-};
+const ENDPOINT = "https://safebrowsing.googleapis.com/v5/hashes:search";
 
 function unescapeFully(s: string): string {
   for (let i = 0; i < 10; i++) {
