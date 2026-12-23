@@ -229,3 +229,17 @@ describe("security review fixes (product Phase 1)", () => {
   });
   it("raw IP links are defanged in quotes", () => expect(defangText("go to http://203.0.113.5/login")).toBe("go to hxxp://203[.]0[.]113[.]5/login"));
 });
+
+describe("a busy shared connection", () => {
+  it("still runs the code checks and says the AI was skipped", async () => {
+    const { runCheck } = await import("@/lib/check/run");
+    const { present } = await import("@/lib/check/present");
+    const d = await runCheck(
+      { text: "Your bank: never share this code with anyone. Code 482913.", hasImages: false },
+      { ai: async () => ({ ran: false, reason: "busy" }), safeBrowsing: "skip", rdap: "skip" },
+    );
+    const v = present(d);
+    expect(v.reasons.some((r) => r.text.includes("We didn't use the AI for this check"))).toBe(true);
+    expect(v.checks.find((c) => c.id === "ai")?.status).toBe("failed");
+  });
+});

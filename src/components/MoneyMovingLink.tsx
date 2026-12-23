@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** Always-visible route to Emergency mode. Works without AI or sign-in. */
+/** Always-visible route to Help now. Works without AI or sign-in. */
 export function MoneyMovingLink({ caseId }: { caseId?: string }) {
   const href = caseId ? `/emergency?case=${encodeURIComponent(caseId)}` : "/emergency";
   return (
@@ -13,7 +13,7 @@ export function MoneyMovingLink({ caseId }: { caseId?: string }) {
         <path d="M10 8 V12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <circle cx="10" cy="15" r="1.2" fill="currentColor" />
       </svg>
-      Money is moving right now
+      Help now
     </Link>
   );
 }

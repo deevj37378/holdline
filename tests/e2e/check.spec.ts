@@ -32,7 +32,7 @@ test("a real bank code message isn't Stop, and says what couldn't be checked", a
   // No AI is connected in tests, so it must say so rather than claim nothing was found.
   await expect(h).toHaveText("Check another way first. We couldn't check everything.");
   await page.getByText("What we checked and couldn't check").click();
-  await expect(page.getByText("Some of our checks aren't switched on today, so this answer is less certain.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Some of our checks didn't run, so this answer is less certain.", { exact: false })).toBeVisible();
   await expect(page.getByText(/Not checked: We didn't check this today/).first()).toBeVisible();
   await page.screenshot({ path: shot("check-partial", info.project.name), fullPage: true });
 });
@@ -79,4 +79,15 @@ test("evidence page shows the harmful mistakes first, with the first run", async
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await page.screenshot({ path: shot("evidence", info.project.name), fullPage: true });
+});
+
+test("the Check button is on the first screen of a phone", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const box = await page.getByRole("button", { name: "Check", exact: true }).boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(812);
+  await expect(page.getByRole("link", { name: "Help now" }).first()).toBeVisible();
+  await page.screenshot({ path: `screenshots/home-first-screen-phone.png` });
 });

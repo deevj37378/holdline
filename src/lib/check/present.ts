@@ -3,6 +3,7 @@ import type { CheckLog, Decision, Finding, Result } from "./decide";
 import type { Source, SignalKind } from "./rules";
 import { SB_ADVISORY_URL, THREAT_WORDS } from "./safebrowsing";
 import { FTC_SECRET, TAKE_FIVE_BANK_DETAILS } from "./rules";
+import { AI_BUSY_NOTE } from "./run";
 
 /** What the page shows. Plain words; quotes are defanged so nothing in them can be clicked. */
 export type ReasonView = { text: string; quote: string | null; source: Source | null; google: { learnMore: string } | null; byAi: boolean };
@@ -88,7 +89,13 @@ export function present(d: Decision & { screenshotText?: string | null }): Check
   const plain = { quote: null, source: null, google: null, byAi: false };
   // A picture we couldn't read is the first thing to say: the person needs to do something about it.
   if (failed.some((c) => c.id === "screenshots")) reasons.unshift({ ...plain, text: "We couldn't read your picture. Please type or paste the words from it, then check again." });
-  else if (failed.length && reasons.length < 3) reasons.push({ ...plain, text: "Some of our checks aren't switched on today, so this answer is less certain. The list at the bottom shows which." });
+  else if (failed.length && reasons.length < 3)
+    reasons.push({
+      ...plain,
+      text: failed.some((c) => c.note === AI_BUSY_NOTE)
+        ? "We didn't use the AI for this check, because a lot of checks came from your internet connection in the last hour. Everything else was checked. The list at the bottom says more."
+        : "Some of our checks didn't run, so this answer is less certain. The list at the bottom shows which.",
+    });
   const action = actionFor(d);
   const heading = d.couldntCheckAll && d.result === "check_first" ? `${d.heading} We couldn't check everything.` : d.heading;
   return {

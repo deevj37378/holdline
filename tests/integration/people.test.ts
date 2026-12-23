@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { acceptInvite, confirmContact, contactsOf, createInvite, myPeople, peekInvite, removeConnection, revokeInvite, setAlertOnStop } from "@/lib/people/repo";
+import { acceptInvite, confirmContact, contactsOf, createInvite, createLostAccessInvite, myPeople, pendingCodesFor, peekInvite, removeConnection, revokeInvite, setAlertOnStop } from "@/lib/people/repo";
 import { advance, answerAsk, contactAsk, createCheckAsk, createIsItYou, deleteAsk, holderAsk, type AskPayload } from "@/lib/people/asks";
 
 const mk = (n: string) => ({ id: `test-${n}-${randomUUID()}`, name: n });
@@ -12,7 +12,8 @@ const ben = mk("Ben");
 const cara = mk("Cara");
 const dev = mk("Dev");
 const mallory = mk("Mallory");
-const users = [mum, anna, ben, cara, dev, mallory];
+const mumNew = mk("MumNewPhone");
+const users = [mum, anna, ben, cara, dev, mallory, mumNew];
 
 const SECRET = "Your parcel is held. Pay the 2.99 fee at royalmail-redeliver.example now";
 const payload: AskPayload = {
@@ -216,5 +217,33 @@ describe("Is it really you?", () => {
     expect((await answerAsk(r.id, anna.id, "dont")).ok).toBe(false);
     expect((await answerAsk(r.id, anna.id, "not_me")).ok).toBe(true);
     expect((await holderAsk(r.id, mum.id))?.targets[0].answer).toBe("not_me");
+  });
+});
+
+describe("I've lost access", () => {
+  it("a trusted person can help start a new, empty account; the old one is untouched and only they confirm it", async () => {
+    const annaRow = (await myPeople(anna.id)).helping.find((p) => p.name === "Mum")!;
+    // Strangers and the older person can't send one for a row that isn't theirs.
+    expect((await createLostAccessInvite(mallory.id, annaRow.id)).ok).toBe(false);
+    expect((await createLostAccessInvite(mum.id, annaRow.id)).ok).toBe(false);
+    const inv = await createLostAccessInvite(anna.id, annaRow.id);
+    if (!inv.ok) throw new Error("invite failed");
+    const before = await myPeople(mum.id);
+    const r = await acceptInvite(inv.token, mumNew.id);
+    expect(r.ok).toBe(true);
+    // The new account starts empty except for Anna, who isn't active until she types the code.
+    const fresh = await myPeople(mumNew.id);
+    expect(fresh.trusted.map((p) => [p.name, p.confirmed])).toEqual([["Anna", false]]);
+    expect(await contactsOf(mumNew.id)).toEqual([]);
+    const code = (await pendingCodesFor(mumNew.id))[0]?.code;
+    expect(code).toMatch(/^\d{6}$/);
+    const row = fresh.trusted[0];
+    // The older person reads the code; only Anna can type it.
+    expect((await confirmContact(row.id, mumNew.id, code)).ok).toBe(false);
+    expect((await confirmContact(row.id, mallory.id, code)).ok).toBe(false);
+    expect((await confirmContact(row.id, anna.id, code)).ok).toBe(true);
+    expect((await contactsOf(mumNew.id)).map((p) => p.name)).toEqual(["Anna"]);
+    // The old account is exactly as it was.
+    expect(await myPeople(mum.id)).toEqual(before);
   });
 });

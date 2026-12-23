@@ -8,7 +8,7 @@ test("home shows the promise and the four-word navigation", async ({ page }, inf
   const nav = page.getByRole("navigation", { name: "Main" });
   for (const w of ["Check", "My people", "Protect", "Help now"]) await expect(nav.getByRole("link", { name: w, exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Check", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("link", { name: "Money is moving right now" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Help now" })).toBeVisible();
   await page.screenshot({ path: shot("home", info.project.name), fullPage: true });
   await nav.getByRole("link", { name: "Help now" }).click();
   await expect(page).toHaveURL(/\/emergency/);
@@ -36,7 +36,7 @@ test("password check sends only 5 characters of the hash, never the password", a
 
 test("emergency mode gives ordered UK steps with 159 and a copyable script", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Money is moving right now" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Help now" }).click();
   await expect(page).toHaveURL(/\/emergency/);
   await page.getByLabel("United Kingdom").check();
   await page.getByLabel("Bank transfer").check();

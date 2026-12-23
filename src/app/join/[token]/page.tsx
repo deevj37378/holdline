@@ -21,7 +21,8 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
   const [peek, s] = await Promise.all([peekInvite(token), getSession().catch(() => null)]);
   // The person who just accepted this link: show what happens next instead of "used".
   const mine = peek.state === "used" && s && peek.usedBy === s.user.id ? peek : null;
-  const code = mine && mine.kind === "contact_invite" ? ((await pendingCodesFor(s!.user.id)).find((c) => c.holderId === mine.createdBy)?.code ?? null) : null;
+  const codes = mine && mine.kind !== "holder_invite" ? await pendingCodesFor(s!.user.id) : [];
+  const code = !mine ? null : mine.kind === "contact_invite" ? (codes.find((c) => c.holderId === mine.createdBy)?.code ?? null) : (codes.find((c) => c.holderId === s!.user.id)?.code ?? null);
 
   return (
     <>
@@ -50,6 +51,19 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
           <>
             <h1 className="text-[2rem] font-bold leading-tight">This link is for {peek.toName}</h1>
             <p>You made it. Send it to {peek.toName}; it has to be accepted on their phone, not yours.</p>
+          </>
+        ) : peek.kind === "lost_access" ? (
+          <>
+            <h1 className="text-[2rem] font-bold leading-tight">{peek.fromName} is helping you get back into HoldLine</h1>
+            <p>
+              This starts a new, empty HoldLine on this phone, connected to {peek.fromName}. Your old account isn&apos;t opened, moved or deleted, and {peek.fromName}{" "}
+              can&apos;t get into it. You can add your other people again afterwards.
+            </p>
+            <p className="card border-2 border-accent p-4">
+              Only accept if {peek.fromName} told you about this themselves. After you accept, {peek.fromName} will call you and ask for a code on your screen.
+            </p>
+            <Terms who={peek.fromName} youAre="holder" />
+            <AcceptInvite token={token} label={`Accept: start again with ${peek.fromName}`} signedIn={Boolean(s)} />
           </>
         ) : peek.kind === "contact_invite" ? (
           <>

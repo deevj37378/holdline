@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ShareBox } from "@/components/ShareBox";
 import { authClient } from "@/lib/auth-client";
-import { confirmContactAction, createInviteAction, isItYouAction, passkeyAddedAction, removeConnectionAction, revokeInviteAction, setAlertAction } from "./actions";
+import { confirmContactAction, createInviteAction, isItYouAction, lostAccessAction, passkeyAddedAction, removeConnectionAction, revokeInviteAction, setAlertAction } from "./actions";
 
 function Err({ text }: { text: string | null }) {
   return text ? (
@@ -84,7 +84,7 @@ export function AddPerson({ kind, startOpen = false }: { kind: "contact_invite" 
 }
 
 /** One of the older person's trusted people. */
-export function TrustedPerson({ id, name, alertOnStop, confirmed }: { id: string; name: string; alertOnStop: boolean; confirmed: boolean }) {
+export function TrustedPerson({ id, name, alertOnStop, confirmed, confirmBy, code: shownCode }: { id: string; name: string; alertOnStop: boolean; confirmed: boolean; confirmBy: string; code: string | null }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [code, setCode] = useState("");
@@ -108,7 +108,12 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed }: { id: string
   return (
     <li className="card grid gap-3 p-4">
       <p className="text-[1.3rem] font-bold">{name}</p>
-      {!confirmed ? (
+      {!confirmed && confirmBy === "contact" ? (
+        <div className="grid gap-1">
+          <p>{name} will call you to check it&apos;s really you. When they ask, read them this code:</p>
+          {shownCode && <CodeDigits code={shownCode} />}
+        </div>
+      ) : !confirmed ? (
         <form
           className="grid gap-3"
           onSubmit={(e) => {
@@ -185,23 +190,81 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed }: { id: string
   );
 }
 
-export function HelpingPerson({ id, name, code }: { id: string; name: string; code: string | null }) {
+export function HelpingPerson({ id, name, code, confirmed, confirmBy }: { id: string; name: string; code: string | null; confirmed: boolean; confirmBy: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [lost, setLost] = useState<{ url: string; message: string } | null>(null);
   const [pending, start] = useTransition();
   return (
     <li className="card grid gap-3 p-4">
       <p className="text-[1.3rem] font-bold">{name}</p>
-      {code ? (
+      {!confirmed && confirmBy === "contact" ? (
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            start(async () => {
+              setError(null);
+              const r = await confirmContactAction(id, typed).catch(() => ({ ok: false as const, error: "That didn't work. Please try again." }));
+              if (!r.ok) return setError(r.error);
+              router.refresh();
+            });
+          }}
+        >
+          <p>{name} accepted your link on a new phone. Call {name} on the number you already have and ask for the 6-digit code on their screen.</p>
+          <label className="grid gap-1">
+            <span className="font-semibold">The code {name} reads to you</span>
+            <input className="field max-w-[12rem] text-[1.4rem] tracking-[0.2em]" inputMode="numeric" autoComplete="off" maxLength={7} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          </label>
+          <button className="btn btn-primary btn-big justify-self-start" disabled={pending || typed.replace(/\D/g, "").length !== 6}>
+            Confirm it&apos;s {name}
+          </button>
+        </form>
+      ) : code ? (
         <div className="grid gap-1">
           <p>{name} will call you to check it&apos;s really you. When they ask, read them this code:</p>
-          <p className="text-[2rem] font-bold tracking-[0.2em]" aria-label={code.split("").join(" ")}>
-            {code.slice(0, 3)} {code.slice(3)}
-          </p>
+          <CodeDigits code={code} />
         </div>
       ) : (
-        <p className="text-ink-soft">You see only what {name} chooses to send you.</p>
+        <>
+          <p className="text-ink-soft">You see only what {name} chooses to send you.</p>
+          {lost ? (
+            <ShareBox
+              message={lost.message}
+              url={lost.url}
+              note={`Send this to ${name}. When they've accepted, call them and type the code they read to you.`}
+              terms="It can be used once and stops working after 7 days. It starts a new, empty account for them; their old account isn't opened, moved or deleted, and you can't get into it."
+              onDone={() => setLost(null)}
+            />
+          ) : (
+            <details className="rounded-lg border-2 border-line p-3">
+              <summary className="cursor-pointer font-semibold">{name} has lost access to HoldLine</summary>
+              <div className="mt-3 grid gap-3">
+                <p>
+                  You can send {name} a fresh link. It starts a new, empty account on their phone, connected to you. Their old account isn&apos;t opened, moved or
+                  deleted, and you can&apos;t get into it. They can add their other people again.
+                </p>
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-big justify-self-start"
+                  disabled={pending}
+                  onClick={() =>
+                    start(async () => {
+                      setError(null);
+                      const r = await lostAccessAction(id).catch(() => ({ ok: false as const, error: "That didn't work. Please try again." }));
+                      if (!r.ok) return setError(r.error);
+                      setLost({ url: r.url, message: r.message });
+                    })
+                  }
+                >
+                  Make a fresh link for {name}
+                </button>
+              </div>
+            </details>
+          )}
+        </>
       )}
       {!confirming ? (
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => setConfirming(true)}>
@@ -262,10 +325,25 @@ export function PendingInvite({ id, toName, expires }: { id: string; toName: str
 }
 
 /** A passkey is the easy way back in on a new phone: no password, kept by the phone's own account. */
-export function PasskeyOffer() {
+const LATER_KEY = "holdline.passkeyLater";
+const LATER_MS = 14 * 86_400_000;
+const subscribeNoop = () => () => {};
+function deferredRecently() {
+  try {
+    return Date.now() - Number(localStorage.getItem(LATER_KEY) ?? 0) < LATER_MS;
+  } catch {
+    return false;
+  }
+}
+
+export function PasskeyOffer({ justJoined = false }: { justJoined?: boolean }) {
   const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  // "Not now" hides it for two weeks on this phone; straight after joining it always shows.
+  const deferred = useSyncExternalStore(subscribeNoop, deferredRecently, () => false);
+  if (hidden || (!justJoined && deferred)) return null;
   return (
     <section aria-labelledby="pk-h" className="card grid gap-3 p-5">
       <h2 id="pk-h" className="text-[1.4rem] font-bold">Getting back in</h2>
@@ -293,7 +371,28 @@ export function PasskeyOffer() {
       >
         {busy ? "One moment…" : "Make a passkey"}
       </button>
+      <button
+        type="button"
+        className="btn btn-quiet btn-big justify-self-start"
+        onClick={() => {
+          try {
+            localStorage.setItem(LATER_KEY, String(Date.now()));
+          } catch {}
+          setHidden(true);
+        }}
+      >
+        Not now
+      </button>
+      <p>Without a passkey or an email and password, you could lose this account if this phone is lost. Someone you trust can then help you start again.</p>
       {msg && <p role="status">{msg}</p>}
     </section>
+  );
+}
+
+function CodeDigits({ code }: { code: string }) {
+  return (
+    <p className="text-[2rem] font-bold tracking-[0.2em]" aria-label={code.split("").join(" ")}>
+      {code.slice(0, 3)} {code.slice(3)}
+    </p>
   );
 }

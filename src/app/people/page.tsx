@@ -82,6 +82,8 @@ export default async function PeoplePage({
                 id={p.id}
                 name={p.name}
                 code={codeFor.get(p.id) ?? null}
+                confirmed={p.confirmed}
+                confirmBy={p.confirmBy}
               />
             ))}
           </ul>
@@ -163,6 +165,7 @@ export default async function PeoplePage({
               : "They're on your list below."}
           </p>
         )}
+        {joined && userId && isGuest && pk.length === 0 && <PasskeyOffer justJoined />}
 
         {unanswered.length > 0 && (
           <section
@@ -210,6 +213,8 @@ export default async function PeoplePage({
                   name={p.name}
                   alertOnStop={p.alertOnStop}
                   confirmed={p.confirmed}
+                  confirmBy={p.confirmBy}
+                  code={codeFor.get(p.id) ?? null}
                 />
               ))}
             </ul>
@@ -289,7 +294,7 @@ export default async function PeoplePage({
             }
           />
         )}
-        {userId && isGuest && pk.length === 0 && inCircle && <PasskeyOffer />}
+        {userId && isGuest && pk.length === 0 && inCircle && !joined && <PasskeyOffer />}
 
         {trusted.length > 0 && helping.length === 0 ? (
           <details className="card p-4">

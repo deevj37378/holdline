@@ -6,6 +6,11 @@ import { NextResponse, type NextRequest } from "next/server";
  * Share pages (/s/...) additionally get no-referrer and noindex.
  */
 export function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  // Scheduled jobs are private functions run only by Vercel's scheduler; from outside they don't exist.
+  if (path.startsWith("/api/jobs/")) return new NextResponse("Not found", { status: 404 });
+  // Pages only take POSTs that are server actions. Anything else gets a real 404, not a page.
+  if (request.method === "POST" && !request.headers.has("next-action") && path !== "/share") return new NextResponse("Not found", { status: 404 });
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const csp = [
@@ -45,6 +50,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/api/jobs/:path*",
     {
       source: "/((?!api|_next/static|_next/image|favicon.ico|fonts/).*)",
       missing: [

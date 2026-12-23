@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { auth, getSession } from "@/lib/auth";
 import { hit } from "@/lib/ai/guard";
 import { clientIp, siteOrigin } from "@/lib/request";
-import { acceptInvite, cleanName, confirmContact, createInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
+import { acceptInvite, cleanName, confirmContact, createInvite, createLostAccessInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
 import { answerAsk, AskPayload, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
 
@@ -47,6 +47,22 @@ export async function createInviteAction(input: { kind: InviteKind; fromName: st
       : `Hi ${toName}, this sets up HoldLine so you can ask me about a message or call before you reply or pay. Nothing happens until you open it and say yes. ${url}`;
   revalidatePath("/people");
   return { ok: true, url, message };
+}
+
+/** A trusted person helps the older person back in on a new account. Their old account is never touched. */
+export async function lostAccessAction(rowId: string): Promise<Reply<{ url: string; message: string }>> {
+  const userId = await me();
+  if (!userId || typeof rowId !== "string") return { ok: false, error: "Please sign in again." };
+  if (!(await hit("people_invite", userId, prod ? 10 : 1000))) return { ok: false, error: BUSY };
+  const r = await createLostAccessInvite(userId, rowId);
+  if (!r.ok) return r;
+  const url = `${await siteOrigin()}/join/${r.token}`;
+  revalidatePath("/people");
+  return {
+    ok: true,
+    url,
+    message: `This link gets you back into HoldLine on your phone. It starts fresh: your old account isn't opened or deleted. After you press Accept, I'll call you and ask for the code on your screen. ${url}`,
+  };
 }
 
 export async function acceptInviteAction(token: string): Promise<Reply<{ role: "holder" | "contact"; code: string | null }>> {

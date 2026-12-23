@@ -489,6 +489,8 @@ export const trustedContact = pgTable(
     /** The 6-digit code, encrypted (AES-256-GCM) so the new contact can see it again; cleared once confirmed. */
     confirmCodeHash: text("confirm_code_hash"),
     confirmTries: integer("confirm_tries").notNull().default(0),
+    /** Who types the code: "holder" (they invited someone) or "contact" (a "lost access" invitation, where the trusted person checks it's really them). */
+    confirmBy: text("confirm_by").notNull().default("holder"),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -506,7 +508,7 @@ export const trustedContact = pgTable(
  */
 export const peopleInvite = pgTable("people_invite", {
   id: text("id").primaryKey(),
-  kind: text("kind").notNull(), // contact_invite | holder_invite
+  kind: text("kind").notNull(), // contact_invite | holder_invite | lost_access
   tokenHash: text("token_hash").notNull().unique(),
   createdBy: text("created_by")
     .notNull()

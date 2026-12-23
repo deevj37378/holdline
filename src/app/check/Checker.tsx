@@ -95,15 +95,15 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
 
   return (
     <form onSubmit={submit} className="grid gap-5" aria-busy={pending}>
-      <div className="grid gap-3">
-        <h1 id="check-h" className="text-[2rem] font-bold leading-tight">What do you want to check?</h1>
-        <p id="check-hint" className="text-ink-soft">Paste a message, an email or a link. Nothing you paste is saved.</p>
+      <div className="grid gap-2">
+        <h1 id="check-h" className="text-[1.75rem] font-bold leading-tight">What do you want to check?</h1>
+        <p id="check-hint" className="text-ink-soft">Before you click, pay or reply: paste the message or link. Nothing is saved.</p>
         <textarea
           aria-labelledby="check-h"
           aria-describedby="check-hint"
           name="text"
-          className="field min-h-44 text-[1.25rem]"
-          rows={6}
+          className="field min-h-28 text-[1.25rem]"
+          rows={3}
           maxLength={10_000}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -112,6 +112,10 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
           spellCheck={false}
         />
       </div>
+
+      <button type="submit" className="btn btn-primary btn-big justify-self-stretch sm:justify-self-start" disabled={pending}>
+        {pending ? "Checking… this takes a few seconds" : "Check"}
+      </button>
 
       <div className="grid gap-2">
         <label className="btn btn-quiet btn-big cursor-pointer justify-self-start">
@@ -156,10 +160,6 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
           {error}
         </p>
       )}
-
-      <button type="submit" className="btn btn-primary btn-big justify-self-stretch sm:justify-self-start" disabled={pending}>
-        {pending ? "Checking… this takes a few seconds" : "Check"}
-      </button>
 
       <div className="grid gap-3 border-t border-rule pt-5">
         <button type="button" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start" onClick={() => setMode("call")}>

@@ -9,8 +9,7 @@ export default async function Home() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="large-type mx-auto max-w-2xl px-4 pt-6">
-        <p className="mb-4 text-[1.1rem] text-ink-soft">Before you click, pay or reply, check with HoldLine.</p>
+      <main id="main" className="large-type mx-auto max-w-2xl px-4 pt-4">
         <Checker people={people} />
       </main>
       <SiteFooter />

@@ -17,7 +17,10 @@ export type AiReading = {
   instructionsAimedAtAI: string[];
 };
 
-export type AiOutcome = { ran: true; reading: AiReading } | { ran: false; reason: "not_configured" | "failed" | "off"; message?: string };
+export const AI_BUSY_NOTE =
+  "Skipped: a lot of checks came from your internet connection in the last hour (this happens in shared places like libraries and care homes). Everything else was checked.";
+
+export type AiOutcome = { ran: true; reading: AiReading } | { ran: false; reason: "not_configured" | "failed" | "off" | "busy"; message?: string };
 
 export type CheckDeps = {
   ai: (text: string, hasImages: boolean) => Promise<AiOutcome>;
@@ -176,7 +179,15 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
     id: "ai",
     label: "Reading the message for pressure and tricks",
     status: ai.ran ? (findings.some((f) => (f.kind === "signal" || f.kind === "rule") && f.by === "ai") ? "found" : "nothing") : ai.reason === "off" ? "skipped" : "failed",
-    note: ai.ran ? undefined : ai.reason === "not_configured" ? "We didn't check this today." : ai.reason === "failed" ? "This part didn't work just now." : undefined,
+    note: ai.ran
+      ? undefined
+      : ai.reason === "not_configured"
+        ? "We didn't check this today."
+        : ai.reason === "failed"
+          ? "This part didn't work just now."
+          : ai.reason === "busy"
+            ? AI_BUSY_NOTE
+            : undefined,
   });
 
   return { ...decide(findings, checks), links, screenshotText: shot || null };

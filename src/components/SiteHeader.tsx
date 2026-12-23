@@ -5,7 +5,7 @@ import { MoneyMovingLink } from "./MoneyMovingLink";
 export function SiteHeader({ caseId, right }: { caseId?: string; right?: React.ReactNode }) {
   return (
     <header className="border-b border-rule bg-surface no-print">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2">
         <Link href="/" className="inline-flex min-h-14 items-center no-underline" aria-label="HoldLine home">
           <Logo />
         </Link>

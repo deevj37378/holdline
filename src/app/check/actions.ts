@@ -18,7 +18,11 @@ import { ASKS, CALLER_TYPES, decideCall, WHO_CALLED, YNU } from "@/lib/check/cal
 
 export type CheckReply = { ok: true; view: CheckView; alerted?: { name: string; status: string }[] } | { ok: false; error: string };
 
-const LIMIT = process.env.NODE_ENV === "production" ? 30 : 2000;
+const prod = process.env.NODE_ENV === "production";
+/** Over this, a connection's checks still run but skip the AI. Shared connections (libraries, care homes, mobile networks) hit it first. */
+const AI_LIMIT = prod ? 30 : 2000;
+/** Only real abuse reaches this: nothing runs above it. */
+const HARD_LIMIT = prod ? 600 : 20000;
 const BUSY = "That's a lot of checks in a short time. Please wait a few minutes and try again.";
 
 async function who() {
@@ -43,9 +47,16 @@ async function afterCheck(userId: string | null, kind: "message" | "call" | "pay
 }
 
 async function allowed(userId: string | null, ip: string) {
-  if (!(await hit("check_ip", ip, LIMIT))) return false;
-  if (userId && !(await hit("check_user", userId, LIMIT))) return false;
+  if (!(await hit("check_ip_hard", ip, HARD_LIMIT))) return false;
+  if (userId && !(await hit("check_user_hard", userId, HARD_LIMIT))) return false;
   return true;
+}
+
+/** Whether this check may use the AI. A signed-in person is counted on their own, not by the connection they share. */
+async function aiAllowed(userId: string | null, signedIn: boolean, ip: string) {
+  // Guest accounts are cheap to make, so only a full account is counted on its own.
+  if (userId && signedIn) return hit("check_user_ai", userId, AI_LIMIT);
+  return hit("check_ip_ai", ip, AI_LIMIT);
 }
 
 /**
@@ -63,7 +74,9 @@ export async function checkMessageAction(form: FormData): Promise<CheckReply> {
     const shots = await checkScreenshots(files);
     if (!shots.ok) return { ok: false, error: shots.error };
 
+    const useAi = await aiAllowed(userId, signedIn, ip);
     const ai = async (t: string): Promise<AiOutcome> => {
+      if (!useAi) return { ran: false, reason: "busy" };
       const r = await readForCheck({ text: t, images: shots.images, userId, signedIn, ip });
       if (r.ok) return { ran: true, reading: r.data };
       if (r.reason === "unavailable" || r.reason === "private" || r.reason === "region") return { ran: false, reason: "not_configured", message: r.message };

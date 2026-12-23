@@ -30,7 +30,8 @@ export const auth = betterAuth({
     maxPasswordLength: 128,
   },
   session: {
-    expiresIn: 60 * 60 * 24 * 30,
+    // A year, renewed each day it's used: people who joined by link and rarely open HoldLine mustn't lose their people.
+    expiresIn: 60 * 60 * 24 * 365,
     updateAge: 60 * 60 * 24,
   },
   rateLimit: {

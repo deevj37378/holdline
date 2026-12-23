@@ -1,0 +1,1 @@
+ALTER TABLE "trusted_contact" ADD COLUMN "confirm_by" text DEFAULT 'holder' NOT NULL;
