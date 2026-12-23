@@ -8,12 +8,13 @@ import { accountOverview } from "@/lib/account";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { EmailAuthForm, SignOutButton } from "@/components/AuthForms";
 import { DeleteAccount, SignOutEverywhere } from "./AccountActions";
+import { LocalTime } from "@/components/LocalTime";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
 
 const KIND: Record<string, string> = { message: "A message", call: "A phone call", payment: "A payment" };
 const RESULT: Record<string, string> = { stop: "Stop", check_first: "Check first", nothing_found: "No warning signs found" };
-const when = (d: Date) => d.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+const when = (d: Date) => <LocalTime iso={d.toISOString()} />;
 
 export default async function AccountPage() {
   const s = await getSession();
@@ -83,7 +84,7 @@ export default async function AccountPage() {
             ))}
           </ul>
           <p className="text-ink-soft">Alerts are on for {o.alertDevices === 1 ? "1 device" : `${o.alertDevices} devices`}.</p>
-          <SignOutEverywhere />
+          <SignOutEverywhere guest={isGuest} />
         </section>
 
         <section aria-labelledby="dl-h" className="grid gap-3">
@@ -99,7 +100,7 @@ export default async function AccountPage() {
           <DeleteAccount cases={owned.length} people={o.trusted.length + o.helping.length} />
         </section>
 
-        <SignOutButton />
+        {!isGuest && <SignOutButton />}
       </main>
       <SiteFooter />
     </>

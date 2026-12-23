@@ -19,7 +19,7 @@ function isStandalone() {
 }
 
 /** Turns alerts on for this phone. On iPhone that only works from the Home Screen, so it guides them there first. */
-export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "holder" | "contact" | "both" }) {
+export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "holder" | "contact" | "both" | "reminder" }) {
   const [state, setState] = useState<State>("loading");
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -80,7 +80,9 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
   }
 
   const why =
-    who === "holder"
+    who === "reminder"
+      ? "Your reminder arrives as an alert, so alerts need to be on for this phone."
+      : who === "holder"
       ? "So you see straight away when someone answers you."
       : "So you know straight away when someone asks for your help. The alert never shows what the message says.";
 

@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import { doneCount, jobsFor, parseProtect, type Email, type Job, type JobId, type JobState, type Phone, type ProtectAnswers, type ProtectProgress, type Yns } from "@/lib/protect/jobs";
 import { saveProtectAction } from "./actions";
+import { PasswordCheck } from "./PasswordCheck";
+import { PushSetup } from "@/components/PushSetup";
 
 const KEY = "holdline.protect";
 const listeners = new Set<() => void>();
@@ -29,7 +30,7 @@ const subscribe = (cb: () => void) => {
 type Account = { progress: ProtectProgress | null; shared: boolean; checkIn: boolean; hasPeople: boolean } | null;
 
 /** "Protect me": three questions, then one job at a time. Progress on this phone, and on the account when signed in. */
-export function ProtectFlow({ account }: { account: Account }) {
+export function ProtectFlow({ account, vapidKey }: { account: Account; vapidKey: string | null }) {
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);
   const local = useMemo(() => parseProtect(raw), [raw]);
   // The account's copy wins on first load, so another phone's progress shows here.
@@ -45,7 +46,16 @@ export function ProtectFlow({ account }: { account: Account }) {
   const [shared, setShared] = useState(account?.shared ?? false);
   const [checkIn, setCheckIn] = useState(account?.checkIn ?? false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [checkInMsg, setCheckInMsg] = useState<string | null>(null);
   const focusRef = useRef<HTMLHeadingElement>(null);
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const q = draft.screen === undefined ? "screen" : draft.phone === undefined ? "phone" : "email";
+  // Each new question gets focus, so a screen reader or keyboard user isn't left on a button that disappeared.
+  const lastQ = useRef(q);
+  useEffect(() => {
+    if (lastQ.current !== q) questionRef.current?.focus();
+    lastQ.current = q;
+  }, [q]);
 
   async function update(p: ProtectProgress, opts: { shared?: boolean; checkIn?: boolean } = {}) {
     store(p);
@@ -55,7 +65,6 @@ export function ProtectFlow({ account }: { account: Account }) {
   }
 
   if (!progress.answers) {
-    const q = draft.screen === undefined ? "screen" : draft.phone === undefined ? "phone" : "email";
     const choose = (patch: Partial<ProtectAnswers>) => {
       const d = { ...draft, ...patch };
       if (d.screen && d.phone && d.email) void update({ v: 1, answers: d as ProtectAnswers, jobs: progress.jobs });
@@ -69,7 +78,7 @@ export function ProtectFlow({ account }: { account: Account }) {
     return (
       <section aria-labelledby="pq-h" className="grid gap-3">
         <p className="text-ink-soft">A check-up of your phone and accounts, one small job at a time. Question {q === "screen" ? 1 : q === "phone" ? 2 : 3} of 3</p>
-        <h2 id="pq-h" tabIndex={-1} className="text-[1.6rem] font-bold leading-snug">
+        <h2 id="pq-h" ref={questionRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
           {q === "screen" ? "Has anyone ever controlled your screen, or asked you to install an app so they could help?" : q === "phone" ? "What kind of phone do you have?" : "Which email do you use most?"}
         </h2>
         {q === "screen" && [btn("Yes", () => choose({ screen: "yes" })), btn("No", () => choose({ screen: "no" })), btn("I'm not sure", () => choose({ screen: "not_sure" as Yns }))]}
@@ -144,13 +153,13 @@ export function ProtectFlow({ account }: { account: Account }) {
             const st = progress.jobs[j.id];
             return (
               <li key={j.id} id={`job-${j.id}`} className="card scroll-mt-24 p-4">
-                <details open={j === now}>
+                <details>
                   <summary className="cursor-pointer font-semibold">
                     {j.title}
                     <span className="ml-2 font-normal text-ink-soft">{st === "done" ? "— ✓ Done" : st === "not_for_me" ? "— Not for me" : ""}</span>
                   </summary>
                   <div className="mt-2 grid gap-3">
-                    <JobBody j={j} />
+                    {j === now ? <p className="text-ink-soft">This is the job at the top of the page.</p> : <JobBody j={j} />}
                     <div className="flex flex-wrap gap-3">
                       {st !== "done" && (
                         <button type="button" className="btn btn-quiet" onClick={() => mark(j.id, "done")}>
@@ -196,15 +205,17 @@ export function ProtectFlow({ account }: { account: Account }) {
               className="h-6 w-6 shrink-0"
               checked={checkIn}
               onChange={(e) => {
-                setCheckIn(e.target.checked);
-                void update(progress, { checkIn: e.target.checked });
+                const on = e.target.checked;
+                setCheckIn(on);
+                void update(progress, { checkIn: on });
+                const when = new Date(Date.now() + 91 * 86_400_000).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+                setCheckInMsg(on ? `Done. We'll remind you around ${when}.` : "Done. No reminder.");
               }}
             />
             Remind me to do a check-up every 3 months
           </label>
-          <p className="text-[0.95rem] text-ink-soft">
-            The reminder is an alert on your phone. Turn alerts on in <Link href="/people">My people</Link>.
-          </p>
+          {checkInMsg && <p role="status">{checkInMsg}</p>}
+          {checkIn && <PushSetup vapidKey={vapidKey} who="reminder" />}
         </section>
       ) : (
         <p className="text-ink-soft">Your progress is saved on this phone. Sign in to keep it on your account and get a reminder every 3 months.</p>
@@ -234,6 +245,7 @@ function JobBody({ j }: { j: Job }) {
         ))}
       </ol>
       {j.note && <p className="text-ink-soft">{j.note}</p>}
+      {j.id === "change_password" && <PasswordCheck />}
       <p className="text-[0.85rem] text-ink-faint">
         Source{j.source.length > 1 ? "s" : ""}:{" "}
         {j.source.map((s, i) => (

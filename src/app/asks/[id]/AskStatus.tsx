@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { HolderAskView, TargetStatus } from "@/lib/people/asks";
+import type { CaseRequest, HolderAskView, TargetStatus } from "@/lib/people/asks";
 import { ShareBox } from "@/components/ShareBox";
-import { deleteAskAction } from "@/app/people/actions";
+import { answerCaseRequestAction, deleteAskAction } from "@/app/people/actions";
 
 const WORDS: Record<string, string> = {
   looks_fine: "Looks fine to me",
@@ -121,6 +121,15 @@ export function AskStatus({ initial, url }: { initial: HolderAskView; url: strin
         <p className="card border-2 border-accent p-4">While you wait: don&apos;t send money or codes. You can hang up and call {names} on the number you already have.</p>
       )}
 
+      {v.caseRequests.map((c) => (
+        <CaseConsentBox
+          key={c.targetId}
+          askId={v.id}
+          request={c}
+          onAnswered={(answer) => setV((x) => ({ ...x, caseRequests: x.caseRequests.map((y) => (y.targetId === c.targetId ? { ...y, answer } : y)) }))}
+        />
+      ))}
+
       <section aria-labelledby="who-h" className="grid gap-2" aria-live="polite">
         <h2 id="who-h" className="text-[1.4rem] font-bold">
           {answered.length ? "Answers" : "Waiting for an answer"}
@@ -202,5 +211,41 @@ export function AskStatus({ initial, url }: { initial: HolderAskView; url: strin
         <p className="text-ink-soft">It&apos;s deleted automatically after 30 days.</p>
       </div>
     </div>
+  );
+}
+
+/** The older person decides, on their own phone, whether someone may keep what they sent. */
+function CaseConsentBox({ askId, request, onAnswered }: { askId: string; request: CaseRequest; onAnswered: (a: "yes" | "no") => void }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const answer = (a: "yes" | "no") =>
+    start(async () => {
+      setError(null);
+      const r = await answerCaseRequestAction(askId, request.targetId, a).catch(() => ({ ok: false as const, error: "That didn't work. Please try again." }));
+      if (!r.ok) return setError(r.error);
+      onAnswered(a);
+      setDone(a === "yes" ? `Thank you. ${request.name} can now keep it.` : `${request.name} won't keep it. You don't need to explain.`);
+    });
+  return (
+    <section aria-labelledby={`cc-${request.targetId}`} className="card grid gap-3 border-2 border-ink p-5">
+      <h2 id={`cc-${request.targetId}`} className="text-[1.4rem] font-bold leading-snug">
+        {request.name} would like to keep what you sent, to help you with it
+      </h2>
+      <p>
+        If you say yes, {request.name} can save what you sent in a private file on HoldLine. Only {request.name} and people they invite can see it. You can say no.
+      </p>
+      {request.answer && !done && <p className="font-semibold">You said {request.answer === "yes" ? "yes" : "no"}. You can change your mind here. If they&apos;ve already saved it, ask them to delete it.</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className="btn btn-primary btn-big" disabled={pending} onClick={() => answer("yes")}>
+          Yes, they can keep it
+        </button>
+        <button type="button" className="btn btn-quiet btn-big" disabled={pending} onClick={() => answer("no")}>
+          No
+        </button>
+      </div>
+      {done && <p role="status">{done}</p>}
+      {error && <p role="alert">{error}</p>}
+    </section>
   );
 }

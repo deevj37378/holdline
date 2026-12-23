@@ -7,6 +7,12 @@ describe("bank script", () => {
   it("bank script mentions remote access only when relevant", () => {
     expect(bankScript({ country: "US", method: "card", when: "last_week", remoteAccess: "no" })).not.toMatch(/remote/);
     expect(bankScript({ country: "US", method: "card", when: "last_week", remoteAccess: "yes" })).toMatch(/remote/);
+    // Never "by not sure"; each method has its own words; no payment gets its own script.
+    expect(bankScript({ country: "US", method: "not_sure", when: "last_week", remoteAccess: "no" })).not.toMatch(/not sure/i);
+    expect(bankScript({ country: "US", method: "cash_or_courier", when: "last_week", remoteAccess: "no" })).toContain("It was in cash");
+    const access = bankScript({ country: "US", method: "not_sure", when: "last_week", remoteAccess: "yes", accessOnly: true });
+    expect(access).toContain("I haven't made a payment");
+    expect(access).not.toMatch(/make a payment as part|It would be|not sure/i);
   });
 });
 
@@ -46,6 +52,6 @@ describe("country packs", () => {
     expect(PACKS.IN!.emergencyNote).toMatch(/couldn't confirm/);
     expect(steps.find((s) => s.id === "report")!.contacts[0].phone).toBe("1930");
     expect(steps.find((s) => s.id === "contact_provider")!.title).toBe("Call your bank now");
-    expect(steps.find((s) => s.id === "contact_provider")!.script).toContain("It was by UPI");
+    expect(steps.find((s) => s.id === "contact_provider")!.script).toContain("It was by UPI.");
   });
 });

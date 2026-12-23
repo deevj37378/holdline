@@ -22,6 +22,8 @@ test("password check sends only 5 characters of the hash, never the password", a
     await route.fulfill({ status: 200, contentType: "text/plain", body: "0000000000000000000000000000000000A:0\r\nC6008F9CAB4083784CBD1874F76618D2A97:2254650", headers: { "access-control-allow-origin": "*" } });
   });
   await page.goto("/protect");
+  await page.evaluate(() => localStorage.setItem("holdline.protect", JSON.stringify({ v: 1, answers: { screen: "no", phone: "android", email: "gmail" }, jobs: { email_2sv: "done", bank_2sv: "done", who_signed_in: "done" } })));
+  await page.reload();
   await page.getByLabel("Type a password you use").fill("password123");
   await page.getByRole("button", { name: "Check this password" }).click();
   await expect(page.getByText("This password has leaked.")).toBeVisible();

@@ -1,0 +1,70 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import type { CaseConsent } from "@/lib/people/asks";
+import { requestCaseAction } from "@/app/people/actions";
+
+/**
+ * For a trusted person: keep what they were sent as a case, but only once the older person agrees
+ * on their own phone. Without that, they can start a case from what they know themselves.
+ */
+export function CaseFromAsk({ askId, holderName, consent }: { askId: string; holderName: string; consent: CaseConsent }) {
+  const [state, setState] = useState(consent);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const own = (
+    <Link href="/cases/new" className="btn btn-quiet justify-self-start">
+      Start a case from what I know myself
+    </Link>
+  );
+  return (
+    <section aria-labelledby="keep-h" className="card grid gap-3 p-5">
+      <h2 id="keep-h" className="text-[1.3rem] font-bold">
+        Worried this is bigger than one message?
+      </h2>
+      {state === "yes" ? (
+        <>
+          <p>{holderName} agreed. You can start a private case with what they sent, and invite others to help.</p>
+          <Link href={`/cases/new?ask=${askId}`} className="btn btn-primary btn-big justify-self-start">
+            Start a case from this
+          </Link>
+        </>
+      ) : state === "no" ? (
+        <>
+          <p>{holderName} would rather you didn&apos;t keep it. That&apos;s their choice. You can still keep notes of what you know yourself.</p>
+          {own}
+        </>
+      ) : state === "asked" ? (
+        <>
+          <p role="status">We&apos;ve asked {holderName}. They&apos;ll see the question on their own phone when they open HoldLine. Nothing is kept until they say yes.</p>
+          {own}
+        </>
+      ) : (
+        <>
+          <p>
+            A case is a private file where you can keep track of what&apos;s happening, check what they&apos;re being told, and plan a calm conversation. To keep what {holderName} sent
+            you, they need to agree on their own phone first.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-big justify-self-start"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                setError(null);
+                const r = await requestCaseAction(askId).catch(() => ({ ok: false as const, error: "That didn't work. Please try again." }));
+                if (r.ok) setState("asked");
+                else setError(r.error);
+              })
+            }
+          >
+            Ask {holderName} if I can keep it
+          </button>
+          {own}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}

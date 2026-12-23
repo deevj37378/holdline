@@ -43,6 +43,8 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
   const [screen, setScreen] = useState<Screen>("what");
   const [caller, setCaller] = useState<"self" | "relative">(initial.caller ?? "self");
   const [showRecord, setShowRecord] = useState(false);
+  // A list saved on this phone from before: ask whether it's the same thing or something new.
+  const [resumeAnswered, setResumeAnswered] = useState(false);
   const focusRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -61,7 +63,8 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
   const chosen = countries.find((c) => c.code === (progress?.country ?? country));
 
   function start(c: CountryCode | undefined) {
-    const p: Progress = { v: 1, country: c, happened: [...picked], method: picked.has("paid") ? (method ?? "not_sure") : undefined, steps: {} };
+    const p: Progress = { v: 1, country: c, happened: [...picked], method: picked.has("paid") ? (method ?? "not_sure") : undefined, startedAt: new Date().toISOString(), steps: {} };
+    setResumeAnswered(true);
     save(p);
   }
   function next(from: Screen) {
@@ -164,8 +167,37 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
         </fieldset>
       )}
 
-      {current === "steps" && progress && (
+      {current === "steps" && progress && !resumeAnswered && (
+        <section aria-labelledby="resume-h" className="card grid gap-3 border-2 border-ink p-5">
+          <h2 id="resume-h" className="text-[1.6rem] font-bold leading-snug">
+            {progress.startedAt
+              ? `Your list from ${new Date(progress.startedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}`
+              : "You have a list saved on this phone"}
+          </h2>
+          <p>Is this about the same thing, or has something new happened?</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="btn btn-primary btn-big" onClick={() => setResumeAnswered(true)}>
+              Carry on with this
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet btn-big"
+              onClick={() => {
+                save(null);
+                setPicked(new Set(initial.paid ? ["paid"] : []));
+                setScreen("what");
+                setResumeAnswered(true);
+              }}
+            >
+              Something new has happened
+            </button>
+          </div>
+        </section>
+      )}
+
+      {current === "steps" && progress && resumeAnswered && (
         <Steps
+          showCaller={initial.caller === "relative"}
           progress={progress}
           caller={caller}
           setCaller={setCaller}
@@ -186,6 +218,7 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
 }
 
 function Steps({
+  showCaller,
   progress,
   caller,
   setCaller,
@@ -194,6 +227,7 @@ function Steps({
   setShowRecord,
   restart,
 }: {
+  showCaller: boolean;
   progress: Progress;
   caller: "self" | "relative";
   setCaller: (c: "self" | "relative") => void;
@@ -224,7 +258,7 @@ function Steps({
           <h2 id="now-h" ref={focusRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
             {now.title}
           </h2>
-          <StepBody s={now} caller={caller} setCaller={setCaller} />
+          <StepBody s={now} caller={caller} setCaller={setCaller} showCaller={showCaller} />
           {cant === now.id ? (
             <div className="grid gap-3 rounded-lg bg-sunk p-4" role="status">
               <h3 className="font-bold">Another way</h3>
@@ -258,7 +292,7 @@ function Steps({
         </section>
       )}
 
-      <TellMyPerson />
+      {cant !== now?.id && <TellMyPerson />}
 
       <section aria-labelledby="all-h" className="grid gap-3">
         <h2 id="all-h" className="text-[1.3rem] font-bold">
@@ -275,7 +309,7 @@ function Steps({
                     <span className="ml-2 font-normal text-ink-soft">{st?.state === "done" ? "— ✓ Done" : st?.state === "cant" ? "— Skipped for now" : s === now ? "— Now" : ""}</span>
                   </summary>
                   <div className="mt-2 grid gap-2">
-                    <StepBody s={s} caller={caller} setCaller={setCaller} />
+                    <StepBody s={s} caller={caller} setCaller={setCaller} showCaller={showCaller} />
                     {st && (
                       <button
                         type="button"
@@ -316,7 +350,7 @@ function Steps({
   );
 }
 
-function StepBody({ s, caller, setCaller }: { s: HelpStep; caller: "self" | "relative"; setCaller: (c: "self" | "relative") => void }) {
+function StepBody({ s, caller, setCaller, showCaller }: { s: HelpStep; caller: "self" | "relative"; setCaller: (c: "self" | "relative") => void; showCaller: boolean }) {
   return (
     <div className="grid gap-3">
       <ul className="grid list-disc gap-1 pl-6">
@@ -352,17 +386,19 @@ function StepBody({ s, caller, setCaller }: { s: HelpStep; caller: "self" | "rel
             <h3 className="font-bold">What to say on the call</h3>
             <CopyButton text={s.script} label="Copy the script" />
           </div>
+          {showCaller && (
           <fieldset className="mt-2">
             <legend className="text-[0.95rem] font-semibold">Who is calling the bank?</legend>
             <div className="mt-1 flex flex-wrap gap-2">
               {(["self", "relative"] as const).map((v) => (
                 <label key={v} className="choice">
                   <input type="radio" name={`caller-${s.id}`} className="h-5 w-5 shrink-0" checked={caller === v} onChange={() => setCaller(v)} />
-                  {v === "self" ? "The account holder" : "Me, with them on the call"}
+                  {v === "self" ? "They are: it's their account" : "I am, with them on the call"}
                 </label>
               ))}
             </div>
           </fieldset>
+          )}
           <p className="mt-2 whitespace-pre-line">{s.script}</p>
         </div>
       )}

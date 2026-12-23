@@ -567,6 +567,10 @@ export const askTarget = pgTable(
     pushStatus: text("push_status"),
     answer: text("answer"), // looks_fine | dont | will_call | yes_me | not_me
     answeredAt: timestamp("answered_at", { withTimezone: true }),
+    /** This person asked to keep what was sent as a case. Only the older person can say yes, on their own device. */
+    caseRequestedAt: timestamp("case_requested_at", { withTimezone: true }),
+    caseAnswer: text("case_answer"), // yes | no
+    caseAnsweredAt: timestamp("case_answered_at", { withTimezone: true }),
   },
   (t) => [index("ask_target_ask_idx").on(t.askId), index("ask_target_contact_idx").on(t.contactRowId)],
 );

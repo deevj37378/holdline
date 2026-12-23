@@ -120,8 +120,9 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
       </div>
 
       <button type="submit" className="btn btn-primary btn-big justify-self-stretch sm:justify-self-start" disabled={pending}>
-        {pending ? "Checking… this takes a few seconds" : "Check"}
+        {pending ? "Checking…" : "Check"}
       </button>
+      {pending && <p role="status">Checking… this takes a few seconds.</p>}
 
       <div className="grid gap-2">
         {canPaste && (
@@ -156,25 +157,6 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
             }}
           />
         </label>
-        <label className="btn btn-quiet btn-big cursor-pointer justify-self-start">
-          Add an email file (.eml)
-          <input
-            type="file"
-            accept=".eml,message/rfc822"
-            className="sr-only"
-            onChange={async (e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
-              if (!f) return;
-              if (f.size > 2_000_000) return setError("That email file is too big. Copy the message text and paste it instead.");
-              // Read on this device: nothing is sent until they press Check.
-              const t = emlForCheck(parseEml(await f.text()));
-              if (!t.trim()) return setError("We couldn't read that email file. Copy the message text and paste it instead.");
-              setError(null);
-              setText(t);
-            }}
-          />
-        </label>
         {files.length > 0 && (
           <p className="text-[1.05rem] text-ink-soft">
             {files.length} picture{files.length === 1 ? "" : "s"} added.{" "}
@@ -203,16 +185,46 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
         </p>
       )}
 
-      <div className="grid gap-3 border-t border-rule pt-5">
+      <section aria-labelledby="situ-h" className="grid gap-3 border-t border-rule pt-5">
+        <h2 id="situ-h" className="text-[1.3rem] font-bold">
+          Or tell us what&apos;s happening
+        </h2>
         <Link href="/pay" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start">
           I&apos;m about to pay someone
         </Link>
         <button type="button" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start" onClick={() => setMode("call")}>
           Someone called me
         </button>
-        <Link href="/emergency" className="inline-flex min-h-12 items-center font-semibold">
-          Something has already happened →
+        <Link href="/emergency" className="btn btn-quiet btn-big justify-self-stretch sm:justify-self-start">
+          Something has already happened
         </Link>
+      </section>
+      <div className="grid gap-1">
+        <details className="text-[1.05rem]">
+          <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">More ways to check</summary>
+          <div className="mt-2 grid gap-2">
+            <p>If you saved an email on a computer as a file, you can choose it here. It&apos;s read on this device; nothing is sent until you press Check.</p>
+            <label className="btn btn-quiet btn-big cursor-pointer justify-self-start">
+              Choose a saved email
+              <input
+                type="file"
+                accept=".eml,message/rfc822"
+                className="sr-only"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!f) return;
+                  if (f.size > 2_000_000) return setError("That email file is too big. Copy the message text and paste it instead.");
+                  // Read on this device: nothing is sent until they press Check.
+                  const t = emlForCheck(parseEml(await f.text()));
+                  if (!t.trim()) return setError("We couldn't read that email file. Copy the message text and paste it instead.");
+                  setError(null);
+                  setText(t);
+                }}
+              />
+            </label>
+          </div>
+        </details>
         <details className="text-[1.05rem]">
           <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">How do I copy a message on iPhone?</summary>
           <div className="mt-2 grid gap-2">

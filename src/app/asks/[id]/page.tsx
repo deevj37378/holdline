@@ -7,6 +7,7 @@ import { defangText } from "@/lib/text/defang";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { AskStatus } from "./AskStatus";
 import { AnswerButtons } from "./AnswerButtons";
+import { CaseFromAsk } from "./CaseFromAsk";
 
 export const metadata: Metadata = { title: "A request for help", robots: { index: false, follow: false } };
 
@@ -77,6 +78,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
               {asContact.others.length > 0 && (
                 <p className="text-ink-soft">Someone else they asked has also answered.</p>
               )}
+              {asContact.payload && <CaseFromAsk askId={id} holderName={asContact.holderName} consent={asContact.caseConsent} />}
             </>
           )
         ) : (

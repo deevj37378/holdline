@@ -51,31 +51,28 @@ export function PasswordCheck() {
               <span aria-hidden="true">✕ </span>This password has leaked.
             </p>
             <p className="mt-1">
-              It appears {state.count.toLocaleString()} time{state.count === 1 ? "" : "s"} in known data breaches. Criminals try these first. Change it everywhere you use it,
-              starting with your email, and don&apos;t use it again.
+              It is on lists of stolen passwords ({state.count.toLocaleString()} time{state.count === 1 ? "" : "s"}). Change it everywhere you use it, starting with your email, and
+              don&apos;t use it again.
             </p>
-            <a
-              href="#job-change_password"
-              className="btn btn-primary btn-big mt-3"
-              onClick={() => {
-                const d = document.querySelector<HTMLDetailsElement>("#job-change_password details");
-                if (d) d.open = true;
-              }}
-            >
-              Go to the job: change this password
-            </a>
           </div>
         )}
         {state.kind === "clear" && (
           <div className="card border-2 border-ok bg-ok-bg p-4">
-            <p className="text-[1.25rem] font-bold text-ok">Not found in known breaches.</p>
+            <p className="text-[1.25rem] font-bold text-ok">It isn&apos;t on the lists of stolen passwords.</p>
             <p className="mt-1">That doesn&apos;t make it strong. A long password you use only once, or a passkey, is best.</p>
           </div>
         )}
         {state.kind === "failed" && (
-          <p className="card border-line bg-sunk p-4">We couldn&apos;t reach the breach list just now, so nothing was checked. Please try again later.</p>
+          <p className="card border-line bg-sunk p-4">We couldn&apos;t reach the lists of stolen passwords just now, so nothing was checked. Please try again later.</p>
         )}
       </div>
+      <p className="text-[1rem] text-ink-soft">
+        We check it against lists of stolen passwords from{" "}
+        <a href="https://haveibeenpwned.com/Passwords" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center">
+          Have I Been Pwned
+        </a>
+        . Your password never leaves this phone, and nothing is saved.
+      </p>
     </form>
   );
 }

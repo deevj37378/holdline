@@ -104,9 +104,13 @@ export function jobsFor(a: ProtectAnswers): Job[] {
 
   jobs.push({
     id: "change_password",
-    title: "Change a password that has leaked",
-    why: "If the password check on this page says a password has leaked, change it wherever you use it, starting with your email.",
-    steps: ["Change your account password. Make it hard to guess.", "Use a different password for each important account."],
+    title: "Check whether a password has leaked",
+    why: "Criminals try leaked passwords first. You can check one below. Your password never leaves this phone.",
+    steps: [
+      "Type a password you use in the box below and press the button.",
+      "If it has leaked, change it everywhere you use it, starting with your email. Make it hard to guess.",
+      "Use a different password for each important account.",
+    ],
     source: [FTC_HACKED],
   });
 
@@ -197,8 +201,8 @@ export function jobsFor(a: ProtectAnswers): Job[] {
   // Code chooses the order: if someone has controlled their screen, that comes first; otherwise email first.
   const order: JobId[] =
     a.screen === "yes"
-      ? ["remove_remote_apps", "email_2sv", "change_password", "bank_2sv", "who_signed_in", "screen_lock", "updates", "unknown_callers", "sim_pin", "trusted_contact", "code_word"]
-      : ["email_2sv", "change_password", "bank_2sv", "who_signed_in", "unknown_callers", "code_word", "screen_lock", "updates", "remove_remote_apps", "sim_pin", "trusted_contact"];
+      ? ["remove_remote_apps", "email_2sv", "bank_2sv", "who_signed_in", "change_password", "screen_lock", "updates", "unknown_callers", "sim_pin", "trusted_contact", "code_word"]
+      : ["email_2sv", "bank_2sv", "who_signed_in", "change_password", "unknown_callers", "code_word", "screen_lock", "updates", "remove_remote_apps", "sim_pin", "trusted_contact"];
   return order.flatMap((id) => jobs.filter((j) => j.id === id));
 }
 

@@ -64,9 +64,10 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [x] 6.4 Permission tests for every new page, action and route — tests/integration/permissions.test.ts (stranger + removed person: Protect count, Stop alerts, Call me, export, reminders), existing people.test (stranger, not asked, removed), tests/e2e/permissions.spec.ts (signed out: /account → /start, /account/download 404, /api/asks/:id and /asks/:id empty, /api/jobs/* 404). Every new server action checks the session first (account, protect, callMe). ci 229 passed, e2e 56 passed.
 - [x] 6.5 THREAT_MODEL.md and privacy page match the code — docs/THREAT_MODEL.md: sealing now (what is and isn't sealed), new section for shared content on the device, the queue, email forwarding (not switched on), lock-screen wording, a controlling relative. /privacy: what we store per feature, sealing, lock screen, background jobs, email, account controls; tests/e2e/privacy.spec.ts (headings, banned words, no sideways scroll at 375). e2e 58 passed.
 - [x] 6.6 Lock-screen alerts never say Stop, scam, an amount or message text — unit test lock-screen.test.ts scans every push body; integration test stop-alerts.test.ts (kind and day shown in the app only to helpers the older person chose)
+- [x] Review subagent after stage 6 (someone aged 74 on a phone): 15 findings, all fixed — docs/AGENT_LOG.md; ci 234 passed, e2e 58 passed
 
 ## Stage 7. Help someone who won't believe it
-- [ ] 7.1 Ask → case only after the older person agrees on their device
+- [x] 7.1 Ask → case only after the older person agrees on their device — contact taps "Ask {name} if I can keep it"; the older person sees "Yes, they can keep it" / "No" on their own ask page (alert: "{name} has a question for you"); only then does /cases/new?ask= fill in what was sent. Otherwise "Start a case from what I know myself". tests/integration/case-consent.test.ts (nothing before yes; the contact or a stranger can't say yes; per person; no undoes; removal ends it; is-it-you can't). Migration 0013 (additive) applied locally and on production before the push.
 - [ ] 7.2 Facts and patterns in cases
 - [ ] 7.3 Whole daughter journey walked on a phone and fixed
 

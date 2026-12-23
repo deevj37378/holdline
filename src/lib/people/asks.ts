@@ -133,7 +133,18 @@ export async function callMe(holderId: string) {
 }
 
 export type TargetStatus = { name: string; asked: boolean; push: PushStatus | null; answer: Answer | null; answeredAt: string | null; removed: boolean };
-export type HolderAskView = { id: string; kind: "check" | "is_it_you"; result: string | null; createdAt: string; gaveUp: boolean; targets: TargetStatus[]; sent: { heading: string; reasons: string[]; kind: AskPayload["kind"] } | null };
+export type CaseConsent = null | "asked" | "yes" | "no";
+export type CaseRequest = { targetId: string; name: string; answer: "yes" | "no" | null };
+export type HolderAskView = {
+  id: string;
+  kind: "check" | "is_it_you";
+  result: string | null;
+  createdAt: string;
+  gaveUp: boolean;
+  targets: TargetStatus[];
+  sent: { heading: string; reasons: string[]; kind: AskPayload["kind"] } | null;
+  caseRequests: CaseRequest[];
+};
 
 /** The older person's view of their own ask. Null for anyone else. */
 export async function holderAsk(askId: string, holderId: string, now = new Date()): Promise<HolderAskView | null> {
@@ -142,7 +153,7 @@ export async function holderAsk(askId: string, holderId: string, now = new Date(
   await advance(askId, now);
   const [fresh] = await db.select({ gaveUpAt: a.gaveUpAt }).from(a).where(eq(a.id, askId));
   const targets = await db
-    .select({ name: tc.contactName, askedAt: at.askedAt, push: at.pushStatus, answer: at.answer, answeredAt: at.answeredAt, removedAt: tc.removedAt })
+    .select({ targetId: at.id, name: tc.contactName, askedAt: at.askedAt, push: at.pushStatus, answer: at.answer, answeredAt: at.answeredAt, removedAt: tc.removedAt, caseRequestedAt: at.caseRequestedAt, caseAnswer: at.caseAnswer })
     .from(at)
     .innerJoin(tc, eq(tc.id, at.contactRowId))
     .where(eq(at.askId, askId))
@@ -154,6 +165,9 @@ export async function holderAsk(askId: string, holderId: string, now = new Date(
     createdAt: row.createdAt.toISOString(),
     gaveUp: Boolean(fresh?.gaveUpAt),
     sent: summary(row),
+    caseRequests: targets
+      .filter((x) => x.caseRequestedAt && !x.removedAt)
+      .map((x) => ({ targetId: x.targetId, name: x.name, answer: (x.caseAnswer as "yes" | "no" | null) ?? null })),
     targets: targets.map((x) => ({
       name: x.name,
       asked: Boolean(x.askedAt),
@@ -180,6 +194,8 @@ export type ContactAskView = {
   payload: AskPayload | null;
   myAnswer: Answer | null;
   others: { answer: Answer }[];
+  /** Whether the older person has agreed to this person keeping it as a case. */
+  caseConsent: CaseConsent;
 };
 
 /**
@@ -189,7 +205,7 @@ export type ContactAskView = {
  */
 export async function contactAsk(askId: string, userId: string): Promise<ContactAskView | null> {
   const [mine] = await db
-    .select({ targetId: at.id, answer: at.answer, holderName: tc.holderName })
+    .select({ targetId: at.id, answer: at.answer, holderName: tc.holderName, caseRequestedAt: at.caseRequestedAt, caseAnswer: at.caseAnswer })
     .from(at)
     .innerJoin(tc, eq(tc.id, at.contactRowId))
     .where(and(eq(at.askId, askId), eq(tc.contactId, userId), isNull(tc.removedAt), isNotNull(at.askedAt)));
@@ -213,7 +229,54 @@ export async function contactAsk(askId: string, userId: string): Promise<Contact
     payload,
     myAnswer: (mine.answer as Answer | null) ?? null,
     others: others.filter((o) => o.answer && o.answer !== mine.answer).map((o) => ({ answer: o.answer as Answer })),
+    caseConsent: mine.caseAnswer === "yes" ? "yes" : mine.caseAnswer === "no" ? "no" : mine.caseRequestedAt ? "asked" : null,
   };
+}
+
+/**
+ * A trusted person asks to keep what was sent as a case. Nothing is copied: the older person is
+ * alerted (name only) and decides on their own device. Asking twice doesn't alert twice.
+ */
+export async function requestCase(askId: string, userId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const view = await contactAsk(askId, userId);
+  if (!view || view.kind !== "check" || !view.payload) return { ok: false, error: "This request isn't available." };
+  if (view.caseConsent) return { ok: true };
+  const [mine] = await db
+    .select({ targetId: at.id, contactName: tc.contactName, holderId: tc.holderId })
+    .from(at)
+    .innerJoin(tc, eq(tc.id, at.contactRowId))
+    .where(and(eq(at.askId, askId), eq(tc.contactId, userId), isNull(tc.removedAt)));
+  if (!mine) return { ok: false, error: "This request isn't available." };
+  const r = await db.update(at).set({ caseRequestedAt: new Date() }).where(and(eq(at.id, mine.targetId), isNull(at.caseRequestedAt))).returning({ id: at.id });
+  if (r.length) await pushToUser(mine.holderId, { title: "HoldLine", body: `${mine.contactName} has a question for you`, url: `/asks/${askId}`, tag: `ask-${askId}` });
+  return { ok: true };
+}
+
+/** Only the older person, on their own account, answers. They can change their mind until a case is made. */
+export async function answerCaseRequest(askId: string, holderId: string, targetId: string, answer: unknown): Promise<boolean> {
+  if (answer !== "yes" && answer !== "no") return false;
+  const [own] = await db.select({ id: a.id }).from(a).where(and(eq(a.id, askId), eq(a.holderId, holderId)));
+  if (!own) return false;
+  const r = await db
+    .update(at)
+    .set({ caseAnswer: answer, caseAnsweredAt: new Date() })
+    .where(and(eq(at.id, targetId), eq(at.askId, askId), isNotNull(at.caseRequestedAt)))
+    .returning({ id: at.id });
+  return r.length > 0;
+}
+
+/** What a new case starts with, only once the older person said yes. Null otherwise. */
+export async function caseSeed(askId: string, userId: string): Promise<{ holderName: string; messages: string; notes: string } | null> {
+  const view = await contactAsk(askId, userId);
+  if (!view || view.caseConsent !== "yes" || !view.payload) return null;
+  const p = view.payload;
+  const what = p.kind === "call" ? "a phone call" : p.kind === "payment" ? "a payment" : "a message";
+  const notes = [
+    `${view.holderName} asked me to look at ${what} on ${view.createdAt.slice(0, 10)}.`,
+    `HoldLine showed them: ${p.heading}`,
+    ...p.reasons.map((r) => `- ${r.text}`),
+  ].join("\n");
+  return { holderName: view.holderName, messages: p.kind === "message" ? p.text : "", notes: p.kind === "message" ? notes : `${notes}\n\nWhat they told HoldLine:\n${p.text}` };
 }
 
 export async function answerAsk(askId: string, userId: string, answer: unknown): Promise<{ ok: true } | { ok: false; error: string }> {

@@ -20,8 +20,8 @@ const FROM_CLAIM_METHOD: Record<string, PaymentMethod> = {
 };
 
 /** Works with no sign-in and no AI. With ?case=, it pre-fills what the case already knows. */
-export default async function EmergencyPage({ searchParams }: { searchParams: Promise<{ case?: string }> }) {
-  const { case: caseId } = await searchParams;
+export default async function EmergencyPage({ searchParams }: { searchParams: Promise<{ case?: string; paid?: string }> }) {
+  const { case: caseId, paid } = await searchParams;
   const countries = Object.values(PACKS).map((p) => ({ code: p!.code, name: p!.name, emergencyPhone: p!.emergencyNumber?.phone, emergencyNote: p!.emergencyNote }));
   let initial: { country?: CountryCode; method?: PaymentMethod; paid?: boolean; caller?: "self" | "relative" } = {};
   let back: { href: string; name: string } | null = null;
@@ -42,6 +42,7 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
       initial = {}; // Emergency mode never fails because of a case lookup.
     }
   }
+  if (paid === "1") initial.paid = true;
   return (
     <>
       <SiteHeader />

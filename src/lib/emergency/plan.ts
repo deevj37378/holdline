@@ -38,20 +38,35 @@ export const METHOD_LABELS: Record<PaymentMethod, string> = {
   not_sure: "Not sure",
 };
 
-/** Method words for a spoken script: lower case, except acronyms like UPI. */
-const scriptMethod = (m: PaymentMethod) => METHOD_LABELS[m].replace(/^[A-Z][a-z]/, (x) => x.toLowerCase());
+/** How each method is said out loud. "Not sure" says nothing, so the script never reads "by not sure". */
+const SPOKEN: Record<PaymentMethod, string | null> = {
+  bank_transfer: "by bank transfer",
+  upi: "by UPI",
+  card: "on my debit or credit card",
+  money_transfer_service: "through a money transfer service",
+  gift_card: "with gift cards",
+  crypto: "in cryptocurrency",
+  cash_or_courier: "in cash, or by handing something to a courier",
+  not_sure: null,
+};
 
-export function bankScript(input: EmergencyInput): string {
+export function bankScript(input: EmergencyInput & { accessOnly?: boolean }): string {
   if (input.caller === "relative") return relativeBankScript(input);
-  const what =
-    input.when === "about_to_pay"
-      ? "I think I'm being asked to make a payment as part of a scam, and I want to stop it."
-      : "I think I've made a payment because of a scam.";
-  const method = scriptMethod(input.method);
+  const how = SPOKEN[input.method];
+  if (input.accessOnly)
+    return [
+      "Hello. I need your fraud team, please.",
+      "I haven't made a payment, but I think someone may be able to get into my account because of a scam.",
+      input.method === "card" ? "I gave my card details to someone I don't trust. Please stop the card." : "I gave someone a code, or let them use my device.",
+      "Please check my account, block anything that isn't me, and put a fraud marker on it.",
+      "Can you give me a reference number for this call?",
+    ].join("\n");
+  const about = input.when === "about_to_pay";
   return [
     "Hello. I need your fraud team, please.",
-    what,
-    input.when === "about_to_pay" ? `It would be by ${method}. I can tell you the amount and where it's meant to go.` : `It was by ${method}. I can give you the date, amount and where it went.`,
+    about ? "I think I'm being asked to make a payment as part of a scam, and I want to stop it." : "I think I've made a payment because of a scam.",
+    how ? `${about ? "It would be" : "It was"} ${how}.` : null,
+    about ? "I can tell you the amount and where it's meant to go." : "I can give you the date, amount and where it went.",
     "Please stop or recall the payment if you can, and put a fraud marker on my account.",
     input.remoteAccess !== "no" ? "Someone may have had remote access to my device, so please check my online banking too." : null,
     "Can you give me a reference number for this call?",
@@ -61,15 +76,19 @@ export function bankScript(input: EmergencyInput): string {
 }
 
 /** For a relative. Banks usually need the account holder, so the script brings them onto the call. */
-function relativeBankScript(input: EmergencyInput): string {
-  const method = scriptMethod(input.method);
+function relativeBankScript(input: EmergencyInput & { accessOnly?: boolean }): string {
+  const how = SPOKEN[input.method]?.replace("my ", "their ");
+  const about = input.when === "about_to_pay";
   return [
     "Hello. I need your fraud team, please. I'm calling with a family member who holds an account with you.",
-    input.when === "about_to_pay"
-      ? "We think they're being asked to make a payment as part of a scam, and we want to stop it."
-      : "We think they've made a payment because of a scam.",
-    `${input.when === "about_to_pay" ? "It would be" : "It was"} by ${method}. They're here with me and can confirm who they are.`,
-    "Please stop or recall the payment if you can, and put a fraud marker on the account.",
+    input.accessOnly
+      ? "They haven't made a payment, but we think someone may be able to get into their account because of a scam."
+      : about
+        ? "We think they're being asked to make a payment as part of a scam, and we want to stop it."
+        : "We think they've made a payment because of a scam.",
+    !input.accessOnly && how ? `${about ? "It would be" : "It was"} ${how}.` : null,
+    "They're here with me and can confirm who they are.",
+    input.accessOnly ? "Please check the account, block anything that isn't them, and put a fraud marker on it." : "Please stop or recall the payment if you can, and put a fraud marker on the account.",
     input.remoteAccess !== "no" ? "Someone may have had remote access to their device, so please check their online banking too." : null,
     "Can you give us a reference number for this call?",
   ]

@@ -29,8 +29,10 @@ test("it already happened: several answers, one step at a time, progress kept on
   await page.getByRole("button", { name: "Skip this step for now" }).click();
   await expect(page.locator("#now-h")).toHaveText("Remove the app they asked you to install");
 
-  // Saved on this device: a reload opens at the same step.
+  // Saved on this device: a reload asks whether it's the same thing, then opens at the same step.
   await page.reload();
+  await expect(page.getByRole("heading", { name: /^Your list from / })).toBeVisible();
+  await page.getByRole("button", { name: "Carry on with this" }).click();
   await expect(page.locator("#now-h")).toHaveText("Remove the app they asked you to install");
   await expect(page.getByText("2 of 8 steps done")).toBeVisible();
 

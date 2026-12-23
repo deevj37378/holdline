@@ -176,7 +176,7 @@ export function buildHelp(input: HappenedInput): HelpStep[] {
       contacts: bankLike && pack?.bankHelp ? [pack.bankHelp] : [],
       sources: [FTC_SCAMMED_23, TAKE_FIVE, ...(bankLike && pack?.bankHelp ? [pack.bankHelp.source] : [])],
       script: bankLike
-        ? bankScript({ country: input.country, method, when: h.has("paid") ? "last_24_hours" : "about_to_pay", remoteAccess: h.has("remote_access") || h.has("installed_app") ? "yes" : "no", caller: input.caller })
+        ? bankScript({ country: input.country, method, when: "last_24_hours", accessOnly: !h.has("paid"), remoteAccess: h.has("remote_access") || h.has("installed_app") ? "yes" : "no", caller: input.caller })
         : undefined,
     });
   }
@@ -309,7 +309,7 @@ export function buildHelp(input: HappenedInput): HelpStep[] {
 /* ---------- Progress, kept on this device only ---------- */
 
 export type StepState = "done" | "cant";
-export type Progress = { v: 1; country?: CountryCode; happened: Happened[]; method?: PaymentMethod; steps: Partial<Record<StepId, { state: StepState; at: string }>> };
+export type Progress = { v: 1; country?: CountryCode; happened: Happened[]; method?: PaymentMethod; startedAt?: string; steps: Partial<Record<StepId, { state: StepState; at: string }>> };
 
 /** For the recovery file: what was done and when, in the order of the steps. */
 export function stepsTaken(steps: HelpStep[], p: Progress): { title: string; state: StepState; at: string }[] {
@@ -332,7 +332,8 @@ export function parseProgress(raw: string | null): Progress | null {
       if (s && (s.state === "done" || s.state === "cant") && typeof s.at === "string") steps[id] = { state: s.state, at: s.at.slice(0, 40) };
     }
     const method = (PAYMENT_METHODS as readonly unknown[]).includes(j.method) ? (j.method as PaymentMethod) : undefined;
-    return { v: 1, country: j.country, happened, method, steps };
+    const startedAt = typeof j.startedAt === "string" && !Number.isNaN(Date.parse(j.startedAt)) ? j.startedAt.slice(0, 40) : undefined;
+    return { v: 1, country: j.country, happened, method, startedAt, steps };
   } catch {
     return null;
   }

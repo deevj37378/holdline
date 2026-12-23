@@ -137,7 +137,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
           <button type="button" className="btn btn-quiet btn-big" onClick={restart}>
             Check another payment
           </button>
-          <Link href="/emergency" className="btn btn-quiet btn-big">
+          <Link href="/emergency?paid=1" className="btn btn-quiet btn-big">
             I&apos;ve already paid
           </Link>
         </div>
@@ -147,6 +147,16 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
   const main = MAIN.indexOf(step);
   return (
     <div ref={box} className="large-type grid gap-5">
+      <h1 className="text-[1.5rem] font-bold">Before you pay</h1>
+      {!quiet ? (
+        <button type="button" className="btn btn-quiet btn-big justify-start text-left" onClick={() => setQuiet(true)}>
+          Someone is on the phone with me, or can see my screen
+        </button>
+      ) : (
+        <p className="card p-3" role="status">
+          We&apos;ll show a calm screen first, so you can end the call. You can carry on answering.
+        </p>
+      )}
       <p className="text-ink-soft">{main >= 0 ? `Question ${main + 1} of ${MAIN.length}` : "A few more questions"}</p>
 
       {step === "payee" && (
@@ -251,13 +261,6 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
           Cancel
         </Link>
       </div>
-      {!quiet ? (
-        <button type="button" className="justify-self-start text-left font-semibold underline" onClick={() => setQuiet(true)}>
-          Someone is on the phone or can see my screen
-        </button>
-      ) : (
-        <p className="text-ink-soft">Quiet screen is on. You can carry on answering.</p>
-      )}
     </div>
   );
 }

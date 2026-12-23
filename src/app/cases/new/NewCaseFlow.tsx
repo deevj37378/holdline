@@ -7,7 +7,9 @@ import { DraftEditor } from "./DraftEditor";
 
 type AiState = "ok" | "unavailable" | "cap" | "private" | "region";
 
-export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState; defaultRelativeName: string }) {
+type Seed = { holderName: string; messages: string; notes: string } | null;
+
+export function NewCaseFlow({ aiState, defaultRelativeName, seed = null }: { aiState: AiState; defaultRelativeName: string; seed?: Seed }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [read, setRead] = useState<Extract<ReadResult, { ok: true }> | null>(null);
@@ -57,12 +59,13 @@ export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState
           Write it the way you&apos;d tell a friend. Paste any messages they&apos;ve been sent. You&apos;ll check and edit
           everything before it&apos;s saved.
         </p>
+        {seed && <p className="mt-2 card p-3" role="status">What {seed.holderName} sent you is filled in below, with their agreement. Add what you know.</p>}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid content-start gap-1">
           <span className="font-semibold">What do you call the person you&apos;re worried about?</span>
-          <input name="personName" required maxLength={60} className="field" placeholder="e.g. Mum, or Gran" autoComplete="off" />
+          <input name="personName" required maxLength={60} className="field" placeholder="e.g. Mum, or Gran" autoComplete="off" defaultValue={seed?.holderName} />
         </label>
         <label className="grid gap-1">
           <span className="font-semibold">Your first name</span>
@@ -81,13 +84,13 @@ export function NewCaseFlow({ aiState, defaultRelativeName }: { aiState: AiState
       <label className="grid gap-1">
         <span className="font-semibold">What&apos;s happening?</span>
         <span className="text-[0.95rem] text-ink-soft">What they&apos;ve told you, what you&apos;ve noticed, any payments.</span>
-        <textarea name="notes" rows={7} maxLength={20000} className="field min-h-40" />
+        <textarea name="notes" rows={7} maxLength={20000} className="field min-h-40" defaultValue={seed?.notes} />
       </label>
 
       <label className="grid gap-1">
         <span className="font-semibold">Messages they were sent (optional)</span>
         <span className="text-[0.95rem] text-ink-soft">Paste texts, emails or chat messages. Links are never opened.</span>
-        <textarea name="messages" rows={5} maxLength={20000} className="field min-h-32" />
+        <textarea name="messages" rows={5} maxLength={20000} className="field min-h-32" defaultValue={seed?.messages} />
       </label>
 
       {aiOk && (

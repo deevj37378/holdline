@@ -10,7 +10,7 @@ import { clientIp, siteOrigin } from "@/lib/request";
 import { acceptInvite, cleanName, confirmContact, createInvite, createLostAccessInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
 import { createReminder } from "@/lib/jobs/reminders";
 import { savePushSub } from "@/lib/push/save";
-import { answerAsk, AskPayload, callMe, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
+import { answerAsk, answerCaseRequest, AskPayload, callMe, createCheckAsk, createIsItYou, deleteAsk, requestCase } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
 
 type Reply<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -211,4 +211,22 @@ export async function remindAction(input: { dueAt: unknown; sub?: { endpoint?: u
   const subs = await db.select({ id: schema.pushSubscription.id }).from(schema.pushSubscription).where(eq(schema.pushSubscription.userId, userId));
   if (!subs.length) return { ok: false, error: "Alerts aren't on for this phone yet." };
   return createReminder(userId, due);
+}
+
+/** A trusted person asks to keep what they were sent as a case. The older person decides on their own phone. */
+export async function requestCaseAction(askId: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof askId !== "string") return { ok: false, error: "Please sign in again." };
+  if (!(await hit("case_request", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
+  const r = await requestCase(askId, userId);
+  if (r.ok) revalidatePath(`/asks/${askId}`);
+  return r;
+}
+
+/** The older person's yes or no. */
+export async function answerCaseRequestAction(askId: string, targetId: string, answer: "yes" | "no"): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof askId !== "string" || typeof targetId !== "string") return { ok: false, error: "Please sign in again." };
+  const ok = await answerCaseRequest(askId, userId, targetId, answer);
+  return ok ? { ok: true } : { ok: false, error: "That didn't work. Please try again." };
 }

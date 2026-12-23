@@ -235,3 +235,25 @@ Two read-only subagents; neither edited files.
 | 7 | The offline store kept every old deploy's files | It now keeps only what the current /emergency names |
 | 8 | Check-up list keyed by name; two "Mum"s collide | Keyed by the connection's ID |
 | — | Lock-screen Stop alert said "HoldLine said Stop" (known stage 6.6 item) | Now "X would like you to look at something"; the kind and day show inside My people only, for helpers the older person chose; unit test scans every push body |
+
+## Review after stage 6: someone aged 74 on a phone (24 Dec 2026, read-only subagent)
+
+Checked code and live pages at 375×812, normal and 1.5× text. No sideways scroll; main buttons ≥ 48px (`btn-big` 56px); no "safe", "elderly", "victim", "vulnerable" or percentages.
+
+| # | Finding | What was done |
+|---|---|---|
+| 1 | Bank script read "It would be by not sure" and "It was by cash, or a courier…"; card/code/screen-access without payment got the "about to pay" script | Each method has its own spoken words; "not sure" says nothing; a separate script for "no payment, but someone may get into my account" (unit tests) |
+| 2 | Help now reopened an old list with no warning; "I've already paid" didn't carry "paid" | "Your list from {date}" with "Carry on with this" / "Something new has happened"; `/emergency?paid=1` (e2e updated) |
+| 3 | "Who is calling the bank? The account holder" confused people using it for themselves | Shown only when a relative arrives from a case, worded "They are: it's their account" / "I am, with them on the call" |
+| 4 | "Go to the job: change this password" went nowhere before the three questions | The password check now lives inside its job; the link is gone |
+| 5 | Protect questions didn't move focus | Focus moves to each new question |
+| 6 | Protect asked two things at once; "Pwned Passwords", "data breaches", 24px link | One flow; plain words ("lists of stolen passwords… never leaves this phone"); link ≥ 48px |
+| 7 | "Someone is on the phone" option was below Cancel and did little visibly | Top of /pay as a big button; says "We'll show a calm screen first, so you can end the call" |
+| 8 | Account times in UTC | Shown in the phone's own time |
+| 9 | A guest could sign out with one tap and lose access | Guests get a warning and "Stay signed in"; the plain Sign out is hidden for guests |
+| 10 | Too many choices on home; ".eml" jargon | Check, Paste, screenshot; the three situations under "Or tell us what's happening"; saved email behind "More ways to check" |
+| 11 | 3-month reminder had no confirmation and sent people to My people | "Done. We'll remind you around {date}", with alert setup right there |
+| 12 | "Tell someone you trust" shown twice | Shown once |
+| 13 | /pay had no h1 | "Before you pay" h1 |
+| 14 | "Checking…" not announced | role="status" line |
+| 15 | "Change a password" job vague and second | Now "Check whether a password has leaked", with the check and steps, after the two-step jobs |

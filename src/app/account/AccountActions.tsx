@@ -4,10 +4,20 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteAccountAction, signOutEverywhereAction } from "./actions";
 
-export function SignOutEverywhere() {
+export function SignOutEverywhere({ guest = false }: { guest?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  if (guest && !sure)
+    return (
+      <div className="grid gap-2">
+        <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => setSure(true)}>
+          Sign out
+        </button>
+        <p className="text-ink-soft">You haven&apos;t added an email, so after signing out you may not be able to get back to your people and your list of checks.</p>
+      </div>
+    );
   return (
     <div className="grid gap-2">
       <button
@@ -23,9 +33,15 @@ export function SignOutEverywhere() {
           })
         }
       >
-        Sign out everywhere
+        {guest ? "Yes, sign me out" : "Sign out everywhere"}
       </button>
-      <p className="text-ink-soft">This signs out every phone and computer, including this one.</p>
+      {guest ? (
+        <button type="button" className="btn btn-primary btn-big justify-self-start" onClick={() => setSure(false)}>
+          Stay signed in
+        </button>
+      ) : (
+        <p className="text-ink-soft">This signs out every phone and computer, including this one.</p>
+      )}
       {msg && <p role="status">{msg}</p>}
     </div>
   );
