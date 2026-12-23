@@ -19,7 +19,7 @@ async function makeCaseWithNamedPerson(page: Page) {
   await c1.getByText("More details (optional)").click();
   await c1.getByLabel("A real person who could confirm it (optional)").fill("Tom");
   await page.getByRole("button", { name: "Save the case" }).click();
-  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/, { timeout: 45_000 }); // saving runs the website checks
 }
 
 async function linkFromShareBox(page: Page) {

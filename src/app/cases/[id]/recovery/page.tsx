@@ -66,7 +66,7 @@ export default async function RecoveryPage({ params }: { params: Promise<{ id: s
                   </li>
                 ))}
               </ul>
-              <div className="mt-2 hidden overflow-x-auto sm:block print:block">
+              <div className="mt-2 hidden overflow-x-auto sm:block print:block" tabIndex={0} role="region" aria-label="Table (scrolls sideways)">
                 <table className="w-full min-w-[32rem] border-collapse text-left text-[0.95rem]">
                   <thead>
                     <tr className="border-b border-line">

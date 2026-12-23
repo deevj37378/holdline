@@ -50,6 +50,9 @@ self.addEventListener("message", (e) => {
 /* 3. Sharing from Android: the share sheet POSTs here. It's kept on the phone for a moment, then
    /share reads it and deletes it. Nothing reaches the server. */
 const SHARE_CACHE = "holdline-share";
+const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>You're offline · HoldLine</title>
+<style>body{font-family:system-ui,sans-serif;font-size:24px;line-height:1.5;margin:0;padding:16px;background:#f2f5f8;color:#14213d}main{max-width:640px;margin:0 auto}h1{font-size:32px;line-height:1.2}a{display:inline-flex;align-items:center;min-height:56px;padding:0 24px;border-radius:28px;background:#14213d;color:#fff;font-weight:700;text-decoration:none}</style></head>
+<body><main id="main"><h1>You're offline</h1><p>This part of HoldLine needs the internet. Nothing you typed has been sent.</p><p>If money is moving right now, call your bank on the number on the back of your card.</p><p><a href="/emergency">Help now works offline</a></p></main></body></html>`;
 async function keepShare(req) {
   const form = await req.formData();
   const cache = await caches.open(SHARE_CACHE);
@@ -83,6 +86,11 @@ self.addEventListener("fetch", (e) => {
         })
         .catch(() => caches.open(HELP_CACHE).then((c) => c.match(HELP_PATH)).then((r) => r || Response.error())),
     );
+    return;
+  }
+  // Any other page while offline: a plain page that says so, with the way to Help now (which works offline).
+  if (req.mode === "navigate" && url.origin === self.location.origin) {
+    e.respondWith(fetch(req).catch(() => new Response(OFFLINE_HTML, { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } })));
     return;
   }
   if (isStatic(url))

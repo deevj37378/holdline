@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto grid max-w-prose gap-6 px-4 pb-10 pt-8">
+      <main id="main" className="large-type mx-auto grid max-w-prose gap-6 px-4 pb-10 pt-8">
         <h1 className="text-[1.9rem] font-bold">Privacy</h1>
         <p>
           HoldLine holds sensitive things: what someone you love was told, payments, names. Here is exactly what happens to

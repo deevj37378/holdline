@@ -63,7 +63,7 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
   await page.screenshot({ path: shot("review", info.project.name), fullPage: true });
 
   await page.getByRole("button", { name: "Save the case" }).click();
-  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/cases\/[0-9a-f-]{36}$/, { timeout: 45_000 }); // saving runs the website checks
 
   // Next step is the bank (a payment exists, bank status unknown)
   await expect(page.getByText("Tell the bank, using the number on the card")).toBeVisible();

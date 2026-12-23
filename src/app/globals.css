@@ -65,6 +65,10 @@ body {
 }
 
 /* The older person's screens: 24px+ */
+/* Screens for the older person: 24px text, and every button at least 56px tall. */
+.large-type .btn {
+  min-height: 56px;
+}
 .large-type {
   font-size: 1.334rem;
   line-height: 1.5;
@@ -232,6 +236,10 @@ body {
 body:has(> .bottom-nav) {
   display: flex;
   flex-direction: column;
+}
+/* Keyboard focus and links to #anchors stop above the bar, never underneath it (WCAG 2.4.11). */
+html:has(.bottom-nav) {
+  scroll-padding-bottom: 6rem;
 }
 .bottom-nav {
   position: sticky;

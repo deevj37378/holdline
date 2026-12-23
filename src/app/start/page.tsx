@@ -13,7 +13,7 @@ export default async function StartPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-2xl px-4 pt-8">
+      <main id="main" className="large-type mx-auto max-w-2xl px-4 pt-8">
         <h1 className="text-[1.9rem] font-bold">Start a case</h1>
         <p className="mt-2 text-ink-soft">
           You can start straight away without an account. If you want to come back on another device, or invite family, you

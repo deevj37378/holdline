@@ -86,7 +86,7 @@ export default function EvidencePage() {
             written by {(reviewSet as { writtenBy: string }).writtenBy} to find gaps) together. <strong>Both were used to adjust the checker, so these scores are optimistic.</strong> Safe
             Browsing and website age weren&apos;t part of these runs.
           </p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table: four results (scrolls sideways)">
             <table className="w-full text-left">
               <caption className="sr-only">Four results for code only, code plus AI, and the reviewer&apos;s prototype</caption>
               <thead>
@@ -151,7 +151,7 @@ export default function EvidencePage() {
 
         <section aria-labelledby="all-h" className="grid gap-3">
           <h2 id="all-h" className="text-[1.4rem] font-bold">2. Every result, code only</h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table: every result (scrolls sideways)">
             <table className="w-full text-left">
               <caption className="sr-only">Results for scams and genuine messages, with the first run in brackets</caption>
               <thead>

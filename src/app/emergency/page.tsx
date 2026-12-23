@@ -46,7 +46,7 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto min-w-0 max-w-3xl px-4 pb-10 pt-6 [overflow-wrap:anywhere]">
+      <main id="main" className="large-type mx-auto min-w-0 max-w-3xl px-4 pb-10 pt-6 [overflow-wrap:anywhere]">
         {back && (
           <Link href={back.href} className="mb-3 inline-flex min-h-12 items-center font-semibold">
             ← Back to {back.name}&apos;s case

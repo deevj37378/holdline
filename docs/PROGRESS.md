@@ -75,7 +75,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [ ] 8.1 English, Spanish, Hindi for Check, results, My people, Pause before you pay, Help now (marked machine translated)
 - [x] 8.2 One-line first visit; "How it works" page — home keeps its one line, no tour; /how-it-works has four real steps and "What HoldLine can't do", linked from home and the footer; e2e preview.spec
 - [ ] 8.3 Empty, loading, offline, failed, nobody-answered states; 404 and error page
-- [ ] 8.4 Accessibility: keyboard, reading order, 200% at 375px, reduced motion, automated checks; 22px / 56px
+- [x] 8.4 Accessibility: keyboard, reading order, 200% at 375px, reduced motion, automated checks; 22px / 56px — tests/e2e/a11y.spec.ts: axe (WCAG 2.0–2.2 A/AA) on 13 pages plus a result, call questions, Help now steps, Protect and account, 0 violations; keyboard-only check; focus never under the bottom bar (scroll-padding); reduced motion; 24px text and 56px buttons on the older person's screens (Help now, start, sign-in, privacy now large type); zoom.spec for 200% at 375. Fixed: scrollable tables focusable, bottom-bar focus.
 - [ ] 8.5 Speed: home usable < 3 s on slow 3G; code result doesn't wait > 10 s for AI
 - [x] 8.6 Link preview title, description and image — image is a real screenshot of a Stop result (made-up message), with title and description; personal links (/s, /asks, /join) preview only "HoldLine" with a plain image, so a watching scammer sees nothing alarming; e2e preview.spec checks both
 

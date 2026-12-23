@@ -28,7 +28,10 @@ for (const vp of [{ width: 375, height: 812 }, { width: 1280, height: 900 }]) {
   }
   await page.getByRole("button", { name: "Show my record" }).click();
   await page.screenshot({ path: `${shots}-${vp.width}.png`, fullPage: true });
-  const other = await page.goto("/pay").then((r) => r?.status() ?? "none").catch((e) => "failed: " + String(e.message).split("\n")[0]);
+  const other = await page
+    .goto("/pay")
+    .then(async (r) => `${r?.status() ?? "none"} ${await page.locator("h1").innerText().catch(() => "")} | link: ${await page.getByRole("link", { name: "Help now works offline" }).isVisible()}`)
+    .catch((e) => "failed: " + String(e.message).split("\n")[0]);
   console.log(vp.width, "offline steps:", titles.join(" | "));
   console.log(vp.width, "/pay offline:", other);
   await ctx.close();
