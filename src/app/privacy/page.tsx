@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { configuredProviders } from "@/lib/ai/config";
 import { mayReceivePrivate, PROVIDER_TERMS } from "@/lib/ai/policy";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
@@ -15,13 +16,19 @@ export default function PrivacyPage() {
         <h1 className="text-[1.9rem] font-bold">Privacy</h1>
         <p>
           HoldLine holds sensitive things: what someone you love was told, payments, names. Here is exactly what happens to
-          them. Last updated 23 December 2026.
+          them. Last updated 24 December 2026.
         </p>
 
         <section>
           <h2 className="text-[1.3rem] font-bold">What we store</h2>
           <ul className="mt-2 grid list-disc gap-1 pl-6">
-            <li>Your account: email and a hashed password, or a guest session with no email.</li>
+            <li>Your account: your name, and an email and hashed password or passkey, or a guest session with no email. Which devices are signed in (for example &ldquo;iPhone · Safari&rdquo;).</li>
+            <li>A list of your checks: the date, what kind (a message, a call, a payment) and the result. Never the message itself.</li>
+            <li>My people: the names you and they gave, who has confirmed, and whether you chose to tell them about Stop results.</li>
+            <li>When you ask someone to look: what you chose to send them, sealed, for 30 days. Then it&apos;s deleted.</li>
+            <li>Protect me, if you&apos;re signed in: which jobs you&apos;ve done, and whether you chose to share the count or get a 3-month reminder.</li>
+            <li>Reminders you set: only the time. Deleted a day after they&apos;re sent.</li>
+            <li>An address for each phone where you turned alerts on, so alerts can reach it.</li>
             <li>Each case you create: the text you write or paste, the claims, payments and people you save, the checks we ran, notes, and a log of who did what.</li>
             <li>Counters that limit abuse and AI use. They hold a scrambled (keyed hash) form of your internet address or account, never the address itself or any message, and stop counting after two hours. The daily clean-up then deletes them.</li>
           </ul>
@@ -36,16 +43,50 @@ export default function PrivacyPage() {
             </li>
             <li>Screenshots. If the AI reads one, it&apos;s held in memory once, then discarded.</li>
             <li>Passwords you check on the Protect page. They never leave your device; only 5 characters of a code made from them are sent.</li>
-            <li>Anything you enter in Emergency mode. It runs in your browser.</li>
+            <li>What you choose on Help now. It stays on your phone (and works without internet). &ldquo;Start again&rdquo; clears it.</li>
+            <li>Your answers on Pause before you pay. They&apos;re checked and dropped; only the date, &ldquo;a payment&rdquo; and the result go in your list.</li>
+            <li>Something you share to HoldLine from another app. Your phone holds it until the Check page opens, then deletes it. It reaches us only if you press Check.</li>
             <li>Bank logins, balances or locations. HoldLine never asks for them and can&apos;t see or move anyone&apos;s money.</li>
           </ul>
+        </section>
+
+        <section>
+          <h2 className="text-[1.3rem] font-bold">How it&apos;s protected</h2>
+          <p className="mt-2">
+            Case content and the things you send your people are sealed (encrypted with AES-256-GCM) before they&apos;re saved. The key is kept apart from the database, so the
+            database alone can&apos;t be read. Names on My people and your list of checks are not sealed, because alerts need the names.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-[1.3rem] font-bold">What shows on a lock screen</h2>
+          <p className="mt-2">
+            Alerts show only fixed words and a name, for example &ldquo;Your reminder: have another look before you pay.&rdquo; or &ldquo;[their name] would like you to look at
+            something&rdquo;. Never a message, an amount, who to pay, or a result. Anyone who can see your lock screen can still see that an alert came from HoldLine.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-[1.3rem] font-bold">Background jobs</h2>
+          <p className="mt-2">
+            To ask the next person after 10 minutes, or send a reminder later, HoldLine puts a note in a queue (Vercel Queues). The note holds only a random number, never a
+            name or message.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-[1.3rem] font-bold">Email</h2>
+          <p className="mt-2">HoldLine doesn&apos;t receive email. Forwarding emails to HoldLine isn&apos;t switched on.</p>
         </section>
 
         <section>
           <h2 className="text-[1.3rem] font-bold">How long</h2>
           <p className="mt-2">
             You can delete a case at any time from the case page; everything in it is deleted straight away. Cases are also
-            deleted automatically 90 days after their last activity.
+            deleted automatically 90 days after their last activity. Ended connections and old invitations are deleted after 90 days.
+          </p>
+          <p className="mt-2">
+            On <Link href="/account">Your account</Link> you can see everything above, download it, sign out on every device, and delete your account and all of it.
           </p>
         </section>
 
@@ -98,6 +139,10 @@ export default function PrivacyPage() {
           <p className="mt-2">
             Only people you invite. Links you send to other people show only what that link is for (for example one question),
             never the case. The person you&apos;re worried about never sees private notes.
+          </p>
+          <p className="mt-2">
+            Your people never see your checks unless you send one, or you switch on &ldquo;Tell them when a check says Stop&rdquo; (then they see only that you&apos;d like them to
+            look, and the day). Nobody sees your location, money, or whether you read something. You can remove anyone at any time.
           </p>
         </section>
 

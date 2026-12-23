@@ -90,7 +90,8 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 - **Browser hardening.** We send a per-request nonce CSP for scripts. Every page sends `frame-ancestors 'none'`, so HoldLine can't be framed by another site.
 
 **What remains**
-- The database holds the family's notes and messages in plain text, protected by the provider's encryption at rest but not encrypted per case. Anyone who compromises the database or the app's credentials could read active cases.
+- Case content (37 columns in 15 tables: stories, claims, payments, notes, names in cases, share-link questions) and saved asks are sealed with AES-256-GCM in the app before they reach the database (`src/lib/crypto.ts`, `src/db/sealed.ts`, list in `src/db/sealed-columns.ts`; a test reads the raw tables and finds no plain text). The key `HOLDLINE_DATA_KEY` lives only in the app's environment. Someone with the database alone reads ciphertext; someone with the app's environment can read everything.
+- Not sealed: account names and emails (Better Auth needs them), the names on a My people connection (`trusted_contact.holder_name`, `contact_name`, used in lock-screen alerts), check history (kind, result and date only: never the message), Protect me progress (which jobs are done), reminder times and push subscription addresses.
 - A person's own text goes only to providers `src/lib/ai/policy.ts` allows (Claude, Cloudflare Workers AI, and Groq once Zero Data Retention is confirmed), in the one function that reaches a provider. Gemini's free tier gets only made-up evaluation text; tests prove private text never reaches it or an unconfirmed Groq. Each allowed provider's own terms still apply; the privacy page links them with the date read.
 - No external penetration test has been done.
 
@@ -114,3 +115,29 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 | Alert fatigue | Alerts only for asks, answers and (opt-in) Stop results; repeat answers don't re-alert; lock screens show names only. | — |
 | Leaked invite or ask link | Invite tokens are 256-bit, hashed, single-use, 7 days, can be turned off; ask pages open only for the people asked, signed in. Both send no-referrer and aren't indexed or cached. | — |
 | Push endpoints used to reach internal addresses | https and known browser push services only, checked on save and on send. | — |
+
+
+## Stages 2–6 (added 24 Dec 2026)
+
+### Shared content on the device
+- **Share to HoldLine** (Android, installed app) posts the screenshot or text to the service worker, which keeps it in the browser's Cache Storage (`holdline-share`) only until `/share` opens. `/share` reads it into the Check box and deletes that cache straight away (`public/sw.js`, `src/app/share/ShareInbox.tsx`). Without the service worker, `src/proxy.ts` answers the POST with a redirect and never reads the body; nothing shared reaches the server until the person presses Check.
+- **Help now** progress (`holdline.help`: what happened and which steps are done), **Protect me** progress (`holdline.protect`) and the chosen country are kept in the browser's localStorage on that phone. Anyone who can unlock the phone could see them. "Start again" and "Change my answers" clear them. No message text is kept there.
+- **What remains:** a shared screenshot sits in Cache Storage if the person shares it and then closes HoldLine before `/share` loads; it's replaced or deleted on the next share. Someone who controls the phone (a scammer with remote access, or a relative holding it) can read localStorage.
+
+### The queue
+- Vercel Queues carries only `{type: "advance" | "remind", id}` (a random id): no names, no message, no answers (`src/lib/jobs/queue.ts`). The consumer (`src/app/api/jobs/queue/route.ts`) is invoked privately by Vercel; `src/proxy.ts` returns 404 to `/api/jobs/*` from outside (tested in `tests/e2e/permissions.spec.ts`). Each job looks the row up again and does nothing if it was deleted, answered or already sent, so repeated delivery is harmless (tested). After 5 failed deliveries the message is dropped.
+- **What remains:** if the queue is down, an ask isn't passed to the next person and a reminder doesn't arrive; the ask page still shows who has been asked, and the reminder screen offers a calendar file as well.
+
+### Email forwarding
+- **Not switched on.** There is no inbound email route in this build, and HoldLine receives no email. It needs a mail provider's keys (listed under "Needs you" in `docs/PROGRESS.md`). If it is added, the forwarded email must be treated exactly like a paste: checked in memory, never stored, the sender's address checked only against the account's own address, and no reply that includes the message.
+
+### Reminders and alerts on a lock screen
+- Lock screens show HoldLine's fixed words and at most a name: "Your reminder: have another look before you pay.", "{name} would like your help", "{name} is asking if it's really you", "{name} would like you to look at something" (Stop alert), "{name} would like you to call them", "{name} answered", "{name} is no longer connected with you on HoldLine", "Time for your 3-month check-up." Never the message, an amount, a payee or a result. A test fails if any alert body uses anything other than names (`tests/unit/lock-screen.test.ts`).
+- A reminder goes only to the account that set it; the job looks up the owner itself (`tests/integration/permissions.test.ts`). At most 5 are pending per account; they're deleted a day after sending.
+- **What remains:** a scammer who can see the older person's lock screen sees "have another look before you pay", which could tell them the person is hesitating. The wording is deliberately mild. A contact's lock screen shows the older person's name, which tells anyone near that phone the two are connected.
+
+### A controlling relative (stages 2–6)
+- **Nothing is visible by default.** Nobody sees checks, payments, Help now or Protect me unless the older person chooses: an ask (they pick who and what), the Stop alert (off by default; says only that they'd like someone to look, and `/people` shows the contact only the kind and the day, for 7 days), the Protect count (off by default; only "3 of 8 done"), and "Call me, please" (they press it). Removing someone ends all of it at once (tested).
+- **The account page shows the truth.** `/account` lists who is told about Stop results, who sees the Protect count, every signed-in device, and alert devices. "Sign out everywhere" ends every session, including one a relative set up on another phone. Download and delete are there, and delete needs DELETE typed.
+- **Quiet mode** on Pause before you pay ("Someone is on the phone or can see my screen") hides the reasoning and says "You don't have to decide now", which helps against a scammer and a pressuring relative alike.
+- **What remains:** a relative who holds the older person's unlocked phone can open `/account` and see the check history (kind, result, date), switch alerts on or add themselves. HoldLine can't tell who is holding the phone. The connections list on `/account` and on My people is where the older person would see that.
