@@ -44,6 +44,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
   const look = LOOK[view.result];
   const canSpeak = useSyncExternalStore(noop, () => "speechSynthesis" in window, () => false);
   const [speaking, setSpeaking] = useState(false);
+  const [noVoice, setNoVoice] = useState(false);
   const google = view.reasons.some((r) => r.google);
 
   function speak() {
@@ -53,9 +54,18 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
       setSpeaking(false);
       return;
     }
+    // Only a voice on this device: some browsers' online voices send the words to their maker.
+    const lang = (document.documentElement.lang || "en").slice(0, 2);
+    const local = s.getVoices().filter((v) => v.localService);
+    const voice = local.find((v) => v.lang.toLowerCase().startsWith(lang)) ?? null;
+    if (!voice) {
+      setNoVoice(true);
+      return;
+    }
     const u = new SpeechSynthesisUtterance(view.readAloud);
+    u.voice = voice;
     u.rate = 0.9;
-    u.lang = document.documentElement.lang || "en";
+    u.lang = voice.lang;
     u.onend = () => setSpeaking(false);
     u.onerror = () => setSpeaking(false);
     s.cancel();
@@ -116,6 +126,11 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={speak} aria-pressed={speaking}>
           {speaking ? "Stop reading" : "Read this aloud"}
         </button>
+      )}
+      {noVoice && (
+        <p role="status" className="text-ink-soft">
+          This phone has no built-in voice for reading aloud, and we won&apos;t use one that sends the words online. Your phone&apos;s own screen reader can read this page.
+        </p>
       )}
 
       <details className="fold card p-5">

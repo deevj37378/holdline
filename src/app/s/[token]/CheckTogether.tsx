@@ -1,16 +1,10 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { checkTogetherAction } from "../actions";
 import { nextQuestion, type Answer } from "@/lib/together/questions";
 
 type Stage = "intro" | "watch" | "quiet" | "question" | "review" | "sent" | "private";
-
-const noop = () => () => {};
-const hasRecognition = () => {
-  const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-  return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
-};
 
 /**
  * Everything stays in this browser tab until the person chooses to share.
@@ -22,27 +16,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const voice = useSyncExternalStore(noop, hasRecognition, () => false);
-  const recRef = useRef<{ stop: () => void } | null>(null);
-  const [listening, setListening] = useState(false);
   const q = nextQuestion(answers);
-
-  function listen() {
-    const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
-    const C = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!C) return;
-    if (listening) return recRef.current?.stop();
-    const r = new C();
-    r.lang = navigator.language || "en";
-    r.interimResults = false;
-    const before = draft;
-    r.onresult = (e) => setDraft((before ? before + " " : "") + Array.from(e.results).map((x) => x[0].transcript).join(" "));
-    r.onend = () => setListening(false);
-    r.onerror = () => setListening(false);
-    recRef.current = r;
-    setListening(true);
-    r.start();
-  }
 
   const big = "large-type grid gap-6";
 
@@ -52,7 +26,7 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
         <h1 className="text-[2rem] font-bold leading-snug">Hello {name}.</h1>
         <p>{asker} asked if you would look at this together:</p>
         <p className="rounded-xl bg-surface p-4 font-semibold">&ldquo;Can we look at this payment together? You decide what to share.&rdquo;</p>
-        <p>There are up to five short questions. You can type or speak your answers. Nothing is sent unless you choose to send it at the end. You don&apos;t have to answer anything, and if anyone is pressuring you to, you can just close this page.</p>
+        <p>There are up to five short questions. You can type your answers, or use the microphone on your phone&apos;s keyboard. Nothing is sent unless you choose to send it at the end. You don&apos;t have to answer anything, and if anyone is pressuring you to, you can just close this page.</p>
         {notes.length > 0 ? (
           <div className="rounded-xl bg-sunk p-4 text-[1.1rem]">
             <p className="font-semibold">{asker} has written a few things down. These are the ones {asker} chose to share with you:</p>
@@ -128,11 +102,6 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
           >
             {draft.trim() ? "Next" : "Skip this one"}
           </button>
-          {voice && (
-            <button type="button" className="btn btn-quiet min-h-16 text-[1.2rem]" onClick={listen} aria-pressed={listening}>
-              {listening ? "Stop listening" : "Speak my answer"}
-            </button>
-          )}
           {answers.length > 0 && (
             <button type="button" className="btn btn-quiet min-h-16 text-[1.2rem]" onClick={() => setStage("review")}>
               Finish now
@@ -226,12 +195,3 @@ export function CheckTogether({ token, asker, name, notes }: { token: string; as
   );
 }
 
-type SR = {
-  lang: string;
-  interimResults: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onend: (() => void) | null;
-  onerror: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-};

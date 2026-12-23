@@ -46,7 +46,10 @@ test("guest access then upgrade to an account keeps the session", async ({ page 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse-battery");
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/cases/);
-  await expect(page.getByRole("link", { name: "Account" })).toBeVisible();
+  // They stay on Your account, now signed in with the email; the guest's cases came with them.
+  await expect(page).toHaveURL(/\/account/);
+  await expect(page.getByText(`Signed in as ${email}.`)).toBeVisible();
+  await page.goto("/cases");
+  await expect(page.getByRole("link", { name: "Account", exact: true })).toBeVisible();
   await page.screenshot({ path: shot("cases-empty", info.project.name), fullPage: true });
 });

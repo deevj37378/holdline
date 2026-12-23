@@ -58,9 +58,9 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [x] 5.5 `.eml` file check — read on the device (`src/lib/eml.ts`, unit tests), e2e install.spec: a .eml fills the box and Check gives Stop
 
 ## Stage 6. Accounts, privacy and safety
-- [ ] 6.1 F9: case content encrypted; existing rows converted; raw-table test
-- [ ] 6.2 F14: Your account: history, who sees what, devices + sign out everywhere, download, delete
-- [ ] 6.3 F10: browser speech button removed; privacy text corrected
+- [x] 6.1 F9: case content encrypted; existing rows converted; raw-table test — tests/integration/sealed.test.ts (raw tables hold none of 20 saved values); local 12,451 values converted, production backed up (pg_dump 18, 42 tables) then converted (0 plain values left)
+- [x] 6.2 F14: Your account: history, who sees what, devices + sign out everywhere, download, delete — integration test account.test.ts (download holds no stranger's data; delete removes theirs, keeps others' cases, ends connections); e2e account.spec
+- [x] 6.3 F10: browser speech button removed; privacy text corrected — CheckTogether has no speech recognition and says to use the keyboard microphone; read-aloud only with on-device voices
 - [ ] 6.4 Permission tests for every new page, action and route
 - [ ] 6.5 THREAT_MODEL.md and privacy page match the code
 - [x] 6.6 Lock-screen alerts never say Stop, scam, an amount or message text — unit test lock-screen.test.ts scans every push body; integration test stop-alerts.test.ts (kind and day shown in the app only to helpers the older person chose)

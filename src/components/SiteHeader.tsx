@@ -23,6 +23,7 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-rule no-print">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 px-4 py-4 text-[0.9rem] text-ink-soft">
         <Link href="/privacy" className="inline-flex min-h-14 items-center">Privacy</Link>
+        <Link href="/account" className="inline-flex min-h-14 items-center">Your account</Link>
         <Link href="/evidence" className="inline-flex min-h-14 items-center">How well does it work?</Link>
         <span>Not legal, medical or financial advice. In danger now, call your local emergency number.</span>
       </div>
