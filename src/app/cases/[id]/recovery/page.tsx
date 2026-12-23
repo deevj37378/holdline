@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { PrintButton } from "@/components/PrintButton";
 import { CopyButton } from "@/components/CopyButton";
 import { LogoMark } from "@/components/Logo";
+import { HelpStepsTaken } from "@/components/HelpStepsTaken";
 
 export const metadata: Metadata = { title: "Recovery file", robots: { index: false } };
 
@@ -98,6 +99,8 @@ export default async function RecoveryPage({ params }: { params: Promise<{ id: s
               ))}
             </ol>
           </section>
+
+          <HelpStepsTaken />
 
           <section>
             <h2 className="text-[1.2rem] font-bold">Evidence to keep</h2>

@@ -81,6 +81,30 @@ test("two people: invite, accept, ask, answer without a refresh, and Is it reall
   await expect(mum.getByText("Anna says: Don't do it.")).toBeVisible({ timeout: 15_000 });
   await mum.screenshot({ path: shot("ask-answered", info.project.name), fullPage: true });
 
+  // A payment can be asked about too: Anna sees the answers, and the screens say it's a payment.
+  await mum.goto("/pay");
+  const tap = (n: string) => mum.getByRole("button", { name: n, exact: true }).click();
+  await tap("Someone in my family, or a friend");
+  await mum.getByLabel(/Type it the way you would say it/).fill("£300");
+  await tap("Next");
+  await tap("A bank transfer");
+  await tap("To help someone who is in trouble");
+  await tap("The person or company I'm paying");
+  await tap("No website");
+  for (const ans of ["No", "No", "Yes", "Yes"]) {
+    await expect(mum.locator("legend")).toBeVisible();
+    await tap(ans);
+  }
+  await expect(mum.locator("#result-h")).toBeVisible();
+  await mum.getByRole("button", { name: "Ask Anna" }).click();
+  await mum.waitForURL(/\/asks\//);
+  await expect(mum.getByRole("heading", { name: "You asked for help with a payment" })).toBeVisible();
+  await anna.goto(mum.url().replace(/^https?:\/\/[^/]+/, ""));
+  await expect(anna.getByRole("heading", { name: "Mum would like your help with a payment" })).toBeVisible();
+  await expect(anna.getByRole("heading", { name: "What they told HoldLine about the payment" })).toBeVisible();
+  await expect(anna.getByText("How much: £300")).toBeVisible();
+  await anna.screenshot({ path: shot("ask-payment-contact", info.project.name), fullPage: true });
+
   // Is it really you?
   await mum.goto("/people");
   await mum.getByRole("button", { name: "Ask Anna: are you contacting me right now?" }).click();
