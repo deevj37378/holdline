@@ -30,7 +30,6 @@ export default async function CasesPage() {
             {cases.map((c) => (
               <li key={c.id}>
                 <Link href={`/cases/${c.id}`} className="card block p-5 no-underline hover:border-line">
-                  {c.isSample && <span className="eyebrow text-accent">Sample case · </span>}
                   <span className="text-[1.2rem] font-bold">{c.title}</span>
                   <span className="block text-ink-soft">
                     Last activity {c.lastActivityAt.toISOString().slice(0, 10)} · {c.role === "owner" ? "You started this" : "You're helping"}

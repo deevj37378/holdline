@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { policyBlock } from "@/lib/ai/policy";
+import { mayReceivePrivate, policyBlock } from "@/lib/ai/policy";
 
 let country: string | null = "IN";
 vi.mock("next/headers", () => ({ headers: async () => new Headers(country ? { "x-vercel-ip-country": country } : {}) }));
-vi.mock("@/lib/ai/guard", () => ({ capReached: async () => false, allowAiCall: async () => true, recordSpend: async () => {} }));
+let neuronsOk = true;
+vi.mock("@/lib/ai/guard", () => ({ capReached: async () => false, neuronsLeft: async () => neuronsOk, allowAiCall: async () => true, recordSpend: async () => {} }));
 
 describe("policyBlock", () => {
   it("never lets private text go to the free tier, wherever the visitor is", () => {
@@ -15,7 +16,19 @@ describe("policyBlock", () => {
     for (const c of ["US", "IN", "AU", "SG"]) expect(policyBlock("gemini-free", "fictional", c, true)).toBeNull();
     expect(policyBlock("gemini-free", "fictional", null, false)).toBeNull();
   });
-  it("doesn't restrict Claude", () => expect(policyBlock("claude", "private", "GB", true)).toBeNull());
+  it("doesn't restrict Claude or Workers AI", () => {
+    expect(policyBlock("claude", "private", "GB", true)).toBeNull();
+    expect(policyBlock("cloudflare", "private", "GB", true)).toBeNull();
+  });
+  it("lets Groq read private text only once Zero Data Retention is confirmed", () => {
+    expect(policyBlock("groq", "private", "US", true, {})).toBe("private");
+    expect(policyBlock("groq", "private", "US", true, { GROQ_ZDR_CONFIRMED: "yes" })).toBe("private");
+    expect(policyBlock("groq", "private", "US", true, { GROQ_ZDR_CONFIRMED: "true" })).toBeNull();
+    expect(policyBlock("groq", "fictional", "US", true, {})).toBeNull();
+  });
+  it("never lets Gemini receive private text, whatever else is set", () => {
+    expect(mayReceivePrivate("gemini-free", { GROQ_ZDR_CONFIRMED: "true" })).toBe(false);
+  });
 });
 
 describe("callStructured on the free tier", () => {
@@ -63,5 +76,79 @@ describe("callStructured on the free tier", () => {
   it("rejects an answer that doesn't fit the schema", async () => {
     sent.mockImplementation(async () => reply(200, '{"other":1}'));
     expect(await run("fictional")).toMatchObject({ ok: false, reason: "invalid" });
+  });
+});
+
+describe("callStructured with private text", () => {
+  const sent = vi.fn();
+  const chat = (status: number, content = "") =>
+    new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason: "stop" }], usage: { prompt_tokens: 100, completion_tokens: 20 } }), { status });
+  beforeEach(() => {
+    country = "GB";
+    neuronsOk = true;
+    for (const k of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "GROQ_API_KEY", "GROQ_ZDR_CONFIRMED", "GEMINI_API_KEY"]) vi.stubEnv(k, "");
+    vi.stubGlobal("fetch", sent);
+    vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    sent.mockReset();
+  });
+  const run = async (input: string | { type: "image"; mediaType: "image/png"; base64: string }[] = "hello") => {
+    const { callStructured } = await import("@/lib/ai/call");
+    return callStructured({ feature: "t", content: "private", userId: null, ip: null, effort: "low", system: "s", input, schema: z.object({ line: z.string() }), maxTokens: 100 });
+  };
+  const hosts = () => sent.mock.calls.map(([u]) => new URL(String(u)).host);
+
+  it("uses Workers AI for private text, with the token in a header and not the URL", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "cf-secret");
+    sent.mockResolvedValueOnce(chat(200, '```json\n{"line":"Hi"}\n```'));
+    expect(await run()).toMatchObject({ ok: true, data: { line: "Hi" }, provider: "cloudflare" });
+    expect(hosts()).toEqual(["api.cloudflare.com"]);
+    expect(String(sent.mock.calls[0][0])).not.toContain("cf-secret");
+  });
+  it("never sends private text to Gemini, even when it's the only key", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "g");
+    expect(await run()).toMatchObject({ ok: false, reason: "private" });
+    expect(sent).not.toHaveBeenCalled();
+  });
+  it("never sends private text to Groq without Zero Data Retention confirmed", async () => {
+    vi.stubEnv("GROQ_API_KEY", "gk");
+    vi.stubEnv("GEMINI_API_KEY", "g");
+    expect(await run()).toMatchObject({ ok: false, reason: "private" });
+    expect(sent).not.toHaveBeenCalled();
+  });
+  it("moves from Workers AI to Groq (confirmed) when the free allowance runs out, and never to Gemini", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "t");
+    vi.stubEnv("GROQ_API_KEY", "gk");
+    vi.stubEnv("GROQ_ZDR_CONFIRMED", "true");
+    vi.stubEnv("GEMINI_API_KEY", "g");
+    sent.mockImplementation(async (u: string) => (new URL(u).host === "api.groq.com" ? chat(200, '{"line":"Hey"}') : chat(429)));
+    expect(await run()).toMatchObject({ ok: true, provider: "groq" });
+    expect(hosts()).toEqual(["api.cloudflare.com", "api.groq.com"]);
+  });
+  it("skips Workers AI when today's shared allowance is used up", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "t");
+    neuronsOk = false;
+    expect(await run()).toMatchObject({ ok: false, reason: "cap" });
+    expect(sent).not.toHaveBeenCalled();
+  });
+  it("doesn't send screenshots to Groq, which has no image model", async () => {
+    vi.stubEnv("GROQ_API_KEY", "gk");
+    vi.stubEnv("GROQ_ZDR_CONFIRMED", "true");
+    expect(await run([{ type: "image", mediaType: "image/png", base64: "AAAA" }])).toMatchObject({ ok: false, reason: "unavailable" });
+    expect(sent).not.toHaveBeenCalled();
+  });
+  it("retries once, then rejects a reply that doesn't fit the schema", async () => {
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct");
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "t");
+    sent.mockImplementation(async () => chat(200, "Sure! Here you go"));
+    expect(await run()).toMatchObject({ ok: false, reason: "invalid" });
+    expect(sent).toHaveBeenCalledTimes(2);
   });
 });

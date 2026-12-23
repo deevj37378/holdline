@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' https://api.pwnedpasswords.com",
     "media-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

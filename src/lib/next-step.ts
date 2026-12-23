@@ -1,7 +1,7 @@
 /**
  * Deterministic next-step engine. One recommended action, with the reason.
  * Priority: danger to life → money moving now → bank not contacted yet →
- * an unanswered people check → practise the talk → have the talk → follow up.
+ * an unanswered people check → have the talk → follow up.
  */
 export type NextStepInput = {
   dangerToLife: boolean;
@@ -13,11 +13,10 @@ export type NextStepInput = {
   peopleToAsk: number; // named people with no check sent yet
   /** The first claim whose named person hasn't been asked, to jump straight to it. */
   askClaimId?: string | null;
-  talkPractised: boolean;
   talkHad: boolean;
 };
 
-export type NextStepId = "danger" | "money_moving" | "contact_bank" | "people_check" | "practise" | "have_talk" | "follow_up";
+export type NextStepId = "danger" | "money_moving" | "contact_bank" | "people_check" | "have_talk" | "follow_up";
 
 export type NextStep = { id: NextStepId; title: string; why: string; action: { label: string; href: string } };
 
@@ -62,18 +61,11 @@ export function nextStep(i: NextStepInput, caseId: string): NextStep {
       why: "The story names a real person who could say whether it's true. One plain question to them can help check it. A link can't prove who answered, so send it to a number you already had.",
       action: { label: "Send them a question", href: i.askClaimId ? `${base}#claim-${i.askClaimId}` : `${base}#claims` },
     };
-  if (!i.talkPractised)
-    return {
-      id: "practise",
-      title: "Practise the conversation first",
-      why: "Telling someone it's a scam usually makes them defend it. A few minutes of practice helps you find words that keep them talking.",
-      action: { label: "Practise the talk", href: `${base}/rehearse` },
-    };
   if (!i.talkHad)
     return {
       id: "have_talk",
       title: "Have the conversation",
-      why: "You've practised. Aim for one calm conversation and one small agreement: a pause before the next payment.",
+      why: "Telling someone it's a scam usually makes them defend it. Aim for one calm conversation and one small agreement: a pause before the next payment.",
       action: { label: "Open the call card", href: `${base}/call-card` },
     };
   return {

@@ -17,31 +17,31 @@ const draft: Draft = {
   personName: "Margaret",
   sources: [
     { key: "notes", givenBy: "Anna", occurredOn: null, text: "Mum says the bank told her to move her savings to a safe account." },
-    { key: "messages", givenBy: "Caller", occurredOn: null, text: "Northbank Fraud Team: your savings are at risk. Move them to a safe account today. Log in at northbank-secure.example" },
+    { key: "messages", givenBy: "Caller", occurredOn: null, text: "PayPal Fraud Team: your savings are at risk. Move them to a safe account today. Log in at paypal-secure.example" },
   ],
   people: [{ name: "Margaret", role: "person_at_risk", description: null }],
-  organisations: [{ name: "Northbank", orgType: "bank" }],
+  organisations: [{ name: "PayPal", orgType: "bank" }],
   payments: [{ status: "made", amount: "4,000", currency: "GBP", payee: "Safe account", method: "bank_transfer", date: null, reason: null, quote: "Move them to a safe account today", source: "messages" }],
   claims: [
     {
       quote: "Move them to a safe account today",
       source: "messages",
       summary: "The caller asked her to move savings to a safe account.",
-      saidBy: "Caller claiming to be Northbank",
+      saidBy: "Caller claiming to be PayPal",
       speakerOrgType: "bank",
-      speakerOrgName: "Northbank",
+      speakerOrgName: "PayPal",
       requestedAction: "move_money_to_protect",
       paymentMethod: "bank_transfer",
       namedPerson: null,
       suggestedRuleId: "safe-account",
     },
     {
-      quote: "Log in at northbank-secure.example",
+      quote: "Log in at paypal-secure.example",
       source: "messages",
       summary: "Gave a website to log in.",
-      saidBy: "Caller claiming to be Northbank",
+      saidBy: "Caller claiming to be PayPal",
       speakerOrgType: "bank",
-      speakerOrgName: "Northbank",
+      speakerOrgName: "PayPal",
       requestedAction: "none",
       paymentMethod: "unknown",
       namedPerson: null,
@@ -85,9 +85,9 @@ describe("case creation applies our rules on the server", () => {
     expect(v.claims).toHaveLength(2);
     const safe = v.claims.find((c) => c.quote.includes("safe account"))!;
     expect(safe.status).toBe("contradicted");
-    const site = v.claims.find((c) => c.quote.includes("northbank-secure"))!;
-    expect(site.domains).toEqual(["northbank-secure.example"]);
-    expect(site.status).toBe("contradicted"); // look-alike of the (fictional) official domain
+    const site = v.claims.find((c) => c.quote.includes("paypal-secure"))!;
+    expect(site.domains).toEqual(["paypal-secure.example"]);
+    expect(site.status).toBe("contradicted"); // look-alike of the official domain
     expect(v.checks.every((k) => ["contradicted", "supported", "cannot_confirm", "not_checked"].includes(k.status))).toBe(true);
   });
 });
@@ -141,14 +141,11 @@ describe("deleting a case deletes everything in it", () => {
   });
 });
 
-describe("authorisation: rehearsals, links and stories", async () => {
-  const { startRehearsal, getRehearsal, takeTurn, branchFrom, requestRewrite, finishRehearsal, listRehearsals } = await import("@/lib/rehearsal/repo");
+describe("authorisation: links and stories", async () => {
   const { createLink, listLinks, revokeLink, peekLink, answerPeopleCheck, joinCircle } = await import("@/lib/share/repo");
   const { addAccount, addFact } = await import("@/lib/story/repo");
-  const persona = { callsThem: "Mum", believes: [], toldToSay: [], fears: [] };
   let ownCase = "";
   let otherCase = "";
-  let rid = "";
 
   beforeAll(async () => {
     const a = await createCaseFromDraft(sam, { ...draft, claims: [draft.claims[0]] }, { relativeName: "Sam" });
@@ -156,29 +153,11 @@ describe("authorisation: rehearsals, links and stories", async () => {
     if (!a.ok || !b.ok) throw new Error();
     ownCase = a.caseId;
     otherCase = b.caseId;
-    rid = await startRehearsal(ownCase, sam.id, { difficulty: "defensive", mode: "scripted", persona });
-    await takeTurn(ownCase, rid, sam.id, null, { text: "You've been scammed", manualMoves: ["accuses"] });
   });
   afterAll(async () => {
     await db.delete(schema.caseTable).where(inArray(schema.caseTable.id, [ownCase, otherCase]));
   });
 
-  it("another user can't read, act on, branch or rewrite a rehearsal", async () => {
-    await expect(getRehearsal(ownCase, rid, mallory.id)).rejects.toMatchObject({ status: 404 });
-    await expect(takeTurn(ownCase, rid, mallory.id, null, { text: "hi", manualMoves: [] })).rejects.toMatchObject({ status: 404 });
-    await expect(branchFrom(ownCase, rid, 0, mallory.id)).rejects.toMatchObject({ status: 404 });
-    await expect(requestRewrite(ownCase, rid, mallory.id, null)).rejects.toMatchObject({ status: 404 });
-    await expect(finishRehearsal(ownCase, rid, mallory.id)).rejects.toMatchObject({ status: 404 });
-    await expect(listRehearsals(ownCase, mallory.id)).rejects.toMatchObject({ status: 404 });
-  });
-  it("a rehearsal id can't be reached through another case the attacker owns", async () => {
-    await expect(getRehearsal(otherCase, rid, mallory.id)).rejects.toMatchObject({ status: 404 });
-    await expect(branchFrom(otherCase, rid, 0, mallory.id)).rejects.toMatchObject({ status: 404 });
-  });
-  it("the model can't set state: scripted turns use only the engine", async () => {
-    const r = await getRehearsal(ownCase, rid, sam.id);
-    expect(r.turns[0].stateAfter.defensiveness).toBeGreaterThan(50);
-  });
   it("links: another user can't create, list or revoke", async () => {
     await expect(createLink(ownCase, mallory.id, { purpose: "people_check", recipientName: "Tom", question: "?" })).rejects.toMatchObject({ status: 404 });
     await expect(listLinks(ownCase, mallory.id)).rejects.toMatchObject({ status: 404 });

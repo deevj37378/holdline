@@ -1,0 +1,1 @@
+ALTER TABLE "ai_spend" ADD COLUMN "neurons" integer DEFAULT 0 NOT NULL;

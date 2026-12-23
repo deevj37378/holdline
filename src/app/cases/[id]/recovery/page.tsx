@@ -43,7 +43,7 @@ export default async function RecoveryPage({ params }: { params: Promise<{ id: s
             <LogoMark className="h-8 w-8" />
             <div>
               <h1 className="text-[1.6rem] font-bold">Recovery file: {c.personName}</h1>
-              <p className="text-[0.9rem] text-ink-faint">Prepared {new Date().toISOString().slice(0, 10)}{c.isSample ? " · Sample case (made-up people)" : ""}</p>
+              <p className="text-[0.9rem] text-ink-faint">Prepared {new Date().toISOString().slice(0, 10)}</p>
             </div>
           </header>
 

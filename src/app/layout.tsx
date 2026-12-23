@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
+import { BottomNav } from "@/components/BottomNav";
 
 // next/font downloads the font at build time and serves it from our own origin.
 const atkinson = Atkinson_Hyperlegible_Next({
@@ -12,7 +13,7 @@ const atkinson = Atkinson_Hyperlegible_Next({
 
 export const metadata: Metadata = {
   title: { default: "HoldLine", template: "%s · HoldLine" },
-  description: "Help getting through to someone you love who is being scammed and won't believe it.",
+  description: "Before you click, pay or reply, check with HoldLine.",
   // Stop phones turning scammers' numbers and addresses into tap-to-call links.
   formatDetection: { telephone: false, email: false, address: false },
 };
@@ -36,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Skip to main content
         </a>
         {children}
+        <BottomNav />
       </body>
     </html>
   );

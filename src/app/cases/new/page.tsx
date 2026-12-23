@@ -11,12 +11,11 @@ export default async function NewCasePage() {
   const s = await getSession();
   if (!s) redirect("/start");
   const state = await aiState("private");
-  const exampleOk = state === "private" && (await aiState("fictional")) === "ok";
   return (
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-3xl px-4 pb-10 pt-6">
-        <NewCaseFlow aiState={state} exampleOk={exampleOk} defaultRelativeName={s.user.name === "Guest" ? "" : s.user.name} />
+        <NewCaseFlow aiState={state} defaultRelativeName={s.user.name === "Guest" ? "" : s.user.name} />
       </main>
       <SiteFooter />
     </>

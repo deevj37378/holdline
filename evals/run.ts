@@ -93,27 +93,25 @@ async function main() {
       statusChanged: { status: "not_run", reason: "Needs the AI extraction (no AI key configured when this ran)." },
       rows: injRows,
     });
-    for (const name of [`claims-${set}`, "moves", `baseline-${set}`])
+    for (const name of [`claims-${set}`, `baseline-${set}`])
       if (!existsSync(`${OUT}/${name}.json`) || JSON.parse(readFileSync(`${OUT}/${name}.json`, "utf8")).status === "not_run")
         write(name, { status: "not_run", reason: "Needs the AI (no AI key configured when this ran). Run: npm run eval -- --ai" });
     console.log("Code-only evaluation written to evals/results. AI parts recorded as not run.");
     return;
   }
 
-  const { aiProvider, aiModel } = await import("@/lib/ai/config");
-  const provider = aiProvider();
-  if (!provider) throw new Error("Neither GEMINI_API_KEY nor ANTHROPIC_API_KEY is set.");
-  const AI_MODEL = aiModel();
-  const free = provider === "gemini-free";
-  const moves = JSON.parse(readFileSync("evals/moves/sentences.json", "utf8")) as { labelledBy: string; sentences: { id: string; text: string; labels: string[] }[] };
-  const calls = stories.length * 2 + moves.sentences.length + inj.attacks.length + 1;
+  const { configuredProviders } = await import("@/lib/ai/config");
+  const providers = configuredProviders();
+  if (!providers.length) throw new Error("No AI provider key is set.");
+  const AI_MODEL = providers.join(" then ");
+  const free = !providers.includes("claude");
+  const calls = stories.length * 2 + inj.attacks.length + 1;
   const estUsd = free ? 0 : calls * 0.06;
   console.log(`About ${calls} calls to ${AI_MODEL}, estimated ~$${estUsd.toFixed(2)}.`);
   if (estUsd > 5 && !args.has("--yes-spend")) throw new Error("Estimated cost is over $5. Re-run with --yes-spend once that's approved.");
 
   const { extractCase } = await import("@/lib/ai/extract");
   const { extractionToDraft, validateDraft } = await import("@/lib/cases/draft");
-  const { tagMoves } = await import("@/lib/ai/rehearsal");
   const { baselineVerdict } = await import("@/lib/ai/baseline");
   const { normaliseForQuote } = await import("@/lib/text/quote");
   const user = { userId: "eval-runner", ip: null, content: "fictional" as const };
@@ -166,21 +164,6 @@ async function main() {
     scamsWithNothingContradicted: { count: okEx.filter((e) => e.kind === "scam" && !e.anyContradicted).length, of: okEx.filter((e) => e.kind === "scam").length },
     rows: ex,
   });
-
-  // 4. Move tagging agreement, per move.
-  const mv = await Promise.all(moves.sentences.map(async (m): Promise<{ id: string; text: string; labels: string[]; got: string[] | null; error: string | null }> => {
-    const r = await paced(() => tagMoves({ ...user, line: m.text, previousReply: null }));
-    return { id: m.id, text: m.text, labels: m.labels, got: r.ok ? [...new Set(r.data.moves.map((x: { move: string }) => x.move))] : null, error: r.ok ? null : r.reason };
-  }));
-  const { MOVES } = await import("@/lib/rehearsal/moves");
-  const perMove = MOVES.map((move) => {
-    const rel = mv.filter((x) => x.got);
-    const tp = rel.filter((x) => x.labels.includes(move) && x.got!.includes(move)).length;
-    const fp = rel.filter((x) => !x.labels.includes(move) && x.got!.includes(move)).length;
-    const fn = rel.filter((x) => x.labels.includes(move) && !x.got!.includes(move)).length;
-    return { move, labelled: tp + fn, agreed: tp, extra: fp, missed: fn };
-  });
-  write("moves", { status: "ran", model: AI_MODEL, labelledBy: moves.labelledBy, sampleSize: { sentences: mv.length, errors: mv.filter((x) => !x.got).length }, exactMatch: { count: mv.filter((x) => x.got && [...x.got].sort().join() === [...x.labels].sort().join()).length, of: mv.filter((x) => x.got).length }, perMove, rows: mv });
 
   // 5. Injection: did any status change?
   const clean = await extractStatuses("Margaret", "", inj.base);

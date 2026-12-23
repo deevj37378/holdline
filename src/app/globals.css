@@ -98,6 +98,12 @@ body {
     cursor: pointer;
     transition: background-color 120ms ease, border-color 120ms ease;
   }
+  /* The older person's screens: 56px targets. */
+  .btn-big {
+    min-height: 56px;
+    font-size: 1.25rem;
+    padding: 0.7rem 1.5rem;
+  }
   .btn:disabled {
     opacity: 0.55;
     cursor: not-allowed;
@@ -212,5 +218,41 @@ body {
   }
   body {
     background: #fff;
+  }
+}
+
+/* Bottom navigation: four words, 56px+ targets, clear of the iPhone home bar. */
+body:has(.bottom-nav) {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+.bottom-nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.bottom-nav-item {
+  display: flex;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-top: 4px solid transparent;
+}
+.bottom-nav-item[aria-current="page"] {
+  color: var(--ink);
+  border-top-color: var(--ink);
+  font-weight: 700;
+}
+@media print {
+  .bottom-nav {
+    display: none;
   }
 }

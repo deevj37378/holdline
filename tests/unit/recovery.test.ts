@@ -3,12 +3,12 @@ import { buildRecoveryFile } from "@/lib/recovery";
 
 const base = {
   personName: "Margaret",
-  orgs: [{ name: "Northbank", orgType: "bank" }],
+  orgs: [{ name: "PayPal", orgType: "bank" }],
   payments: [
     { status: "made", amount: "4,000", currency: "GBP", payee: "safe account", method: "bank_transfer", date: null, reason: null },
     { status: "planned", amount: null, currency: null, payee: null, method: null, date: "Friday", reason: null },
   ],
-  claims: [{ summary: "s", saidBy: "Caller", quote: "Verify at northbank-secure.example", status: "contradicted", domains: ["northbank-secure.example"] }],
+  claims: [{ summary: "s", saidBy: "Caller", quote: "Verify at paypal-secure.example", status: "contradicted", domains: ["paypal-secure.example"] }],
   accounts: [{ kind: "message", givenBy: "The sender", givenTo: "Margaret", occurredOn: "10 Dec", createdAt: new Date("2026-12-20"), text: "x" }],
   events: [{ text: "Margaret hung up.", occurredOn: null, createdAt: new Date("2026-12-21") }],
   bankContacted: "unknown",
@@ -19,10 +19,10 @@ describe("recovery file", () => {
     const f = buildRecoveryFile(base);
     expect(f.timeline.map((t) => t.what)).toEqual(["Message received by Margaret.", "Margaret hung up."]);
     expect(f.payments[1]).toMatchObject({ amount: "Amount not known", to: "Not known" });
-    expect(f.websites).toEqual(["northbank-secure[.]example"]);
-    expect(f.draftReport).toContain("claiming to be from Northbank");
-    expect(f.draftReport).toContain("northbank-secure[.]example");
-    expect(f.draftReport).not.toMatch(/northbank-secure\.example/);
+    expect(f.websites).toEqual(["paypal-secure[.]example"]);
+    expect(f.draftReport).toContain("claiming to be from PayPal");
+    expect(f.draftReport).toContain("paypal-secure[.]example");
+    expect(f.draftReport).not.toMatch(/paypal-secure\.example/);
     expect(f.draftReport).toContain("doesn't match published guidance");
     expect(f.draftReport).toContain("[your name]");
     expect(buildRecoveryFile({ ...base, bankContacted: "no" }).gaps).not.toContain("Whether the bank has been told");

@@ -59,7 +59,6 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       unansweredPeopleChecks: links.filter((l) => l.purpose === "people_check" && live(l)).length,
       peopleToAsk,
       askClaimId: v.claims.find((x) => x.namedPerson && !askedClaims.has(x.id))?.id ?? null,
-      talkPractised: Boolean(c.talkPractisedAt),
       talkHad: Boolean(c.talkHadAt),
     },
     c.id,
@@ -80,13 +79,6 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <SiteHeader caseId={c.id} right={<Link href="/cases" className="inline-flex min-h-12 items-center font-semibold">Your cases</Link>} />
       <main id="main" className="mx-auto grid max-w-3xl gap-8 px-4 pb-10 pt-6">
         <div>
-          {c.isSample && (
-            <>
-              <p className="eyebrow mb-1 text-accent">Sample case</p>
-              <p className="mb-2 text-[0.95rem] text-ink-soft">A made-up family and a fictional bank, written in advance for HoldLine. This copy is yours alone; change anything. Every check below was run by code when your copy was made.</p>
-              <Link href={`/cases/${c.id}/rehearse`} className="btn btn-primary mb-4">Try the main feature: practise talking to {c.personName} →</Link>
-            </>
-          )}
           <h1 className="text-[1.9rem] font-bold leading-tight">{c.title}</h1>
           <p className="text-ink-soft">
             {v.claims.length} claim{v.claims.length === 1 ? "" : "s"} · {v.payments.length} payment{v.payments.length === 1 ? "" : "s"} · You&apos;re the {v.access.role}
@@ -106,7 +98,6 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
         </section>
 
         <nav aria-label="Case tools" className="flex flex-wrap gap-3">
-          <Link href={`/cases/${c.id}/rehearse`} className="btn btn-quiet">Practise talking to {c.personName}</Link>
           <Link href={`/cases/${c.id}/call-card`} className="btn btn-quiet">Call card</Link>
           <Link href={`/cases/${c.id}/circle`} className="btn btn-quiet">Family helpers ({v.members.length})</Link>
           <Link href={`/cases/${c.id}/recovery`} className="btn btn-quiet">Recovery file</Link>

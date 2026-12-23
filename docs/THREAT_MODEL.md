@@ -83,7 +83,7 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 ## 6. A data breach
 
 **What we do**
-- **Authorisation.** Every case read and write goes through `requireCaseAccess`. Cases you can't access return not-found, not forbidden. Ids from another case are rejected (tested for cases, claims, rehearsals, links, tasks, notes and assignees).
+- **Authorisation.** Every case read and write goes through `requireCaseAccess`. Cases you can't access return not-found, not forbidden. Ids from another case are rejected (tested for cases, claims, links, tasks, notes and assignees).
 - **Data minimisation.** We collect no account numbers, balances or card details. Guests need no email. Logs record only action names and counts, never case content.
 - **Deletion.** Deleting a case removes everything in it immediately. Cases are deleted automatically 90 days after the last activity by a daily job (`src/lib/jobs/purge.ts`), which also removes idle guest accounts with no cases.
 - **Secrets.** Secrets live only in environment variables. They're never committed or logged.
@@ -91,8 +91,7 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 
 **What remains**
 - The database holds the family's notes and messages in plain text, protected by the provider's encryption at rest but not encrypted per case. Anyone who compromises the database or the app's credentials could read active cases.
-- With a Gemini key only (the free tier), Google may use and review what is sent. `src/lib/ai/policy.ts` therefore blocks everything except made-up text, in the one function that reaches a provider. What someone types in practice on the sample case still goes to Google; a notice asks them to keep private details out, but code can't guarantee it.
-- With a Claude key, text sent to the AI is subject to Anthropic's retention policy, which the privacy page quotes.
+- A person's own text goes only to providers `src/lib/ai/policy.ts` allows (Claude, Cloudflare Workers AI, and Groq once Zero Data Retention is confirmed), in the one function that reaches a provider. Gemini's free tier gets only made-up evaluation text; tests prove private text never reaches it or an unconfirmed Groq. Each allowed provider's own terms still apply; the privacy page links them with the date read.
 - No external penetration test has been done.
 
 ## 7. Other risks noted during reviews
@@ -102,4 +101,3 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 - **Helpers.** Helpers can turn off any link in the case. That's intended for a small family circle.
 - **Share URLs.** In production they're built only from `BETTER_AUTH_URL`, never from request headers.
 - **Retention job endpoint.** `handleSchedule` from `@vercel/schedules` 0.1.0 checks that schedule headers are present but doesn't authenticate them. If the route is reachable from outside, anyone could trigger it. It only applies the published retention rules and runs at most 4 times an hour, so the worst case is extra database load. Before the first deploy, test whether it's reachable with forged headers.
-- **Sample copies.** Each visitor can create up to 10 an hour per IP in production. Copies are deleted after 7 idle days, and a half-built copy is removed if creation fails.

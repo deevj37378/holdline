@@ -98,6 +98,8 @@ export const aiSpend = pgTable(
     model: text("model").notNull(),
     microUsd: integer("micro_usd").notNull().default(0),
     calls: integer("calls").notNull().default(0),
+    /** Workers AI meters its free allowance in neurons. */
+    neurons: integer("neurons").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.day, t.model] })],
 );

@@ -1,7 +1,6 @@
 /**
  * A small list of official domains, used only for look-alike comparison.
  * Each entry is the organisation's own site, opened on `checkedOn`.
- * `fictional` entries exist only for the labelled sample case.
  */
 export type OfficialDomain = {
   domain: string;
@@ -9,7 +8,6 @@ export type OfficialDomain = {
   aliases: string[]; // names people use for the org, lower case
   sourceUrl: string;
   checkedOn: string;
-  fictional?: boolean;
 };
 
 export const OFFICIAL_DOMAINS: OfficialDomain[] = [
@@ -24,12 +22,4 @@ export const OFFICIAL_DOMAINS: OfficialDomain[] = [
   { domain: "apple.com", org: "Apple", aliases: ["apple", "icloud"], sourceUrl: "https://www.apple.com/", checkedOn: "2026-12-22" },
   { domain: "amazon.com", org: "Amazon", aliases: ["amazon"], sourceUrl: "https://www.amazon.com/", checkedOn: "2026-12-22" },
   { domain: "paypal.com", org: "PayPal", aliases: ["paypal"], sourceUrl: "https://www.paypal.com/", checkedOn: "2026-12-22" },
-  {
-    domain: "northbank.example",
-    org: "Northbank (fictional bank in the sample case)",
-    aliases: ["northbank"],
-    sourceUrl: "https://www.iana.org/help/example-domains",
-    checkedOn: "2026-12-22",
-    fictional: true,
-  },
 ];

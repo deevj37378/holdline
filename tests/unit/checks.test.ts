@@ -24,8 +24,8 @@ describe("quote verification", () => {
 
 describe("domains", () => {
   it("extracts registrable domains including defanged ones, never URLs paths", () => {
-    const d = extractDomains("Go to https://login.northbank-secure.example/verify or www.paypa1.com and hxxps://evil[.]co.uk/x");
-    expect(d).toEqual(expect.arrayContaining(["northbank-secure.example", "paypa1.com", "evil.co.uk"]));
+    const d = extractDomains("Go to https://login.paypal-secure.example/verify or www.paypa1.com and hxxps://evil[.]co.uk/x");
+    expect(d).toEqual(expect.arrayContaining(["paypal-secure.example", "paypa1.com", "evil.co.uk"]));
   });
   it("uses the public suffix list", () => {
     expect(registrableDomain("a.b.example.co.uk")).toBe("example.co.uk");
@@ -34,7 +34,7 @@ describe("domains", () => {
   });
   it("finds look-alikes: digit swap, extra words, Cyrillic letters", () => {
     expect(compareToOfficial("paypa1.com").kind).toBe("lookalike");
-    expect(compareToOfficial("northbank-secure.example").kind).toBe("lookalike");
+    expect(compareToOfficial("paypal-secure.example").kind).toBe("lookalike");
     expect(compareToOfficial("xn--pypal-4ve.com").kind).toBe("lookalike"); // pаypal with Cyrillic а
     expect(compareToOfficial("rnicrosoft.com").kind).toBe("lookalike");
   });
@@ -44,7 +44,7 @@ describe("domains", () => {
   });
   it("defangs for display", () => expect(defang("a.b.com")).toBe("a[.]b[.]com"));
   it("defangs addresses inside text", () => {
-    expect(defangText("Log in at https://northbank-secure.example/x now")).toBe("Log in at hxxps://northbank-secure[.]example/x now");
+    expect(defangText("Log in at https://paypal-secure.example/x now")).toBe("Log in at hxxps://paypal-secure[.]example/x now");
   });
   it("skeleton and distance helpers", () => {
     expect(skeleton("rnicrosoft")).toBe(skeleton("microsoft"));
@@ -70,9 +70,9 @@ describe("domain check statuses", () => {
     expect(c.summary).toMatch(/12 days ago/);
   });
   it("look-alike is contradicted and defanged", () => {
-    const c = domainCheck("northbank-secure.example", null, now);
+    const c = domainCheck("paypal-secure.example", null, now);
     expect(c.status).toBe("contradicted");
-    expect(c.summary).toContain("northbank-secure[.]example");
+    expect(c.summary).toContain("paypal-secure[.]example");
   });
 });
 

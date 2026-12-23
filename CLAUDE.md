@@ -1,32 +1,39 @@
 # HoldLine
 
-Helps a relative get through to someone being scammed who won't believe it. Full spec: `BUILD_PROMPT.md`.
+Before you click, pay or reply, check with HoldLine. For an older person and the one to three people they trust: Check, Ask, Protect, Recover. Spec: `PRODUCT_PROMPT.md` (replaces `BUILD_PROMPT.md` where they disagree; sections 5 and 8 of that file still apply).
 
-**Current phase:** 4 (Proof and hardening) built locally; reviews in progress. AI runs on Gemini's free tier. Next: Phase 5 (Polish). Preview deploy waiting on approval.
+**Current phase:** 0 (Clear the ground) done. Next: 1 (Check). Preview deploy, Vercel/Neon and GitHub waiting on approval; Cloudflare, Safe Browsing and Resend keys waiting on the user.
 
 ## Rules that always apply
-1. **AI reads and talks. Code decides.** Every status, score, alert and next step comes from deterministic, tested TypeScript.
-2. **Never say "safe", never give a scam percentage.** Claim statuses: `contradicted`, `supported`, `cannot_confirm`, `not_checked`. With nothing contradicted: "Nothing contradicts this yet. That doesn't mean it's genuine."
-3. **Every claim has an exact quote** from the source; code checks it exists (whitespace/quote-normalised) and drops it otherwise.
-4. **Pasted text, screenshots and answers are untrusted.** AI calls reading them get no tools, no secrets; output validated with zod. Injection attempts are shown to the user as a warning sign.
-5. **Never fetch a suspicious link.** Only RDAP for the registered domain.
-6. **The person at risk keeps control.** No account access, balances, location, monitoring, read tracking, payment blocking/approval.
-7. **No fakes.** No mocks, hard-coded AI output, invented stats, fake testimonials or dead buttons. If a service fails, say so and carry on. Sample case labelled "Sample case".
-8. Not legal, medical or financial advice. Danger to life → local emergency services first.
-9. Never print, commit or log secrets or case content.
+1. **AI reads. Code decides.** The AI finds signals and copies exact quotes. Tested TypeScript chooses every result, alert and next step.
+2. **Never say "safe" and never show a scam percentage.** Exactly three results: `stop`, `check_first`, `nothing_found` ("We found no warning signs. That doesn't mean it's genuine.").
+3. **Every signal shown needs an exact quote** that code finds in the original text. Otherwise drop it.
+4. **Everything submitted is untrusted.** AI calls get no tools and no secrets; output validated with zod. Text that tries to instruct the AI is itself a warning sign.
+5. **Never open a suspicious link.** RDAP for the domain and hashed Safe Browsing lookups only.
+6. **The older person owns their account and circle.** Nobody sees their checks unless they share one or turn on an alert. No hidden monitoring, location, balances, bank logins or read tracking. They can remove anyone at any time.
+7. **Real messages go only to an AI provider that doesn't keep or train on them** (`src/lib/ai/policy.ts`). Never Gemini's free tier; Groq only with `GROQ_ZDR_CONFIRMED=true`.
+8. No invented statistics, testimonials or dead buttons. If a service fails, say what wasn't checked and carry on.
+9. Not legal, medical or financial advice. Danger to life comes first, with local emergency services.
+10. Never print, commit or log secrets, message content or names.
 
-Emergency mode contacts: only numbers read on the official page (`source` + `checkedOn` in `src/lib/emergency/packs.ts`).
+No scripted stories, sample cases, fictional banks or simulated conversations in the product. Test data lives only in `tests/` and `evals/`. Never write "elderly", "victim" or "vulnerable" in the interface.
+
+Emergency contacts and protection steps: only what was read on the official page (`source` + `checkedOn`).
 
 ## Commands
 - `npm run dev` — dev server (needs local Postgres: `docker start holdline-pg`, port 54329)
-- `npm run ci` — typecheck + lint + unit tests
+- `npm run ci` — typecheck + lint + unit and integration tests
 - `npm run e2e` — Playwright (phone 375px + desktop 1280px), screenshots in `screenshots/`
 - `npm run db:generate` / `npm run db:migrate` — Drizzle migrations (committed in `drizzle/`)
-- `npm run eval` — code-only evaluation into `evals/results` (shown on `/evidence`); `-- --ai` runs the AI parts (ask first if over $5)
+- `npm run eval` — code-only evaluation into `evals/results` (shown on `/evidence`); `-- --ai` runs the AI parts
 
 ## Layout
-- `src/lib/ai/` — every AI call, prompt and schema. `call.ts` is the only way to a provider: Claude if `ANTHROPIC_API_KEY` is set, else Gemini free tier. On the free tier `policy.ts` allows only made-up text (sample case, example story) and blocks the UK/EEA/Switzerland. Never loosen that
+- `src/lib/ai/` — every AI call, prompt and schema. `call.ts` is the only way to a provider; order Claude → Cloudflare Workers AI → Groq. `availability.ts` picks usable providers (policy, spend cap, shared neuron allowance with ~20% kept for signed-in people). Never loosen `policy.ts`.
+- `src/lib/checks/` — code checks (domains, RDAP, process rules); `src/lib/text/injection.ts` — instructions aimed at an AI
 - `src/lib/emergency/` — country packs and the plan engine (no AI)
-- `src/db/schema.ts` — Drizzle schema; `src/lib/auth.ts` — Better Auth (email+password, guest via anonymous plugin)
+- `src/lib/talk/` — sourced conversation guidance and the call card (no AI)
+- `src/lib/protect/` — Pwned Passwords range check (browser only)
+- `src/db/schema.ts` — Drizzle schema; `src/lib/auth.ts` — Better Auth
 - `src/proxy.ts` — per-request nonce CSP; `/s/*` share pages get no-referrer + noindex
+- Navigation: `src/components/BottomNav.tsx` (Check, My people, Protect, Help now)
 - Decisions: `docs/DECISIONS.md`. Agent reviews: `docs/AGENT_LOG.md`.

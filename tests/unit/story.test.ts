@@ -19,7 +19,7 @@ describe("amounts", () => {
 describe("text fields", () => {
   it("treats a fuller version as the same", () => expect(valuesDiffer("payee", "grandson", "her grandson Tom")).toBe(false));
   it("flags genuinely different reasons", () => expect(valuesDiffer("reason", "a safe account to protect savings", "bail for grandson in custody")).toBe(true));
-  it("ignores case and punctuation", () => expect(valuesDiffer("organisation", "Northbank Fraud Team", "northbank fraud-team")).toBe(false));
+  it("ignores case and punctuation", () => expect(valuesDiffer("organisation", "PayPal Fraud Team", "paypal fraud-team")).toBe(false));
 });
 
 describe("findDifferences", () => {
@@ -29,8 +29,8 @@ describe("findDifferences", () => {
       f("a1", "reason", "to protect her savings in a safe account"),
       f("a1", "reason", "the bank said move it"),
       f("a2", "reason", "a deposit for a new flat"),
-      f("a2", "payee", "Northbank safe account"),
-      f("a1", "payee", "Northbank safe account"),
+      f("a2", "payee", "PayPal safe account"),
+      f("a1", "payee", "PayPal safe account"),
     ]);
     expect(d).toHaveLength(1);
     expect(d[0].field).toBe("reason");

@@ -44,7 +44,7 @@ export function domainCheck(registrable: string, rdap: RdapResult | null, now = 
       cannotProve: "That the message really came from them. Anyone can paste a real address into a message.",
       sourceUrl: cmp.official.sourceUrl,
       sourceTitle: cmp.official.org,
-      details: { domain: registrable, official: cmp.official.domain, fictional: Boolean(cmp.official.fictional) },
+      details: { domain: registrable, official: cmp.official.domain },
     };
   }
   if (cmp.kind === "lookalike") {
@@ -56,7 +56,7 @@ export function domainCheck(registrable: string, rdap: RdapResult | null, now = 
       cannotProve: "Who owns the look-alike address. Look-alike addresses are a common trick, but a few are harmless.",
       sourceUrl: cmp.official.sourceUrl,
       sourceTitle: cmp.official.org,
-      details: { domain: registrable, official: cmp.official.domain, reason: cmp.reason, fictional: Boolean(cmp.official.fictional) },
+      details: { domain: registrable, official: cmp.official.domain, reason: cmp.reason },
     };
   }
   if (cmp.kind === "brand_mention") {

@@ -1,13 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { asc, desc, eq, inArray } from "drizzle-orm";
 import { getSession } from "@/lib/auth";
 import { NotFoundError } from "@/lib/cases/access";
 import { getCaseView } from "@/lib/cases/repo";
-import { db, schema } from "@/db";
-import { debrief } from "@/lib/rehearsal/repo";
-import { buildCallCard } from "@/lib/rehearsal/call-card";
+import { buildCallCard } from "@/lib/talk/call-card";
+import { BITDEFENDER } from "@/lib/talk/sources";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PrintButton } from "@/components/PrintButton";
 import { LogoMark } from "@/components/Logo";
@@ -25,15 +23,9 @@ export default async function CallCardPage({ params }: { params: Promise<{ id: s
     if (e instanceof NotFoundError) notFound();
     throw e;
   }
-  const rs = await db.select().from(schema.rehearsal).where(eq(schema.rehearsal.caseId, id)).orderBy(desc(schema.rehearsal.createdAt)).limit(10);
-  const allTurns = rs.length
-    ? await db.select().from(schema.rehearsalTurn).where(inArray(schema.rehearsalTurn.rehearsalId, rs.map((r) => r.id))).orderBy(asc(schema.rehearsalTurn.idx))
-    : [];
-  const lines = rs.flatMap((r) => debrief(r, allTurns.filter((t) => t.rehearsalId === r.id)).lines);
   const name = v.case.personName;
   const card = buildCallCard({
     name,
-    lines,
     orgName: v.orgs.find((o) => o.orgType === "bank" || o.orgType === "police" || o.orgType === "government")?.name ?? v.orgs[0]?.name ?? null,
     claims: v.claims.map((c) => ({ ...c, checks: v.checks.filter((k) => k.claimId === c.id) })),
   });
@@ -44,7 +36,6 @@ export default async function CallCardPage({ params }: { params: Promise<{ id: s
       <main id="main" className="mx-auto max-w-2xl px-4 pb-10 pt-6 print:max-w-none print:p-0">
         <div className="no-print mb-4 flex flex-wrap items-center gap-3">
           <PrintButton />
-          <Link href={`/cases/${id}/rehearse`} className="inline-flex min-h-12 items-center font-semibold">Practise again</Link>
         </div>
         <article className="card p-6 print:border-0 print:p-0">
           <header className="flex items-center gap-3 border-b border-rule pb-3">
@@ -52,16 +43,12 @@ export default async function CallCardPage({ params }: { params: Promise<{ id: s
             <h1 className="text-[1.6rem] font-bold">Talking to {name}</h1>
           </header>
           <Block title="Start with">
-            <p className="text-[1.15rem]">&ldquo;{card.opening.text}&rdquo;</p>
-            {card.opening.fromPractice && <Note>From your practice.</Note>}
+            <p className="text-[1.15rem]">&ldquo;{card.opening}&rdquo;</p>
           </Block>
           <Block title="Three questions to ask">
             <ol className="grid list-decimal gap-1 pl-6">
               {card.questions.map((q) => (
-                <li key={q.text}>
-                  {q.text}
-                  {q.fromPractice && <Note> (from your practice)</Note>}
-                </li>
+                <li key={q}>{q}</li>
               ))}
             </ol>
             <Note>Then listen. Repeat back what you hear.</Note>
@@ -69,10 +56,21 @@ export default async function CallCardPage({ params }: { params: Promise<{ id: s
           <Block title="One thing to check together">
             <p>{card.checkTogether}</p>
           </Block>
-          <Block title="Try not to say">
-            <ul className="grid list-disc gap-1 pl-6">
-              {card.avoid.map((a) => (
-                <li key={a.text}>{a.text}</li>
+          <Block title="What tends to help">
+            <ul className="grid gap-2">
+              {card.try.map((t) => (
+                <li key={t.label}>
+                  <span className="font-semibold">{t.label}.</span> {t.describe} <span className="text-ink-soft">For example: &ldquo;{t.example}&rdquo;</span>
+                </li>
+              ))}
+            </ul>
+          </Block>
+          <Block title="Try not to">
+            <ul className="grid gap-2">
+              {card.avoid.map((t) => (
+                <li key={t.label}>
+                  <span className="font-semibold">{t.label}.</span> {t.describe} <span className="text-ink-soft">For example: &ldquo;{t.example}&rdquo;</span>
+                </li>
               ))}
             </ul>
           </Block>
@@ -80,6 +78,9 @@ export default async function CallCardPage({ params }: { params: Promise<{ id: s
             <p className="font-semibold">{card.askFor}</p>
           </Block>
           <p className="mt-6 text-[0.85rem] text-ink-faint">
+            Based on practitioner advice, not trial evidence: {BITDEFENDER.publisher}, &ldquo;{BITDEFENDER.title}&rdquo;, {BITDEFENDER.date} (read {BITDEFENDER.checkedOn}). Some points are HoldLine&apos;s own additions.
+          </p>
+          <p className="mt-2 text-[0.85rem] text-ink-faint">
             HoldLine · Not legal, medical or financial advice. If anyone is in danger, call your local emergency number.
           </p>
         </article>
