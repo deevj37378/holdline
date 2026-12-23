@@ -52,7 +52,7 @@ export function AnswerButtons({ askId, kind, current, holderName }: { askId: str
           </button>
         ))}
       </div>
-      {chosen && <p className="text-[1rem] text-ink-soft">You can change your answer.</p>}
+      {chosen && <p className="text-ink-soft">You can change your answer.</p>}
       {error && (
         <p role="alert" className="text-danger">
           {error}

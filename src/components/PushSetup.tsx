@@ -58,18 +58,24 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
 
   async function turnOff() {
     setState("working");
-    const reg = await navigator.serviceWorker.getRegistration("/");
-    const sub = await reg?.pushManager.getSubscription();
-    if (sub) {
-      await removePushAction(sub.endpoint);
-      await sub.unsubscribe().catch(() => {});
+    setMsg(null);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        await removePushAction(sub.endpoint);
+        await sub.unsubscribe().catch(() => {});
+      }
+      setState("off");
+    } catch {
+      setMsg("Alerts couldn't be turned off just now. Please try again.");
+      setState("on");
     }
-    setState("off");
   }
 
   async function test() {
     setMsg("Sending…");
-    const r = await testPushAction();
+    const r = await testPushAction().catch(() => ({ ok: false as const, error: "It couldn't be sent. Check your connection and try again." }));
     setMsg(!r.ok ? r.error : r.status === "sent" ? "Sent. It should appear in a few seconds. If it doesn't, check this phone's notification settings for HoldLine." : "It couldn't be sent. Try turning alerts off and on again.");
   }
 
@@ -82,24 +88,24 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
     <section aria-labelledby="push-h" className="card grid gap-3 p-5">
       <h2 id="push-h" className="text-[1.4rem] font-bold">Alerts on this phone</h2>
       <p className="text-ink-soft">{why}</p>
-      {state === "loading" && <p>Checking this phone…</p>}
+      {state === "loading" && <p role="status">Checking this phone…</p>}
       {state === "ios_needs_home" && (
         <div className="grid gap-2">
           <p className="font-semibold">On iPhone, alerts only work once HoldLine is on your Home Screen:</p>
           <ol className="grid list-decimal gap-2 pl-6">
-            <li>In Safari, tap the Share button (a square with an arrow pointing up).</li>
+            <li>Open this page in Safari. Tap the Share button (a square with an arrow pointing up).</li>
             <li>Scroll down and tap &ldquo;Add to Home Screen&rdquo;, then &ldquo;Add&rdquo;.</li>
             <li>Open HoldLine from its new icon on your Home Screen.</li>
             <li>Come back to My people and turn alerts on.</li>
           </ol>
-          <p className="text-[1rem] text-ink-soft">This needs iOS 16.4 or later. Until then, the WhatsApp and text message links still work.</p>
+          <p className="text-ink-soft">This needs iOS 16.4 or later. Until then, the WhatsApp and text message links still work.</p>
         </div>
       )}
       {state === "unsupported" && <p>This browser can&apos;t show alerts. The WhatsApp and text message links still work.</p>}
       {state === "denied" && (
         <p>
-          Alerts are blocked for HoldLine in this browser. To allow them, open this phone&apos;s Settings, find HoldLine (or your browser) under Notifications, and allow
-          them. Then come back here.
+          Alerts are blocked for HoldLine. On iPhone: open Settings, then Notifications, then HoldLine, and turn on Allow Notifications. On Android: open Settings, then
+          Apps, then your browser, then Notifications, and allow them. Then come back here.
         </p>
       )}
       {state === "off" && (
@@ -112,17 +118,17 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
         <div className="grid gap-3">
           <p className="font-semibold">✓ Alerts are on for this phone.</p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="btn btn-quiet" onClick={test}>
+            <button type="button" className="btn btn-quiet btn-big" onClick={test}>
               Send me a test alert
             </button>
-            <button type="button" className="btn btn-quiet" onClick={turnOff}>
+            <button type="button" className="btn btn-quiet btn-big" onClick={turnOff}>
               Turn off
             </button>
           </div>
         </div>
       )}
       {msg && (
-        <p role="status" className="text-[1rem]">
+        <p role="status">
           {msg}
         </p>
       )}

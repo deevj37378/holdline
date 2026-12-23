@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { acceptInvite, createInvite, myPeople, peekInvite, removeConnection, revokeInvite, setAlertOnStop } from "@/lib/people/repo";
+import { acceptInvite, confirmContact, contactsOf, createInvite, myPeople, peekInvite, removeConnection, revokeInvite, setAlertOnStop } from "@/lib/people/repo";
 import { advance, answerAsk, contactAsk, createCheckAsk, createIsItYou, deleteAsk, holderAsk, type AskPayload } from "@/lib/people/asks";
 
 const mk = (n: string) => ({ id: `test-${n}-${randomUUID()}`, name: n });
@@ -48,7 +48,8 @@ describe("invitations", () => {
     // The relative can't accept it for them.
     expect((await acceptInvite(inv.token, anna.id)).ok).toBe(false);
     const r = await acceptInvite(inv.token, mum.id);
-    expect(r).toEqual({ ok: true, role: "holder" });
+    // Accepted by the older person themselves: confirmed straight away.
+    expect(r).toEqual({ ok: true, role: "holder", code: null });
     const mine = await myPeople(mum.id);
     expect(mine.trusted.map((p) => p.name)).toEqual(["Anna"]);
     expect((await myPeople(anna.id)).helping.map((p) => p.name)).toEqual(["Mum"]);
@@ -57,11 +58,55 @@ describe("invitations", () => {
     expect((await peekInvite(inv.token)).state).toBe("used");
   });
 
-  it("the older person can invite people, up to three", async () => {
-    for (const p of [ben, cara]) {
-      const inv = await createInvite(mum.id, "contact_invite", "Mum", p.name);
-      if (!inv.ok) throw new Error("invite failed");
-      expect(await acceptInvite(inv.token, p.id)).toEqual({ ok: true, role: "contact" });
+  it("someone the older person invited isn't asked anything until the older person types their code", async () => {
+    const inv = await createInvite(mum.id, "contact_invite", "Mum", "Ben");
+    if (!inv.ok) throw new Error("invite failed");
+    const r = await acceptInvite(inv.token, ben.id);
+    if (!r.ok || !r.code) throw new Error("accept failed");
+    expect(r.code).toMatch(/^\d{6}$/);
+    expect((await contactsOf(mum.id)).map((p) => p.name)).toEqual(["Anna"]);
+    const row = (await myPeople(mum.id)).trusted.find((p) => p.name === "Ben")!;
+    expect(row.confirmed).toBe(false);
+    // Only the older person can confirm, and only with the right code.
+    expect((await confirmContact(row.id, ben.id, r.code)).ok).toBe(false);
+    const wrong = r.code === "000000" ? "111111" : "000000";
+    expect((await confirmContact(row.id, mum.id, wrong)).ok).toBe(false);
+    expect((await confirmContact(row.id, mum.id, r.code)).ok).toBe(true);
+    expect((await contactsOf(mum.id)).map((p) => p.name)).toEqual(["Anna", "Ben"]);
+  });
+
+  it("five wrong codes cancel the connection, so it can't be guessed", async () => {
+    const inv = await createInvite(mum.id, "contact_invite", "Mum", "Cara");
+    if (!inv.ok) throw new Error("invite failed");
+    const r = await acceptInvite(inv.token, cara.id);
+    if (!r.ok || !r.code) throw new Error("accept failed");
+    const row = (await myPeople(mum.id)).trusted.find((p) => p.name === "Cara")!;
+    const wrong = r.code === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) expect((await confirmContact(row.id, mum.id, wrong)).ok).toBe(false);
+    expect((await confirmContact(row.id, mum.id, r.code)).ok).toBe(false);
+    expect((await myPeople(mum.id)).trusted.map((p) => p.name)).toEqual(["Anna", "Ben"]);
+  });
+
+  it("the older person can have up to three people, even if two links are accepted at once", async () => {
+    const i1 = await createInvite(mum.id, "contact_invite", "Mum", "Cara");
+    const i2 = await createInvite(mum.id, "contact_invite", "Mum", "Dev");
+    if (!i1.ok || !i2.ok) throw new Error("invite failed");
+    const [a1, a2] = await Promise.all([acceptInvite(i1.token, cara.id), acceptInvite(i2.token, dev.id)]);
+    expect([a1.ok, a2.ok].filter(Boolean)).toHaveLength(1);
+    const winner = a1.ok ? a1 : a2;
+    const who = a1.ok ? "Cara" : "Dev";
+    if (!winner.ok || !winner.code) throw new Error("accept failed");
+    const row = (await myPeople(mum.id)).trusted.find((p) => p.name === who)!;
+    expect((await confirmContact(row.id, mum.id, winner.code)).ok).toBe(true);
+    if (who === "Dev") {
+      // Keep the rest of the file's expectations: swap Dev for Cara.
+      await removeConnection(row.id, mum.id);
+      const i3 = await createInvite(mum.id, "contact_invite", "Mum", "Cara");
+      if (!i3.ok) throw new Error("invite failed");
+      const a3 = await acceptInvite(i3.token, cara.id);
+      if (!a3.ok || !a3.code) throw new Error("accept failed");
+      const r3 = (await myPeople(mum.id)).trusted.find((p) => p.name === "Cara")!;
+      await confirmContact(r3.id, mum.id, a3.code);
     }
     expect((await myPeople(mum.id)).trusted.map((p) => p.name)).toEqual(["Anna", "Ben", "Cara"]);
     expect((await createInvite(mum.id, "contact_invite", "Mum", "Dev")).ok).toBe(false);

@@ -7,7 +7,7 @@ import { db, schema } from "@/db";
 import { auth, getSession } from "@/lib/auth";
 import { hit } from "@/lib/ai/guard";
 import { clientIp, siteOrigin } from "@/lib/request";
-import { acceptInvite, cleanName, createInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
+import { acceptInvite, cleanName, confirmContact, createInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
 import { answerAsk, AskPayload, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
 
@@ -49,11 +49,20 @@ export async function createInviteAction(input: { kind: InviteKind; fromName: st
   return { ok: true, url, message };
 }
 
-export async function acceptInviteAction(token: string): Promise<Reply<{ role: "holder" | "contact" }>> {
+export async function acceptInviteAction(token: string): Promise<Reply<{ role: "holder" | "contact"; code: string | null }>> {
   const userId = await userOrGuest();
   if (!userId) return { ok: false, error: BUSY };
   if (!(await hit("people_accept", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
   const r = await acceptInvite(token, userId);
+  revalidatePath("/people");
+  return r;
+}
+
+export async function confirmContactAction(rowId: string, code: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof rowId !== "string") return { ok: false, error: "Please sign in again." };
+  if (!(await hit("people_confirm", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
+  const r = await confirmContact(rowId, userId, code);
   revalidatePath("/people");
   return r;
 }

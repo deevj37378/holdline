@@ -64,6 +64,13 @@
       "when": 1798013661078,
       "tag": "0008_damp_betty_ross",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798032601507,
+      "tag": "0009_slimy_captain_marvel",
+      "breakpoints": true
     }
   ]
 }

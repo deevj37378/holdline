@@ -28,7 +28,7 @@ export async function pushToUser(userId: string, note: PushNote): Promise<PushSt
   const subs = await db.select().from(schema.pushSubscription).where(eq(schema.pushSubscription.userId, userId));
   if (!subs.length) return "no_device";
   if (!setup()) return "failed";
-  const payload = JSON.stringify({ title: note.title.slice(0, 80), body: note.body.slice(0, 160), url: note.url.startsWith("/") ? note.url : "/", tag: note.tag });
+  const payload = JSON.stringify({ title: note.title.slice(0, 80), body: note.body.slice(0, 160), url: /^\/(?![\/\\])/.test(note.url) ? note.url : "/", tag: note.tag });
   let any = false;
   await Promise.all(
     subs.map(async (s) => {

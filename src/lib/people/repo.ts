@@ -1,6 +1,7 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-import { and, asc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { decrypt, encrypt } from "@/lib/crypto";
+import { and, asc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { hashToken, looksLikeToken, newToken } from "@/lib/share/token";
 
@@ -15,7 +16,7 @@ const active = isNull(t.removedAt);
 export function cleanName(raw: unknown, max = 40): string | null {
   if (typeof raw !== "string") return null;
   // Names appear on lock screens and in pages: plain letters only, no links or markup.
-  const s = raw.normalize("NFKC").replace(/[\u0000-\u001f\u007f<>{}[\]\\/@:]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
+  const s = raw.normalize("NFKC").replace(/[\u0000-\u001f\u007f<>{}[\]\\/@:\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
   return s.length ? s : null;
 }
 
@@ -39,7 +40,8 @@ export async function createInvite(userId: string, kind: InviteKind, fromName: s
 
 export type InvitePeek =
   | { state: "ok"; kind: InviteKind; fromName: string; toName: string; createdBy: string }
-  | { state: "used" | "expired" | "revoked" | "missing" };
+  | { state: "used"; usedBy: string | null; createdBy: string; kind: InviteKind; fromName: string }
+  | { state: "expired" | "revoked" | "missing" };
 
 /** Reading an invite never changes it. */
 export async function peekInvite(token: unknown): Promise<InvitePeek> {
@@ -47,15 +49,24 @@ export async function peekInvite(token: unknown): Promise<InvitePeek> {
   const [r] = await db.select().from(inv).where(eq(inv.tokenHash, hashToken(token)));
   if (!r) return { state: "missing" };
   if (r.revokedAt) return { state: "revoked" };
-  if (r.usedAt) return { state: "used" };
+  if (r.usedAt) return { state: "used", usedBy: r.usedBy, createdBy: r.createdBy, kind: r.kind as InviteKind, fromName: r.fromName };
   if (r.expiresAt < new Date()) return { state: "expired" };
   return { state: "ok", kind: r.kind as InviteKind, fromName: r.fromName, toName: r.toName, createdBy: r.createdBy };
 }
 
-export async function acceptInvite(token: unknown, userId: string): Promise<{ ok: true; role: "holder" | "contact" } | { ok: false; error: string }> {
+const codeAad = (rowId: string) => `confirm:${rowId}`;
+const sameCode = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+export const MAX_CONFIRM_TRIES = 5;
+
+export async function acceptInvite(token: unknown, userId: string): Promise<{ ok: true; role: "holder" | "contact"; code: string | null } | { ok: false; error: string }> {
   if (!looksLikeToken(token)) return { ok: false, error: "This link isn't complete. Ask for a new one." };
   return db.transaction(async (tx) => {
     const [r] = await tx.select().from(inv).where(eq(inv.tokenHash, hashToken(token))).for("update");
+    if (r) {
+      // One accept at a time per older person, so two links accepted together can't pass the limit of three.
+      const holder = r.kind === "contact_invite" ? r.createdBy : userId;
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"people:" + holder}))`);
+    }
     if (!r || r.revokedAt) return { ok: false as const, error: "This link was turned off. Ask for a new one." };
     if (r.usedAt) return { ok: false as const, error: "This link has already been used. Ask for a new one." };
     if (r.expiresAt < new Date()) return { ok: false as const, error: "This link has expired. Ask for a new one." };
@@ -70,10 +81,55 @@ export async function acceptInvite(token: unknown, userId: string): Promise<{ ok
     if (dup) return { ok: false as const, error: "You're already connected." };
     if ((await activeCount(holderId, tx)) >= MAX_PEOPLE) return { ok: false as const, error: `There are already ${MAX_PEOPLE} trusted people. Someone has to be removed first.` };
     const [last] = await tx.select({ p: sql<number>`coalesce(max(${t.position}), -1)::int` }).from(t).where(and(eq(t.holderId, holderId), active));
-    await tx.insert(t).values({ id: randomUUID(), holderId, contactId, contactName, holderName, position: (last?.p ?? -1) + 1, acceptedAt: new Date() });
-    await tx.update(inv).set({ usedAt: new Date(), usedBy: userId }).where(eq(inv.id, r.id));
-    return { ok: true as const, role: kind === "contact_invite" ? ("contact" as const) : ("holder" as const) };
+    // The older person accepting on their own phone is the confirmation. A link they sent out
+    // could have been forwarded, so that kind waits for a code read out on a call they make.
+    const code = kind === "contact_invite" ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null;
+    const now = new Date();
+    const rowId = randomUUID();
+    await tx.insert(t).values({
+      id: rowId,
+      holderId,
+      contactId,
+      contactName,
+      holderName,
+      position: (last?.p ?? -1) + 1,
+      acceptedAt: now,
+      confirmedAt: code ? null : now,
+      confirmCodeHash: code ? encrypt(code, codeAad(rowId)) : null,
+    });
+    await tx.update(inv).set({ usedAt: now, usedBy: userId }).where(eq(inv.id, r.id));
+    return { ok: true as const, role: kind === "contact_invite" ? ("contact" as const) : ("holder" as const), code };
   });
+}
+
+/**
+ * The older person types the code the new contact sees. Five wrong tries remove the
+ * pending connection, so the code can't be guessed.
+ */
+export async function confirmContact(rowId: string, holderId: string, code: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const [row] = await db.select().from(t).where(and(eq(t.id, rowId), eq(t.holderId, holderId), active, isNull(t.confirmedAt)));
+  if (!row || !row.confirmCodeHash) return { ok: false, error: "There's nothing waiting to be confirmed." };
+  const clean = typeof code === "string" ? code.replace(/\D/g, "") : "";
+  if (clean.length === 6 && sameCode(clean, decrypt(row.confirmCodeHash, codeAad(row.id)))) {
+    await db.update(t).set({ confirmedAt: new Date(), confirmCodeHash: null }).where(eq(t.id, rowId));
+    return { ok: true };
+  }
+  const tries = row.confirmTries + 1;
+  if (tries >= MAX_CONFIRM_TRIES) {
+    await db.update(t).set({ removedAt: new Date(), confirmCodeHash: null, confirmTries: tries }).where(eq(t.id, rowId));
+    return { ok: false, error: `That code was wrong ${MAX_CONFIRM_TRIES} times, so this connection was cancelled. Make a new link and send it again.` };
+  }
+  await db.update(t).set({ confirmTries: tries }).where(eq(t.id, rowId));
+  return { ok: false, error: `That code doesn't match. Check it with ${row.contactName} on a call you make yourself. ${MAX_CONFIRM_TRIES - tries} tries left.` };
+}
+
+/** The new contact's own view of the code, until the older person confirms it. */
+export async function pendingCodesFor(contactId: string) {
+  const rows = await db
+    .select({ id: t.id, holderId: t.holderId, holderName: t.holderName, box: t.confirmCodeHash })
+    .from(t)
+    .where(and(eq(t.contactId, contactId), active, isNull(t.confirmedAt)));
+  return rows.filter((r) => r.box).map((r) => ({ id: r.id, holderId: r.holderId, holderName: r.holderName, code: decrypt(r.box!, codeAad(r.id)) }));
 }
 
 export type PersonRow = { id: string; name: string; alertOnStop: boolean; acceptedAt: Date };
@@ -81,12 +137,12 @@ export type PersonRow = { id: string; name: string; alertOnStop: boolean; accept
 /** Everything the My people page shows for one person. Only their own rows. */
 export async function myPeople(userId: string) {
   const trusted = await db
-    .select({ id: t.id, name: t.contactName, alertOnStop: t.alertOnStop, acceptedAt: t.acceptedAt })
+    .select({ id: t.id, name: t.contactName, alertOnStop: t.alertOnStop, acceptedAt: t.acceptedAt, confirmed: sql<boolean>`${t.confirmedAt} is not null` })
     .from(t)
     .where(and(eq(t.holderId, userId), active))
     .orderBy(asc(t.position), asc(t.createdAt));
   const helping = await db
-    .select({ id: t.id, name: t.holderName, alertOnStop: t.alertOnStop, acceptedAt: t.acceptedAt })
+    .select({ id: t.id, name: t.holderName, alertOnStop: t.alertOnStop, acceptedAt: t.acceptedAt, confirmed: sql<boolean>`${t.confirmedAt} is not null` })
     .from(t)
     .where(and(eq(t.contactId, userId), active))
     .orderBy(asc(t.createdAt));
@@ -123,12 +179,12 @@ export async function revokeInvite(inviteId: string, userId: string): Promise<bo
   return r.length > 0;
 }
 
-/** The holder's active people, in asking order. */
+/** The holder's confirmed people, in asking order. Nobody unconfirmed is ever asked or alerted. */
 export async function contactsOf(holderId: string) {
   return db
     .select({ id: t.id, contactId: t.contactId, name: t.contactName, holderName: t.holderName, alertOnStop: t.alertOnStop })
     .from(t)
-    .where(and(eq(t.holderId, holderId), active))
+    .where(and(eq(t.holderId, holderId), active, isNotNull(t.confirmedAt)))
     .orderBy(asc(t.position), asc(t.createdAt));
 }
 

@@ -38,6 +38,9 @@ export async function purgeExpired(now = new Date()) {
       ),
     )
     .returning({ id: schema.user.id });
+  // Invitation links that were used, turned off or expired, and connections that ended, hold names: they go after 90 days.
+  await db.delete(schema.peopleInvite).where(lt(schema.peopleInvite.expiresAt, cutoff));
+  await db.delete(schema.trustedContact).where(lt(schema.trustedContact.removedAt, cutoff));
   // Saved asks (encrypted message text) go after 30 days.
   const asks = await purgeAsks(now);
   // Push subscriptions that haven't worked for 90 days.

@@ -42,7 +42,7 @@ export default async function AskPage({ params }: { params: Promise<{ id: string
                 <>
                   <section aria-labelledby="said-h" className="card grid gap-3 p-5">
                     <h2 id="said-h" className="text-[1.3rem] font-bold">
-                      HoldLine said: <span>{SHAPE[asContact.payload.result]}</span>
+                      What HoldLine showed {asContact.holderName}: <span>{SHAPE[asContact.payload.result]}</span>
                     </h2>
                     <p className="font-semibold">{asContact.payload.heading}</p>
                     {asContact.payload.reasons.length > 0 && (

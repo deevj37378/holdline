@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { removePushAction } from "@/app/people/actions";
 
 export function GuestButton({ next = "/cases" }: { next?: string }) {
   const router = useRouter();
@@ -101,6 +102,15 @@ export function SignOutButton() {
       type="button"
       className="btn btn-quiet"
       onClick={async () => {
+        // Alerts for this account stop on this phone when it signs out.
+        try {
+          const reg = await navigator.serviceWorker?.getRegistration("/");
+          const sub = await reg?.pushManager.getSubscription();
+          if (sub) {
+            await removePushAction(sub.endpoint).catch(() => {});
+            await sub.unsubscribe().catch(() => {});
+          }
+        } catch {}
         await authClient.signOut();
         router.push("/");
         router.refresh();

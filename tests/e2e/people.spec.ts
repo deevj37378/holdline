@@ -21,8 +21,8 @@ test("two people: invite, accept, ask, answer without a refresh, and Is it reall
   await mum.goto("/people");
   await mum.screenshot({ path: shot("people-empty", info.project.name), fullPage: true });
   await mum.getByRole("button", { name: "Add someone I trust" }).click();
-  await mum.getByLabel("Their name, as you call them").fill("Anna");
-  await mum.getByLabel("Your name, as they call you (for example Mum)").fill("Mum");
+  await mum.getByLabel("What do you call them? (for example Anna)").fill("Anna");
+  await mum.getByLabel("What do they call you? (for example Mum)").fill("Mum");
   await mum.getByRole("button", { name: "Make the link" }).click();
   await expect(mum.getByText("Send this from your phone:")).toBeVisible();
   const url = await inviteLink(mum);
@@ -34,24 +34,36 @@ test("two people: invite, accept, ask, answer without a refresh, and Is it reall
   await expect(anna.getByText("What you'll never see")).toBeVisible();
   await anna.screenshot({ path: shot("people-join", info.project.name), fullPage: true });
   await anna.getByRole("button", { name: "Accept: I'll help Mum" }).click();
+  // A forwarded link isn't enough: Anna is shown a code that Mum checks on a call she makes.
+  await expect(anna.getByText("One more step")).toBeVisible();
+  const code = ((await anna.getByRole("status").locator("p[aria-label]").textContent()) ?? "").replace(/\D/g, "");
+  expect(code).toMatch(/^\d{6}$/);
+  await anna.screenshot({ path: shot("people-code", info.project.name), fullPage: true });
+  await anna.getByRole("link", { name: "Go to My people" }).click();
   await anna.waitForURL(/\/people/);
   await expect(anna.getByRole("heading", { name: "People I help" })).toBeVisible();
   await expect(anna.locator("li", { hasText: "Mum" }).first()).toBeVisible();
 
   // The same link can't be used again.
   await anna.goto(new URL(url).pathname);
-  await expect(anna.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+  await expect(anna.getByRole("heading", { name: "You accepted" })).toBeVisible();
+  const other = await phone(browser, info.project.name);
+  await other.goto(new URL(url).pathname);
+  await expect(other.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
 
   // Mum checks a message and asks Anna in one tap.
   await mum.goto("/people");
   await expect(mum.getByText("Anna", { exact: true })).toBeVisible();
+  await mum.getByLabel("The code Anna reads to you").fill(code);
+  await mum.getByRole("button", { name: "Confirm Anna" }).click();
+  await expect(mum.getByRole("button", { name: "Ask Anna: are you contacting me right now?" })).toBeVisible();
   await mum.goto("/");
   await mum.getByRole("textbox").first().fill("Hi Mum, I dropped my phone, this is my new number. Can you send £300 today? Don't tell Dad.");
   await mum.getByRole("button", { name: /^Check/ }).first().click();
   await mum.getByRole("button", { name: "Ask Anna" }).click();
   await mum.waitForURL(/\/asks\//);
   await expect(mum.getByText("Anna:")).toBeVisible();
-  await expect(mum.getByText("hasn't turned on alerts")).toBeVisible();
+  await expect(mum.getByText("we couldn't alert their phone", { exact: false })).toBeVisible();
   // The second route is always there.
   await expect(mum.getByRole("link", { name: "WhatsApp" })).toBeVisible();
   await mum.screenshot({ path: shot("ask-waiting", info.project.name), fullPage: true });
@@ -71,7 +83,7 @@ test("two people: invite, accept, ask, answer without a refresh, and Is it reall
 
   // Is it really you?
   await mum.goto("/people");
-  await mum.getByRole("button", { name: "Is it really you, Anna?" }).click();
+  await mum.getByRole("button", { name: "Ask Anna: are you contacting me right now?" }).click();
   await mum.waitForURL(/\/asks\//);
   await anna.goto("/people");
   await anna.getByRole("link", { name: "Mum: is it really you?" }).click();
@@ -100,8 +112,8 @@ test("a relative can start it, but nothing is active until the older person acce
   const older = await phone(browser, info.project.name);
   await relative.goto("/people");
   await relative.getByRole("button", { name: "Set up HoldLine for someone" }).click();
-  await relative.getByLabel("Their name, as you call them (for example Mum)").fill("Dad");
-  await relative.getByLabel("Your name, as they call you").fill("Sam");
+  await relative.getByLabel("What do you call them? (for example Mum)").fill("Dad");
+  await relative.getByLabel("What do they call you? (for example Anna)").fill("Sam");
   await relative.getByRole("button", { name: "Make the link" }).click();
   const url = await inviteLink(relative);
   // The relative opening their own link can't accept it.

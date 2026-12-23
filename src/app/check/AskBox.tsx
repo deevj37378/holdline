@@ -61,7 +61,7 @@ export function AskBox({ people, view, text, kind }: { people: AskPerson[]; view
           </button>
         )}
       </div>
-      {people.length > 1 && <p className="text-[1rem] text-ink-soft">If the first person doesn&apos;t answer within 10 minutes, the next one is asked.</p>}
+      {people.length > 1 && <p className="text-ink-soft">If the first person doesn&apos;t answer within 10 minutes, the next one is asked.</p>}
       {pending && <p role="status">Sending…</p>}
       {error && (
         <p role="alert" className="text-danger">

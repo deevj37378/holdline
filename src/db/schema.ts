@@ -11,6 +11,7 @@ import {
   bigint,
   jsonb,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 /* ---------- Better Auth tables (shape required by better-auth core) ---------- */
 
@@ -479,10 +480,23 @@ export const trustedContact = pgTable(
     /** "Tell Anna when a check says Stop". Off by default; only the holder can change it. */
     alertOnStop: boolean("alert_on_stop").notNull().default(false),
     acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+    /**
+     * When the older person invited them, the connection waits until the older person
+     * types the code the new contact sees, read out on a call the older person makes.
+     * A forwarded or stolen link alone isn't enough. Null = not confirmed yet.
+     */
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    /** The 6-digit code, encrypted (AES-256-GCM) so the new contact can see it again; cleared once confirmed. */
+    confirmCodeHash: text("confirm_code_hash"),
+    confirmTries: integer("confirm_tries").notNull().default(0),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("trusted_holder_idx").on(t.holderId), index("trusted_contact_idx").on(t.contactId)],
+  (t) => [
+    index("trusted_holder_idx").on(t.holderId),
+    index("trusted_contact_idx").on(t.contactId),
+    uniqueIndex("trusted_pair_active_uq").on(t.holderId, t.contactId).where(sql`removed_at is null`),
+  ],
 );
 
 /**

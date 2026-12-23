@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ShareBox } from "@/components/ShareBox";
 import { authClient } from "@/lib/auth-client";
-import { createInviteAction, isItYouAction, passkeyAddedAction, removeConnectionAction, revokeInviteAction, setAlertAction } from "./actions";
+import { confirmContactAction, createInviteAction, isItYouAction, passkeyAddedAction, removeConnectionAction, revokeInviteAction, setAlertAction } from "./actions";
 
 function Err({ text }: { text: string | null }) {
   return text ? (
@@ -63,11 +63,11 @@ export function AddPerson({ kind, startOpen = false }: { kind: "contact_invite" 
       }}
     >
       <label className="grid gap-1">
-        <span className="font-semibold">{holder ? "Their name, as you call them" : "Their name, as you call them (for example Mum)"}</span>
+        <span className="font-semibold">{holder ? "What do you call them? (for example Anna)" : "What do you call them? (for example Mum)"}</span>
         <input className="field" value={toName} onChange={(e) => setTo(e.target.value)} maxLength={40} required autoComplete="off" />
       </label>
       <label className="grid gap-1">
-        <span className="font-semibold">{holder ? "Your name, as they call you (for example Mum)" : "Your name, as they call you"}</span>
+        <span className="font-semibold">{holder ? "What do they call you? (for example Mum)" : "What do they call you? (for example Anna)"}</span>
         <input className="field" value={fromName} onChange={(e) => setFrom(e.target.value)} maxLength={40} required autoComplete="off" />
       </label>
       <Err text={error} />
@@ -75,7 +75,7 @@ export function AddPerson({ kind, startOpen = false }: { kind: "contact_invite" 
         <button className="btn btn-primary btn-big" disabled={pending}>
           {pending ? "Making the link…" : "Make the link"}
         </button>
-        <button type="button" className="btn btn-quiet" onClick={() => setOpen(false)}>
+        <button type="button" className="btn btn-quiet btn-big" onClick={() => setOpen(false)}>
           Cancel
         </button>
       </div>
@@ -84,40 +84,84 @@ export function AddPerson({ kind, startOpen = false }: { kind: "contact_invite" 
 }
 
 /** One of the older person's trusted people. */
-export function TrustedPerson({ id, name, alertOnStop }: { id: string; name: string; alertOnStop: boolean }) {
+export function TrustedPerson({ id, name, alertOnStop, confirmed }: { id: string; name: string; alertOnStop: boolean; confirmed: boolean }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const run = (f: () => Promise<{ ok: boolean; error?: string; id?: string }>, after?: (r: { id?: string }) => void) =>
     start(async () => {
       setError(null);
-      const r = await f();
-      if (!r.ok) return setError(r.error ?? "That didn't work. Please try again.");
-      if (after) after(r);
-      else router.refresh();
+      setDone(null);
+      try {
+        const r = await f();
+        if (!r.ok) return setError(r.error ?? "That didn't work. Please try again.");
+        if (after) after(r);
+        else router.refresh();
+      } catch {
+        setError("That didn't work. Check your connection and try again.");
+      }
     });
 
   return (
     <li className="card grid gap-3 p-4">
       <p className="text-[1.3rem] font-bold">{name}</p>
-      <button
-        type="button"
-        className="btn btn-primary btn-big justify-start text-left"
-        disabled={pending}
-        onClick={() => run(() => isItYouAction(id), (r) => router.push(`/asks/${r.id}`))}
-      >
-        Is it really you, {name}?
-      </button>
-      <label className="choice">
-        <input type="checkbox" className="h-6 w-6" checked={alertOnStop} disabled={pending} onChange={(e) => run(() => setAlertAction(id, e.target.checked))} />
-        <span>
-          Tell {name} when a check says Stop
-          <span className="block text-[1rem] text-ink-soft">They&apos;ll be told the result and whether it was a message or a call, never what it said.</span>
-        </span>
-      </label>
+      {!confirmed ? (
+        <form
+          className="grid gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => confirmContactAction(id, code));
+          }}
+        >
+          <p>
+            {name} accepted. To check it&apos;s really them, call {name} on the number you already have and ask for the 6-digit code on their screen.
+          </p>
+          <label className="grid gap-1">
+            <span className="font-semibold">The code {name} reads to you</span>
+            <input className="field max-w-[12rem] text-[1.4rem] tracking-[0.2em]" inputMode="numeric" autoComplete="off" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />
+          </label>
+          <button className="btn btn-primary btn-big justify-self-start" disabled={pending || code.replace(/\D/g, "").length !== 6}>
+            Confirm {name}
+          </button>
+          <p>Until then, {name} isn&apos;t asked or told anything.</p>
+        </form>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="btn btn-primary btn-big justify-start text-left"
+            disabled={pending}
+            onClick={() => run(() => isItYouAction(id), (r) => router.push(`/asks/${r.id}`))}
+          >
+            Ask {name}: are you contacting me right now?
+          </button>
+          <label className="choice min-h-14">
+            <input
+              type="checkbox"
+              className="h-6 w-6"
+              checked={alertOnStop}
+              disabled={pending}
+              onChange={(e) => {
+                const on = e.target.checked;
+                run(() => setAlertAction(id, on), () => {
+                  setDone(on ? `${name} will now be told when a check says Stop.` : `${name} won't be told any more.`);
+                  router.refresh();
+                });
+              }}
+            />
+            <span>
+              Tell {name} when a check says Stop
+              <span className="block">They&apos;re told the result and whether it was a message or a call, never what it said.</span>
+            </span>
+          </label>
+        </>
+      )}
+      {done && <p role="status">{done}</p>}
       {!confirming ? (
-        <button type="button" className="btn btn-quiet justify-self-start" onClick={() => setConfirming(true)}>
+        <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => setConfirming(true)}>
           Remove {name}
         </button>
       ) : (
@@ -127,10 +171,10 @@ export function TrustedPerson({ id, name, alertOnStop }: { id: string; name: str
             warning sign: talk to {name} first.
           </p>
           <div className="flex flex-wrap gap-3">
-            <button type="button" className="btn btn-quiet" disabled={pending} onClick={() => run(() => removeConnectionAction(id))}>
+            <button type="button" className="btn btn-quiet btn-big" disabled={pending} onClick={() => run(() => removeConnectionAction(id))}>
               Yes, remove {name}
             </button>
-            <button type="button" className="btn btn-primary" onClick={() => setConfirming(false)}>
+            <button type="button" className="btn btn-primary btn-big" onClick={() => setConfirming(false)}>
               Keep {name}
             </button>
           </div>
@@ -141,63 +185,78 @@ export function TrustedPerson({ id, name, alertOnStop }: { id: string; name: str
   );
 }
 
-export function HelpingPerson({ id, name }: { id: string; name: string }) {
+export function HelpingPerson({ id, name, code }: { id: string; name: string; code: string | null }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
     <li className="card grid gap-3 p-4">
       <p className="text-[1.3rem] font-bold">{name}</p>
-      <p className="text-ink-soft">You see only what {name} chooses to send you.</p>
+      {code ? (
+        <div className="grid gap-1">
+          <p>{name} will call you to check it&apos;s really you. When they ask, read them this code:</p>
+          <p className="text-[2rem] font-bold tracking-[0.2em]" aria-label={code.split("").join(" ")}>
+            {code.slice(0, 3)} {code.slice(3)}
+          </p>
+        </div>
+      ) : (
+        <p className="text-ink-soft">You see only what {name} chooses to send you.</p>
+      )}
       {!confirming ? (
-        <button type="button" className="btn btn-quiet justify-self-start" onClick={() => setConfirming(true)}>
+        <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => setConfirming(true)}>
           Stop helping {name}
         </button>
       ) : (
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className="btn btn-quiet"
+            className="btn btn-quiet btn-big"
             disabled={pending}
             onClick={() =>
               start(async () => {
-                await removeConnectionAction(id);
+                const r = await removeConnectionAction(id).catch(() => ({ ok: false as const, error: "That didn't work. Please try again." }));
+                if (!r.ok) return setError(r.error);
                 router.refresh();
               })
             }
           >
             Yes, stop
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => setConfirming(false)}>
+          <button type="button" className="btn btn-primary btn-big" onClick={() => setConfirming(false)}>
             Keep helping
           </button>
         </div>
       )}
+      <Err text={error} />
     </li>
   );
 }
 
 export function PendingInvite({ id, toName, expires }: { id: string; toName: string; expires: string }) {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-rule py-2">
+    <li className="grid gap-2 border-b border-rule py-3">
       <span>
-        Link for {toName} · not accepted yet · works until {expires}
+        Link for {toName}: not accepted yet. It works until {expires}.
       </span>
       <button
         type="button"
-        className="btn btn-quiet"
+        className="btn btn-quiet btn-big justify-self-start"
         disabled={pending}
         onClick={() =>
           start(async () => {
-            await revokeInviteAction(id);
+            const r = await revokeInviteAction(id).catch(() => ({ ok: false as const, error: "That didn't work. Please try again." }));
+            if (!r.ok) return setError(r.error);
             router.refresh();
           })
         }
       >
-        Turn off
+        Turn off the link for {toName}
       </button>
+      <Err text={error} />
     </li>
   );
 }

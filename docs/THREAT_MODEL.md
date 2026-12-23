@@ -101,3 +101,16 @@ Telling a family "this doesn't match" when the request is genuine could damage a
 - **Helpers.** Helpers can turn off any link in the case. That's intended for a small family circle.
 - **Share URLs.** In production they're built only from `BETTER_AUTH_URL`, never from request headers.
 - **Retention job endpoint.** `handleSchedule` from `@vercel/schedules` 0.1.0 checks that schedule headers are present but doesn't authenticate them. If the route is reachable from outside, anyone could trigger it. It only applies the published retention rules and runs at most 4 times an hour, so the worst case is extra database load. Before the first deploy, test whether it's reachable with forged headers.
+
+
+## My people (added 23 Dec 2026)
+
+| Threat | What stops it | What doesn't |
+|---|---|---|
+| Someone pretends to be a trusted contact | A link the older person sends needs a 6-digit code read out on a call the older person makes; nobody unconfirmed is asked or alerted; 5 wrong codes cancel it. A relative's link has to be accepted on the older person's own phone, with a warning to accept only from someone they know. "Is it really you?" says plainly that it proves the account, not who is on the phone. | If the real contact's phone or account is taken over, HoldLine can't tell. |
+| A relative uses HoldLine to control someone | Nothing is active until the older person accepts. Contacts see only what the older person sends. The Stop alert is off by default and only the older person can switch it on; it never includes the message. No location, balances, read receipts or history are shared. The older person can remove anyone at any time; the contact can't stop them. | HoldLine can't see coercion that happens off the app. |
+| A scammer tells the person to remove their contacts | Removing someone takes a second tap that says this is a warning sign. | They can still remove people; it's their account. |
+| Poisoned messages | Message text is shown to contacts defanged as plain text; names are cleaned of markup, links and bidi characters. The result shown is labelled as what HoldLine showed the older person. | The older person could send an altered result to their own people. |
+| Alert fatigue | Alerts only for asks, answers and (opt-in) Stop results; repeat answers don't re-alert; lock screens show names only. | — |
+| Leaked invite or ask link | Invite tokens are 256-bit, hashed, single-use, 7 days, can be turned off; ask pages open only for the people asked, signed in. Both send no-referrer and aren't indexed or cached. | — |
+| Push endpoints used to reach internal addresses | https and known browser push services only, checked on save and on send. | — |

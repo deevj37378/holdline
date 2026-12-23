@@ -185,3 +185,39 @@ Two read-only review agents. Every fix below has a test unless marked.
 | 6 | Advice is the same for every organisation; no "report it" step | Partly: when a known organisation is found, the action names its real address. A sourced reporting step per country is not done yet (needs official numbers, e.g. UK 7726, confirmed on an official page). |
 | 7 | Focus lost between call questions | Fixed: focus moves to each question. |
 | 8 | Some text under 22px and targets under 56px | Fixed for quotes, result label, header, footer links and the Remove button. |
+
+## Product Phase 2 (My people) reviews, 23 Dec 2026
+
+Two read-only subagents; neither edited files.
+
+### Security and privacy
+
+| Sev | Finding | Outcome |
+|---|---|---|
+| Medium | The three-person cap and the duplicate check could race: two links accepted at once both pass | Fixed: per-holder advisory lock inside the accept transaction, plus a partial unique index on the active pair. Integration test accepts two links concurrently. |
+| Medium | Guest upgrade didn't move My people tables, stranding a circle the older person couldn't manage | Fixed: trusted_contact, people_invite, ask, push_subscription, check_history added; duplicate or self connections ended first. New test reads every foreign key to `user` from the database and fails if one isn't transferred. |
+| Medium | An invitation link is a bearer token: whoever opens a forwarded link becomes "Anna" | Fixed: a link the older person sent needs a 6-digit code, shown to the new contact and typed by the older person after a call they make. Unconfirmed people are never asked or alerted; 5 wrong codes cancel it. A relative's invitation, accepted on the older person's own phone, warns "Only accept if you know them". |
+| Low-Med | The result a helper sees comes from the older person's client, shown as "HoldLine said" | Relabelled "What HoldLine showed Mum". Re-running the check server-side was rejected (doubles AI spend); see DECISIONS. |
+| Low | Push subscription survives sign-out | Fixed: sign-out removes this phone's subscription. |
+| Low | Answers accepted after 30 days; every repeat answer pushes | Fixed: age check; push only when the answer changes. |
+| Low | Names could carry bidi/zero-width characters | Fixed in cleanName. |
+| Low | Notification URL check accepted `//host` | Fixed in send.ts and sw.js; the service worker only opens same-origin pages. |
+| Low | Used invites and ended connections kept names forever | Fixed: purged after 90 days. |
+| — | Passkey rpID is the production host, so passkeys don't work on preview URLs | Accepted; noted. |
+
+### A worried 74-year-old on a phone (and her daughter)
+
+| # | Finding | Outcome |
+|---|---|---|
+| 1 | Join page grammar ("you chooses") | Fixed: separate wording per role |
+| 2 | "Looks fine" / "I'll call you" gave no next step | Fixed: "That's their view, not a guarantee…"; "Until they do, don't click, pay or reply" |
+| 3 | Green border on "Don't do it" / "Not me" | Fixed: danger border for those, neutral otherwise |
+| 4 | "Is it really you, Sam?" unclear, holder page heading confusing | Fixed: "Ask Sam: are you contacting me right now?", "You asked Sam: is it really you?", plus "While you wait" advice |
+| 5 | Nobody-answered route gave card advice for a family call | Fixed: separate route for Is it really you |
+| 6 | Page silently stopped updating / ignored server errors | Fixed: stopped and trouble states |
+| 7 | Jargon status lines with "·" | Fixed: plain sentences |
+| 8 | Too many decisions on My people | Helper sections folded into "Helping someone else?" when the person only has trusted people |
+| 9–10 | Tap targets under 56px, 18px text on her screens | Fixed across My people, ask, alerts |
+| 11 | No confirmation after accepting or toggling the alert; ignored errors | Fixed |
+| 12 | Alert setup: no try/catch, vague settings path | Fixed; iPhone and Android paths spelled out |
+| 13–15 | Alarming "used link" text, swappable name labels, Accept didn't say it signs in | Fixed |

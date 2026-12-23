@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { acceptInviteAction } from "@/app/people/actions";
 
 export function AcceptInvite({ token, label, signedIn }: { token: string; label: string; signedIn: boolean }) {
@@ -19,19 +20,37 @@ export function AcceptInvite({ token, label, signedIn }: { token: string; label:
             setError(null);
             const r = await acceptInviteAction(token);
             if (!r.ok) return setError(r.error);
-            router.push("/people?joined=1");
+            // Signing in re-renders this page, which then shows the next step (and the code, if there is one).
+            if (!r.code) router.push("/people?joined=1");
             router.refresh();
           })
         }
       >
         {pending ? "One moment…" : label}
       </button>
-      {!signedIn && <p className="text-[1rem] text-ink-soft">No password needed. This phone stays signed in.</p>}
+      {!signedIn && <p>Accepting signs you in on this phone. No password needed, and it stays signed in.</p>}
       {error && (
         <p role="alert" className="text-danger">
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** What a new contact reads out when the older person calls them. */
+export function ShowCode({ code }: { code: string }) {
+  return (
+    <div role="status" className="card grid gap-3 border-2 border-ink p-5">
+      <p className="text-[1.3rem] font-bold">One more step</p>
+      <p>They&apos;ll call you to check it&apos;s really you. When they ask, read them this code:</p>
+      <p className="text-[2.4rem] font-bold tracking-[0.2em]" aria-label={code.split("").join(" ")}>
+        {code.slice(0, 3)} {code.slice(3)}
+      </p>
+      <p>Only read it to them, on a call. You can see it again on My people until they&apos;ve typed it in.</p>
+      <Link href="/people?joined=1" className="btn btn-primary btn-big justify-self-start">
+        Go to My people
+      </Link>
     </div>
   );
 }

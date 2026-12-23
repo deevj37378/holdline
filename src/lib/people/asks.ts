@@ -195,16 +195,17 @@ export async function contactAsk(askId: string, userId: string): Promise<Contact
 }
 
 export async function answerAsk(askId: string, userId: string, answer: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
-  const [row] = await db.select({ kind: a.kind, holderId: a.holderId }).from(a).where(eq(a.id, askId));
-  if (!row) return { ok: false, error: "This request isn't available." };
+  const [row] = await db.select({ kind: a.kind, holderId: a.holderId, createdAt: a.createdAt }).from(a).where(eq(a.id, askId));
+  if (!row || row.createdAt < new Date(Date.now() - ASK_DAYS * 86_400_000)) return { ok: false, error: "This request isn't available." };
   const allowed: readonly string[] = row.kind === "check" ? CHECK_ANSWERS : YOU_ANSWERS;
   if (typeof answer !== "string" || !allowed.includes(answer)) return { ok: false, error: "Choose one of the answers." };
   const [mine] = await db
-    .select({ targetId: at.id, contactName: tc.contactName })
+    .select({ targetId: at.id, contactName: tc.contactName, current: at.answer })
     .from(at)
     .innerJoin(tc, eq(tc.id, at.contactRowId))
     .where(and(eq(at.askId, askId), eq(tc.contactId, userId), isNull(tc.removedAt), isNotNull(at.askedAt)));
   if (!mine) return { ok: false, error: "This request isn't available." };
+  if (mine.current === answer) return { ok: true };
   await db.update(at).set({ answer, answeredAt: new Date() }).where(eq(at.id, mine.targetId));
   await pushToUser(row.holderId, { title: "HoldLine", body: `${mine.contactName} answered`, url: `/asks/${askId}`, tag: `ask-${askId}` });
   return { ok: true };
