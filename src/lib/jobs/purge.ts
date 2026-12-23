@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { purgeAsks } from "@/lib/people/asks";
 
 export const RETENTION_DAYS = 90;
 /** Sample copies are for trying things out; they go sooner. */
@@ -31,8 +32,15 @@ export async function purgeExpired(now = new Date()) {
         // Idle means no session used within the retention period, not just "signed up long ago".
         sql`not exists (select 1 from session s where s.user_id = ${schema.user.id} and s.updated_at >= ${cutoff.toISOString()}::timestamptz)`,
         sql`not exists (select 1 from case_member m where m.user_id = ${schema.user.id})`,
+        // Never someone who is in a circle: they'd lose their people without being told.
+        sql`not exists (select 1 from trusted_contact c where (c.holder_id = ${schema.user.id} or c.contact_id = ${schema.user.id}) and c.removed_at is null)`,
+        sql`not exists (select 1 from passkey p where p.user_id = ${schema.user.id})`,
       ),
     )
     .returning({ id: schema.user.id });
-  return { cases: cases.length, sessions: sessions.length, rateCounters: counters.length, guests: guests.length };
+  // Saved asks (encrypted message text) go after 30 days.
+  const asks = await purgeAsks(now);
+  // Push subscriptions that haven't worked for 90 days.
+  await db.delete(schema.pushSubscription).where(and(lt(schema.pushSubscription.createdAt, cutoff), or(sql`${schema.pushSubscription.lastOkAt} is null`, lt(schema.pushSubscription.lastOkAt, cutoff))));
+  return { asks, cases: cases.length, sessions: sessions.length, rateCounters: counters.length, guests: guests.length };
 }

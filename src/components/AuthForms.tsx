@@ -110,3 +110,38 @@ export function SignOutButton() {
     </button>
   );
 }
+
+/** The way back in on a new phone, for people who made a passkey on My people. */
+export function PasskeySignIn({ next = "/people" }: { next?: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <div className="grid gap-2">
+      <button
+        type="button"
+        className="btn btn-primary btn-big w-full"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError(null);
+          const r = await authClient.signIn.passkey().catch(() => ({ error: { message: "" } }));
+          if (r?.error) {
+            setError("That didn't work. If you haven't made a passkey yet, use your email and password below.");
+            setBusy(false);
+            return;
+          }
+          router.push(next);
+          router.refresh();
+        }}
+      >
+        {busy ? "One moment…" : "Sign in with a passkey"}
+      </button>
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

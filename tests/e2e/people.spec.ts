@@ -1,0 +1,119 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+
+const shot = (name: string, project: string) => `screenshots/${name}-${project}.png`;
+
+async function phone(browser: Browser, project: string) {
+  const ctx = await browser.newContext(project === "phone" ? { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 900 } });
+  return ctx.newPage();
+}
+
+async function inviteLink(page: Page) {
+  const sr = page.locator(".sr-only", { hasText: "Link:" });
+  const text = (await sr.textContent()) ?? "";
+  return text.replace(/^.*Link:\s*/, "").trim();
+}
+
+test("two people: invite, accept, ask, answer without a refresh, and Is it really you?", async ({ browser }, info) => {
+  const mum = await phone(browser, info.project.name);
+  const anna = await phone(browser, info.project.name);
+
+  // The older person invites Anna. Nothing is shared yet.
+  await mum.goto("/people");
+  await mum.screenshot({ path: shot("people-empty", info.project.name), fullPage: true });
+  await mum.getByRole("button", { name: "Add someone I trust" }).click();
+  await mum.getByLabel("Their name, as you call them").fill("Anna");
+  await mum.getByLabel("Your name, as they call you (for example Mum)").fill("Mum");
+  await mum.getByRole("button", { name: "Make the link" }).click();
+  await expect(mum.getByText("Send this from your phone:")).toBeVisible();
+  const url = await inviteLink(mum);
+  expect(url).toMatch(/\/join\/[A-Za-z0-9_-]{43}$/);
+
+  // Anna opens it on her own phone: opening changes nothing; Accept does.
+  await anna.goto(new URL(url).pathname);
+  await expect(anna.getByRole("heading", { name: "Mum would like you to be one of their trusted people" })).toBeVisible();
+  await expect(anna.getByText("What you'll never see")).toBeVisible();
+  await anna.screenshot({ path: shot("people-join", info.project.name), fullPage: true });
+  await anna.getByRole("button", { name: "Accept: I'll help Mum" }).click();
+  await anna.waitForURL(/\/people/);
+  await expect(anna.getByRole("heading", { name: "People I help" })).toBeVisible();
+  await expect(anna.locator("li", { hasText: "Mum" }).first()).toBeVisible();
+
+  // The same link can't be used again.
+  await anna.goto(new URL(url).pathname);
+  await expect(anna.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+
+  // Mum checks a message and asks Anna in one tap.
+  await mum.goto("/people");
+  await expect(mum.getByText("Anna", { exact: true })).toBeVisible();
+  await mum.goto("/");
+  await mum.getByRole("textbox").first().fill("Hi Mum, I dropped my phone, this is my new number. Can you send £300 today? Don't tell Dad.");
+  await mum.getByRole("button", { name: /^Check/ }).first().click();
+  await mum.getByRole("button", { name: "Ask Anna" }).click();
+  await mum.waitForURL(/\/asks\//);
+  await expect(mum.getByText("Anna:")).toBeVisible();
+  await expect(mum.getByText("hasn't turned on alerts")).toBeVisible();
+  // The second route is always there.
+  await expect(mum.getByRole("link", { name: "WhatsApp" })).toBeVisible();
+  await mum.screenshot({ path: shot("ask-waiting", info.project.name), fullPage: true });
+
+  // Anna sees it waiting, reads the message and answers.
+  await anna.goto("/people");
+  await anna.getByRole("link", { name: "Mum would like your help" }).click();
+  await expect(anna.getByRole("heading", { name: "The message they checked" })).toBeVisible();
+  await expect(anna.locator("p", { hasText: "I dropped my phone" })).toBeVisible();
+  await anna.screenshot({ path: shot("ask-contact", info.project.name), fullPage: true });
+  await anna.getByRole("button", { name: "Don't do it" }).click();
+  await expect(anna.getByText("Sent: “Don't do it”")).toBeVisible();
+
+  // Mum's page updates by itself.
+  await expect(mum.getByText("Anna says: Don't do it.")).toBeVisible({ timeout: 15_000 });
+  await mum.screenshot({ path: shot("ask-answered", info.project.name), fullPage: true });
+
+  // Is it really you?
+  await mum.goto("/people");
+  await mum.getByRole("button", { name: "Is it really you, Anna?" }).click();
+  await mum.waitForURL(/\/asks\//);
+  await anna.goto("/people");
+  await anna.getByRole("link", { name: "Mum: is it really you?" }).click();
+  await anna.getByRole("button", { name: "No, it isn't me" }).click();
+  await expect(mum.getByText("Anna says it isn't them.")).toBeVisible({ timeout: 15_000 });
+  await mum.screenshot({ path: shot("is-it-you", info.project.name), fullPage: true });
+
+  // A stranger sees nothing.
+  const stranger = await phone(browser, info.project.name);
+  await stranger.goto(new URL(mum.url()).pathname);
+  await expect(stranger.getByRole("heading", { name: "This isn't available" })).toBeVisible();
+
+  // Mum removes Anna; Anna then sees nothing.
+  const askPath = new URL(mum.url()).pathname;
+  await mum.goto("/people");
+  await mum.getByRole("button", { name: "Remove Anna" }).click();
+  await expect(mum.getByText("that's a warning sign")).toBeVisible();
+  await mum.getByRole("button", { name: "Yes, remove Anna" }).click();
+  await expect(mum.getByRole("button", { name: "Remove Anna" })).toHaveCount(0);
+  await anna.goto(askPath);
+  await expect(anna.getByRole("heading", { name: "This isn't available" })).toBeVisible();
+});
+
+test("a relative can start it, but nothing is active until the older person accepts", async ({ browser }, info) => {
+  const relative = await phone(browser, info.project.name);
+  const older = await phone(browser, info.project.name);
+  await relative.goto("/people");
+  await relative.getByRole("button", { name: "Set up HoldLine for someone" }).click();
+  await relative.getByLabel("Their name, as you call them (for example Mum)").fill("Dad");
+  await relative.getByLabel("Your name, as they call you").fill("Sam");
+  await relative.getByRole("button", { name: "Make the link" }).click();
+  const url = await inviteLink(relative);
+  // The relative opening their own link can't accept it.
+  await relative.goto(new URL(url).pathname);
+  await expect(relative.getByRole("heading", { name: "This link is for Dad" })).toBeVisible();
+
+  await older.goto(new URL(url).pathname);
+  await expect(older.getByRole("heading", { name: "Sam would like to be one of your trusted people" })).toBeVisible();
+  await expect(older.getByText("No password needed")).toBeVisible();
+  await older.getByRole("button", { name: "Accept: add Sam" }).click();
+  await older.waitForURL(/\/people/);
+  await expect(older.getByText("Sam", { exact: true })).toBeVisible();
+  await expect(older.getByRole("heading", { name: "Alerts on this phone" })).toBeVisible();
+  await older.screenshot({ path: shot("people-holder", info.project.name), fullPage: true });
+});

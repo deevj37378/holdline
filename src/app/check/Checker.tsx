@@ -5,6 +5,7 @@ import Link from "next/link";
 import { checkMessageAction, type CheckReply } from "./actions";
 import { CallQuestions } from "./CallQuestions";
 import { ResultView } from "./ResultView";
+import { AskBox, type AskPerson } from "./AskBox";
 import type { CheckView } from "@/lib/check/present";
 
 const subscribeOnline = (cb: () => void) => {
@@ -19,11 +20,12 @@ const subscribeOnline = (cb: () => void) => {
 type Mode = "message" | "call";
 
 /** The home screen. Nothing typed or attached is saved; it goes to the server once, for this check. */
-export function Checker({ initialText = "" }: { initialText?: string }) {
+export function Checker({ initialText = "", people = [] }: { initialText?: string; people?: AskPerson[] }) {
   const [mode, setMode] = useState<Mode>("message");
   const [text, setText] = useState(initialText);
   const [files, setFiles] = useState<File[]>([]);
   const [view, setView] = useState<CheckView | null>(null);
+  const [alerted, setAlerted] = useState<{ name: string; status: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
@@ -44,8 +46,10 @@ export function Checker({ initialText = "" }: { initialText?: string }) {
   }
 
   function done(r: CheckReply) {
-    if (r.ok) setView(r.view);
-    else setError(r.error);
+    if (r.ok) {
+      setView(r.view);
+      setAlerted(r.alerted ?? []);
+    } else setError(r.error);
   }
 
   function submit(e: React.FormEvent) {
@@ -68,6 +72,12 @@ export function Checker({ initialText = "" }: { initialText?: string }) {
     return (
       <div className="grid gap-6">
         <ResultView view={view} headingRef={headingRef} />
+        {alerted.length > 0 && (
+          <p role="status" className="card p-4">
+            {alerted.map((a) => `${a.name}: ${a.status === "sent" ? "told that this said Stop" : a.status === "no_device" ? "couldn't be told (alerts aren't on for them)" : "the alert didn't go through"}`).join(". ")}.
+          </p>
+        )}
+        <AskBox people={people} view={view} text={mode === "call" ? "" : text} kind={mode} />
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={reset}>
           Check something else
         </button>

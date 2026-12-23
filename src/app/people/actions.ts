@@ -1,0 +1,159 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { and, eq } from "drizzle-orm";
+import { db, schema } from "@/db";
+import { auth, getSession } from "@/lib/auth";
+import { hit } from "@/lib/ai/guard";
+import { clientIp, siteOrigin } from "@/lib/request";
+import { acceptInvite, cleanName, createInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
+import { answerAsk, AskPayload, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
+import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
+
+type Reply<T = object> = ({ ok: true } & T) | { ok: false; error: string };
+const BUSY = "That's a lot in a short time. Please wait a few minutes and try again.";
+const prod = process.env.NODE_ENV === "production";
+
+/** Signs this device in without a password if it isn't already. The older person never needs one. */
+async function userOrGuest(): Promise<string | null> {
+  const s = await getSession().catch(() => null);
+  if (s) return s.user.id;
+  const ip = (await clientIp()) ?? "unknown";
+  if (!(await hit("guest_people", ip, prod ? 10 : 1000))) return null;
+  const r = await auth.api.signInAnonymous({ headers: await headers() }).catch(() => null);
+  return r?.user.id ?? null;
+}
+
+async function me(): Promise<string | null> {
+  const s = await getSession().catch(() => null);
+  return s?.user.id ?? null;
+}
+
+export async function createInviteAction(input: { kind: InviteKind; fromName: string; toName: string }): Promise<Reply<{ url: string; message: string }>> {
+  if (input.kind !== "contact_invite" && input.kind !== "holder_invite") return { ok: false, error: "Something was missing." };
+  const fromName = cleanName(input.fromName);
+  const toName = cleanName(input.toName);
+  if (!fromName || !toName) return { ok: false, error: "Please fill in both names." };
+  const userId = await userOrGuest();
+  if (!userId) return { ok: false, error: BUSY };
+  if (!(await hit("people_invite", userId, prod ? 10 : 1000))) return { ok: false, error: BUSY };
+  const r = await createInvite(userId, input.kind, fromName, toName);
+  if (!r.ok) return r;
+  const url = `${await siteOrigin()}/join/${r.token}`;
+  const message =
+    input.kind === "contact_invite"
+      ? `Hi ${toName}, I'm using HoldLine to check messages and calls before I reply. Would you be one of the people I can ask? ${url}`
+      : `Hi ${toName}, this sets up HoldLine so you can ask me about a message or call before you reply or pay. Nothing happens until you open it and say yes. ${url}`;
+  revalidatePath("/people");
+  return { ok: true, url, message };
+}
+
+export async function acceptInviteAction(token: string): Promise<Reply<{ role: "holder" | "contact" }>> {
+  const userId = await userOrGuest();
+  if (!userId) return { ok: false, error: BUSY };
+  if (!(await hit("people_accept", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
+  const r = await acceptInvite(token, userId);
+  revalidatePath("/people");
+  return r;
+}
+
+export async function removeConnectionAction(rowId: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof rowId !== "string") return { ok: false, error: "Please sign in again." };
+  const ok = await removeConnection(rowId, userId);
+  revalidatePath("/people");
+  return ok ? { ok: true } : { ok: false, error: "That connection was already removed." };
+}
+
+export async function setAlertAction(rowId: string, on: boolean): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof rowId !== "string") return { ok: false, error: "Please sign in again." };
+  const ok = await setAlertOnStop(rowId, userId, on === true);
+  revalidatePath("/people");
+  return ok ? { ok: true } : { ok: false, error: "Only the person who added them can change this." };
+}
+
+export async function revokeInviteAction(inviteId: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof inviteId !== "string") return { ok: false, error: "Please sign in again." };
+  await revokeInvite(inviteId, userId);
+  revalidatePath("/people");
+  return { ok: true };
+}
+
+/** Saves this device for alerts. The endpoint must be a real browser push service. */
+export async function savePushAction(sub: { endpoint?: unknown; keys?: unknown }): Promise<Reply> {
+  const userId = await me();
+  if (!userId) return { ok: false, error: "Please sign in again." };
+  if (!(await hit("push_save", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
+  if (!validPushEndpoint(sub?.endpoint) || !validKeys(sub?.keys)) return { ok: false, error: "This browser's alert service isn't one HoldLine can use." };
+  const { p256dh, auth: authKey } = sub.keys;
+  await db
+    .insert(schema.pushSubscription)
+    .values({ id: crypto.randomUUID(), userId, endpoint: sub.endpoint, p256dh, auth: authKey })
+    .onConflictDoUpdate({ target: schema.pushSubscription.endpoint, set: { userId, p256dh, auth: authKey, createdAt: new Date() } });
+  return { ok: true };
+}
+
+export async function removePushAction(endpoint: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof endpoint !== "string") return { ok: false, error: "Please sign in again." };
+  await db.delete(schema.pushSubscription).where(and(eq(schema.pushSubscription.endpoint, endpoint), eq(schema.pushSubscription.userId, userId)));
+  return { ok: true };
+}
+
+/** Sends a check to one person (then the next after 10 minutes) or to everyone. */
+export async function askAction(input: { payload: unknown; mode: unknown; firstRowId?: unknown }): Promise<Reply<{ id: string }>> {
+  const userId = await me();
+  if (!userId) return { ok: false, error: "Add someone you trust first, on My people." };
+  if (!(await hit("ask_create", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
+  const p = AskPayload.safeParse(input?.payload);
+  if (!p.success) return { ok: false, error: "This check couldn't be sent. Please check it again and retry." };
+  const mode = input.mode === "all" ? "all" : "one_by_one";
+  const first = typeof input.firstRowId === "string" ? input.firstRowId : undefined;
+  return createCheckAsk(userId, p.data, mode, first);
+}
+
+export async function isItYouAction(rowId: string): Promise<Reply<{ id: string }>> {
+  const userId = await me();
+  if (!userId || typeof rowId !== "string") return { ok: false, error: "Please sign in again." };
+  if (!(await hit("ask_create", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
+  return createIsItYou(userId, rowId);
+}
+
+export async function answerAction(askId: string, answer: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof askId !== "string") return { ok: false, error: "Please sign in again." };
+  if (!(await hit("ask_answer", userId, prod ? 60 : 1000))) return { ok: false, error: BUSY };
+  return answerAsk(askId, userId, answer);
+}
+
+export async function deleteAskAction(askId: string): Promise<Reply> {
+  const userId = await me();
+  if (!userId || typeof askId !== "string") return { ok: false, error: "Please sign in again." };
+  await deleteAsk(askId, userId);
+  revalidatePath("/people");
+  return { ok: true };
+}
+
+/** After a passkey is added, the account is no longer a throwaway guest account. */
+export async function passkeyAddedAction(): Promise<Reply> {
+  const userId = await me();
+  if (!userId) return { ok: false, error: "Please sign in again." };
+  const [pk] = await db.select({ id: schema.passkey.id }).from(schema.passkey).where(eq(schema.passkey.userId, userId)).limit(1);
+  if (!pk) return { ok: false, error: "The passkey wasn't saved. Please try again." };
+  await db.update(schema.user).set({ isAnonymous: false }).where(eq(schema.user.id, userId));
+  revalidatePath("/people");
+  return { ok: true };
+}
+
+/** Sends a test alert to the person's own devices, so they can see alerts work before they need one. */
+export async function testPushAction(): Promise<Reply<{ status: string }>> {
+  const userId = await me();
+  if (!userId) return { ok: false, error: "Please sign in again." };
+  if (!(await hit("push_test", userId, prod ? 10 : 1000))) return { ok: false, error: BUSY };
+  const { pushToUser } = await import("@/lib/push/send");
+  const status = await pushToUser(userId, { title: "HoldLine", body: "Test alert: alerts work on this phone", url: "/people", tag: "test" });
+  return { ok: true, status };
+}

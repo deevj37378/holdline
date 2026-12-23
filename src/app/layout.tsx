@@ -16,6 +16,8 @@ export const metadata: Metadata = {
   description: "Before you click, pay or reply, check with HoldLine.",
   // Stop phones turning scammers' numbers and addresses into tap-to-call links.
   formatDetection: { telephone: false, email: false, address: false },
+  appleWebApp: { capable: true, title: "HoldLine", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

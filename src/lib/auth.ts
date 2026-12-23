@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { anonymous } from "better-auth/plugins/anonymous";
 import { nextCookies } from "better-auth/next-js";
+import { passkey } from "@better-auth/passkey";
 import { headers } from "next/headers";
 import { db, schema } from "@/db";
 import { transferGuestData } from "@/lib/guest";
@@ -20,6 +21,7 @@ export const auth = betterAuth({
       account: schema.account,
       verification: schema.verification,
       rateLimit: schema.authRateLimit,
+      passkey: schema.passkey,
     },
   }),
   emailAndPassword: {
@@ -59,6 +61,8 @@ export const auth = betterAuth({
         await transferGuestData(anonymousUser.user.id, newUser.user.id);
       },
     }),
+    // A passkey is the easy way back in: no password to remember, synced by the phone's own account.
+    passkey({ rpName: "HoldLine", rpID: new URL(baseURL).hostname }),
     nextCookies(),
   ],
 });

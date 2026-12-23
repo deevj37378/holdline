@@ -132,7 +132,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
           ))}
         </ul>
         <p className="mt-3 text-[1rem] text-ink-soft">
-          We never open links in what you check. Nothing you checked was saved. This isn&apos;t legal or financial advice, and no check can prove a message is genuine.
+          We never open links in what you check. What you checked wasn&apos;t saved; if you&apos;re signed in, your history keeps only the date, the kind of check and the result. This isn&apos;t legal or financial advice, and no check can prove a message is genuine.
         </p>
         {google && (
           <p className="mt-2 text-[1rem] text-ink-soft">

@@ -14,5 +14,11 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_NO_SERVER
     ? undefined
-    : { command: `npx next dev -p ${port}`, url: `http://localhost:${port}`, reuseExistingServer: true, timeout: 120_000 },
+    : {
+        // Fixed conditions: real provider keys from .env.local are blanked, so tests never call outside services.
+        command: `CLOUDFLARE_API_TOKEN= CLOUDFLARE_ACCOUNT_ID= SAFE_BROWSING_KEY= SAFE_BROWSING_API_KEY= GROQ_API_KEY= ANTHROPIC_API_KEY= GEMINI_API_KEY= VAPID_PRIVATE_KEY= npx next dev -p ${port}`,
+        url: `http://localhost:${port}`,
+        reuseExistingServer: false,
+        timeout: 120_000,
+      },
 });

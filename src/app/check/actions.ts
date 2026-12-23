@@ -1,5 +1,9 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
+import { db, schema } from "@/db";
+import { alertStop } from "@/lib/people/asks";
+
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
 import { hit } from "@/lib/ai/guard";
@@ -12,7 +16,7 @@ import { rdapLookup } from "@/lib/checks/rdap";
 import { present, type CheckView } from "@/lib/check/present";
 import { ASKS, CALLER_TYPES, decideCall, WHO_CALLED, YNU } from "@/lib/check/call";
 
-export type CheckReply = { ok: true; view: CheckView } | { ok: false; error: string };
+export type CheckReply = { ok: true; view: CheckView; alerted?: { name: string; status: string }[] } | { ok: false; error: string };
 
 const LIMIT = process.env.NODE_ENV === "production" ? 30 : 2000;
 const BUSY = "That's a lot of checks in a short time. Please wait a few minutes and try again.";
@@ -21,6 +25,21 @@ async function who() {
   const s = await getSession().catch(() => null);
   const ip = (await clientIp()) ?? "unknown";
   return { userId: s?.user.id ?? null, signedIn: Boolean(s && !(s.user as { isAnonymous?: boolean | null }).isAnonymous), ip };
+}
+
+/**
+ * For signed-in people: history keeps the date, type and result, never the message.
+ * If they turned on "Tell Anna when a check says Stop", Anna is told the result and type.
+ */
+async function afterCheck(userId: string | null, kind: "message" | "call" | "payment", result: string) {
+  if (!userId) return [];
+  try {
+    await db.insert(schema.checkHistory).values({ id: randomUUID(), userId, kind, result });
+    return result === "stop" ? await alertStop(userId, kind) : [];
+  } catch {
+    console.error(JSON.stringify({ check: kind, after: "failed" }));
+    return [];
+  }
 }
 
 async function allowed(userId: string | null, ip: string) {
@@ -55,7 +74,7 @@ export async function checkMessageAction(form: FormData): Promise<CheckReply> {
       { ai, safeBrowsing: (urls) => safeBrowsingLookup(urls), rdap: (domain) => rdapLookup(domain) },
     );
     console.info(JSON.stringify({ check: "message", result: d.result, partial: d.couldntCheckAll, ms: Date.now() - started }));
-    return { ok: true, view: present(d) };
+    return { ok: true, view: present(d), alerted: await afterCheck(userId, "message", d.result) };
   } catch {
     console.error(JSON.stringify({ check: "message", failed: true, ms: Date.now() - started }));
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
@@ -78,7 +97,7 @@ export async function checkCallAction(answers: unknown): Promise<CheckReply> {
     if (!a.success) return { ok: false, error: "Some answers were missing. Please go back and try again." };
     const d = decideCall(a.data);
     console.info(JSON.stringify({ check: "call", result: d.result }));
-    return { ok: true, view: present(d) };
+    return { ok: true, view: present(d), alerted: await afterCheck(userId, "call", d.result) };
   } catch {
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
   }

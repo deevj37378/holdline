@@ -16,6 +16,9 @@ export function proxy(request: NextRequest) {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "connect-src 'self' https://api.pwnedpasswords.com",
+    // 'strict-dynamic' ignores 'self' in script-src, so the push-only service worker needs its own line.
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "media-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
@@ -31,7 +34,8 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
 
-  if (request.nextUrl.pathname.startsWith("/s/")) {
+  // Pages whose URL carries a secret token or private content.
+  if (/^\/(s|join|asks)\//.test(request.nextUrl.pathname)) {
     response.headers.set("Referrer-Policy", "no-referrer");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "private, no-store");
