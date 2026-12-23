@@ -2,7 +2,7 @@
 
 Before you click, pay or reply, check with HoldLine. For an older person and the one to three people they trust: Check, Ask, Protect, Recover. Spec: `PRODUCT_PROMPT.md` (replaces `BUILD_PROMPT.md` where they disagree; sections 5 and 8 of that file still apply).
 
-**Current phase:** 1 (Check) built locally; reviews next. Next: 2 (My people). Preview deploy, Vercel/Neon and GitHub waiting on approval; Cloudflare, Safe Browsing and Resend keys waiting on the user.
+**Current phase:** 1 (Check) done and reviewed. Next: 2 (My people), schema and keys in place. Preview deploy, Vercel/Neon and GitHub waiting on approval; Cloudflare, Safe Browsing and Resend keys waiting on the user.
 
 ## Rules that always apply
 1. **AI reads. Code decides.** The AI finds signals and copies exact quotes. Tested TypeScript chooses every result, alert and next step.
