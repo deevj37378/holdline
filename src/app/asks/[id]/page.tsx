@@ -9,7 +9,7 @@ import { AskStatus } from "./AskStatus";
 import { AnswerButtons } from "./AnswerButtons";
 import { CaseFromAsk } from "./CaseFromAsk";
 
-export const metadata: Metadata = { title: "A request for help", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "A request for help", description: "Open it on your own phone.", openGraph: { title: "HoldLine", description: "Open it on your own phone." }, twitter: { title: "HoldLine", description: "Open it on your own phone." }, robots: { index: false, follow: false } };
 
 const SHAPE: Record<string, string> = { stop: "■ Stop", check_first: "▲ Check first", nothing_found: "● No warning signs found" };
 

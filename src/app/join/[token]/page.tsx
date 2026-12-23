@@ -6,7 +6,7 @@ import { ShowCode } from "./AcceptInvite";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { AcceptInvite } from "./AcceptInvite";
 
-export const metadata: Metadata = { title: "An invitation", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "An invitation", description: "Open it on your own phone.", openGraph: { title: "HoldLine", description: "Open it on your own phone." }, twitter: { title: "HoldLine", description: "Open it on your own phone." }, robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 const PROBLEM: Record<string, string> = {
   used: "This link has already been used. If you didn't accept it yourself, tell the person who sent it and ask for a new one.",

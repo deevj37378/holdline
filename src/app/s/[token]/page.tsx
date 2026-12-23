@@ -6,7 +6,7 @@ import { CheckTogether } from "./CheckTogether";
 import { JoinCircle } from "./JoinCircle";
 
 // Neutral title: the person's screen may be watched.
-export const metadata: Metadata = { title: "A message for you", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "A message for you", description: "Open it on your own phone.", openGraph: { title: "HoldLine", description: "Open it on your own phone." }, twitter: { title: "HoldLine", description: "Open it on your own phone." }, robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 export default async function SharePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

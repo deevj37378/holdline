@@ -242,6 +242,9 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
         <Link href="/install" className="inline-flex min-h-12 items-center font-semibold">
           Put HoldLine on your phone →
         </Link>
+        <Link href="/how-it-works" className="inline-flex min-h-12 items-center font-semibold">
+          How HoldLine works →
+        </Link>
       </div>
     </form>
   );

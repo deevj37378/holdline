@@ -14,7 +14,16 @@ const atkinson = Atkinson_Hyperlegible_Next({
 
 export const metadata: Metadata = {
   title: { default: "HoldLine", template: "%s · HoldLine" },
-  description: "Before you click, pay or reply, check with HoldLine.",
+  description: "Before you click, pay or reply, check with HoldLine. Paste a message, link or screenshot and get a plain answer with the exact words that worry us, then bring in someone you trust. Free, no sign-up.",
+  metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "https://holdline-pi.vercel.app"),
+  applicationName: "HoldLine",
+  openGraph: {
+    type: "website",
+    siteName: "HoldLine",
+    title: "HoldLine: check before you click, pay or reply",
+    description: "Paste a message, link or screenshot. HoldLine shows the exact words that worry it, and helps you bring in someone you trust.",
+  },
+  twitter: { card: "summary_large_image", title: "HoldLine: check before you click, pay or reply" },
   // Stop phones turning scammers' numbers and addresses into tap-to-call links.
   formatDetection: { telephone: false, email: false, address: false },
   appleWebApp: { capable: true, title: "HoldLine", statusBarStyle: "default" },

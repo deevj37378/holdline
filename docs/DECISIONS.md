@@ -77,3 +77,6 @@ A trusted person can't copy what they were sent into a case until the older pers
 
 ## 24 Dec 2026: password check moved inside its Protect job
 The stage-6 review found two tasks on one screen and a link that went nowhere. The check now sits inside "Check whether a password has leaked", after the two-step sign-in jobs. It is reached only after the three Protect questions.
+
+## 24 Dec 2026: personal links get a plain preview
+The home preview shows a real Stop result. Check-it-together, ask and invitation links are sent by WhatsApp or text, and a scammer may be watching the screen, so their preview is only "HoldLine" on a plain background, with "Open it on your own phone."

@@ -73,11 +73,11 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 
 ## Stage 8. Finish the whole product
 - [ ] 8.1 English, Spanish, Hindi for Check, results, My people, Pause before you pay, Help now (marked machine translated)
-- [ ] 8.2 One-line first visit; "How it works" page
+- [x] 8.2 One-line first visit; "How it works" page — home keeps its one line, no tour; /how-it-works has four real steps and "What HoldLine can't do", linked from home and the footer; e2e preview.spec
 - [ ] 8.3 Empty, loading, offline, failed, nobody-answered states; 404 and error page
 - [ ] 8.4 Accessibility: keyboard, reading order, 200% at 375px, reduced motion, automated checks; 22px / 56px
 - [ ] 8.5 Speed: home usable < 3 s on slow 3G; code result doesn't wait > 10 s for AI
-- [ ] 8.6 Link preview title, description and image
+- [x] 8.6 Link preview title, description and image — image is a real screenshot of a Stop result (made-up message), with title and description; personal links (/s, /asks, /join) preview only "HoldLine" with a plain image, so a watching scammer sees nothing alarming; e2e preview.spec checks both
 
 ## Stage 9. Prove it and hand it over
 - [ ] 9.1 Evidence page: least flattering numbers first; dev, review, held-out separately
