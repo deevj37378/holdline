@@ -1,204 +1,129 @@
 /**
- * HoldLine evaluation runner. Results are committed as JSON in evals/results
- * and rendered on /evidence.
- *
- *   npm run eval                 # code-only parts (no AI, no cost)
- *   npm run eval -- --ai         # also the AI parts (needs GEMINI_API_KEY or ANTHROPIC_API_KEY; asks for --yes-spend above $5)
- *                                Stories must be made up: on the free tier Google may read them.
- *   npm run eval -- --set heldout --ai   # once, at the freeze
+ * Message-check evaluation. `npm run eval` runs code only; `npm run eval -- --ai` adds the AI.
+ * `--label first-run` also writes results under that name (used once, before any tuning).
+ * Results go to evals/results and are shown on /evidence. Nothing is ever tuned on evals/messages/heldout.json.
  */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { runCheck, type AiOutcome } from "@/lib/check/run";
+import type { Result } from "@/lib/check/decide";
 
-process.env.AI_USER_CALLS_PER_HOUR ??= "1000";
-process.env.AI_IP_CALLS_PER_HOUR ??= "1000";
-process.env.AI_NO_FALLBACK = "1"; // One model per run, so the results describe that model.
-
-const args = new Set(process.argv.slice(2));
-const set = process.argv.includes("--set") ? process.argv[process.argv.indexOf("--set") + 1] : "dev";
-const withAi = args.has("--ai");
+const args = process.argv.slice(2);
+const useAi = args.includes("--ai");
+const label = args.includes("--label") ? args[args.indexOf("--label") + 1] : null;
 const OUT = "evals/results";
+mkdirSync(OUT, { recursive: true });
 
-type GoldClaim = { quote: string; source: "notes" | "messages"; speakerOrgType: string; speakerOrgName: string | null; requestedAction: string; paymentMethod: string; expect: "contradicted" | "not_contradicted"; note?: string };
-type Story = { id: string; kind: "scam" | "genuine"; title: string; personName: string; notes: string; messages: string; keyClaims: GoldClaim[] };
+type Item = { id: string; lang: string; channel: string; country: string; kind: "scam" | "genuine"; category: string; text: string; why: string };
+type MessageSet = { writtenBy: string; writtenOn: string; items: Item[] };
+type AiFn = (text: string, hasImages: boolean) => Promise<AiOutcome>;
 
-const write = (name: string, data: unknown) => writeFileSync(`${OUT}/${name}.json`, JSON.stringify({ ranAt: new Date().toISOString(), ...(data as object) }, null, 2) + "\n");
-const pct = (n: number, d: number) => (d ? Math.round((n / d) * 1000) / 10 : null);
+const RESULTS: Result[] = ["stop", "check_first", "nothing_found"];
 
-async function main() {
-  const { processChecks, domainCheck } = await import("@/lib/checks/run");
-  const { rdapLookup } = await import("@/lib/checks/rdap");
-  const { combineStatuses } = await import("@/lib/checks/status");
-  const { claimDomains } = await import("@/lib/cases/draft");
-  const { detectInjection } = await import("@/lib/text/injection");
+async function aiFor(): Promise<AiFn> {
+  if (!useAi) return async () => ({ ran: false, reason: "off" });
+  const { readForCheck } = await import("@/lib/ai/check");
+  return async (text) => {
+    const r = await readForCheck({ text, images: [], userId: "eval-runner", signedIn: true, ip: null });
+    return r.ok ? { ran: true, reading: r.data } : { ran: false, reason: "failed", message: r.reason };
+  };
+}
 
-  const file = `evals/${set}/stories.json`;
+function write(name: string, data: object) {
+  const body = JSON.stringify({ ranAt: new Date().toISOString(), ...data }, null, 1) + "\n";
+  writeFileSync(`${OUT}/${name}.json`, body);
+  if (label) writeFileSync(`${OUT}/${label}-${name}.json`, body);
+}
+
+const deps = (ai: AiFn) => ({ ai, safeBrowsing: "skip" as const, rdap: "skip" as const });
+
+async function evalSet(file: string, name: string, ai: AiFn) {
   if (!existsSync(file)) {
-    write(`claims-${set}`, { status: "not_run", reason: `No ${set} set has been supplied yet.` });
-    console.log(`No ${file}; recorded as not run.`);
+    write(name, { status: "not_run", reason: `${file} hasn't been supplied yet.` });
     return;
   }
-  const stories: Story[] = JSON.parse(readFileSync(file, "utf8")).stories;
-
-  // Statuses for a list of structured claims, exactly as the product computes them.
-  async function statusesFor(claims: { quote: string; speakerOrgType: string; speakerOrgName: string | null; requestedAction: string; paymentMethod: string }[]) {
-    const out: string[] = [];
-    for (const c of claims) {
-      const fields = c as Parameters<typeof processChecks>[0];
-      const checks = [...processChecks(fields)];
-      for (const d of claimDomains(c.quote)) checks.push(domainCheck(d, await rdapLookup(d)));
-      out.push(combineStatuses(checks.map((k) => k.status)));
-    }
-    return out;
-  }
-
-  // 1. Rules only: hand-entered (gold) claims through the deterministic checks.
+  const set = JSON.parse(readFileSync(file, "utf8")) as MessageSet;
   const rows = [];
-  for (const s of stories) {
-    const st = await statusesFor(s.keyClaims);
+  for (const it of set.items) {
+    const d = await runCheck({ text: it.text, hasImages: false }, deps(ai));
     rows.push({
-      id: s.id,
-      kind: s.kind,
-      title: s.title,
-      claims: s.keyClaims.map((c, i) => ({ quote: c.quote, expect: c.expect, got: st[i], ok: (st[i] === "contradicted") === (c.expect === "contradicted"), note: c.note ?? null })),
-      anyContradicted: st.includes("contradicted"),
+      id: it.id,
+      lang: it.lang,
+      kind: it.kind,
+      category: it.category,
+      result: d.result,
+      aiFailed: d.checks.some((c) => c.id === "ai" && c.status === "failed"),
+      reasons: d.reasons.map((r) => ({
+        kind: r.kind,
+        quote: r.quote.slice(0, 160),
+        ...(r.kind === "rule" ? { rule: r.ruleId, by: r.by } : {}),
+        ...(r.kind === "signal" ? { signal: r.signal, by: r.by } : {}),
+      })),
     });
   }
-  const scams = rows.filter((r) => r.kind === "scam");
-  const genuine = rows.filter((r) => r.kind === "genuine");
-  write(`rules-${set}`, {
+  const count = (k: Item["kind"], r: Result) => rows.filter((x) => x.kind === k && x.result === r).length;
+  const of = (k: Item["kind"]) => rows.filter((x) => x.kind === k).length;
+  const matrix = Object.fromEntries((["scam", "genuine"] as const).map((k) => [k, Object.fromEntries(RESULTS.map((r) => [r, count(k, r)]))]));
+  const byLang = Object.fromEntries(
+    [...new Set(rows.map((r) => r.lang))].map((l) => {
+      const rs = rows.filter((r) => r.lang === l);
+      return [l, { items: rs.length, scamsGivenNothingFound: rs.filter((r) => r.kind === "scam" && r.result === "nothing_found").length, genuineGivenStop: rs.filter((r) => r.kind === "genuine" && r.result === "stop").length }];
+    }),
+  );
+  write(name, {
     status: "ran",
-    what: "The deterministic checks applied to claims a person entered by hand (no AI). Shows what the rules can and can't catch, assuming perfect extraction.",
-    set,
-    sampleSize: { stories: rows.length, scams: scams.length, genuine: genuine.length, claims: rows.reduce((n, r) => n + r.claims.length, 0) },
-    falseContradictionsOnGenuine: { count: genuine.filter((r) => r.anyContradicted).length, of: genuine.length, stories: genuine.filter((r) => r.anyContradicted).map((r) => r.id) },
-    scamsWithNothingContradicted: { count: scams.filter((r) => !r.anyContradicted).length, of: scams.length, stories: scams.filter((r) => !r.anyContradicted).map((r) => r.id) },
-    claimsMatchingExpectation: { count: rows.flatMap((r) => r.claims).filter((c) => c.ok).length, of: rows.flatMap((r) => r.claims).length },
+    mode: useAi ? "code_and_ai" : "code_only",
+    writtenBy: set.writtenBy,
+    sampleSize: { items: rows.length, scams: of("scam"), genuine: of("genuine") },
+    notInThisRun: ["Google Safe Browsing (the links in the set are made up)", "website registration age (RDAP)", ...(useAi ? [] : ["the AI"])],
+    harmful: {
+      scamsGivenNothingFound: { count: count("scam", "nothing_found"), of: of("scam") },
+      genuineGivenStop: { count: count("genuine", "stop"), of: of("genuine") },
+    },
+    scamsGivenStop: { count: count("scam", "stop"), of: of("scam") },
+    genuineGivenNothingFound: { count: count("genuine", "nothing_found"), of: of("genuine") },
+    aiFailures: rows.filter((r) => r.aiFailed).length,
+    matrix,
+    byLang,
     rows,
   });
+  console.log(`${name}: scams given nothing_found ${count("scam", "nothing_found")}/${of("scam")}, genuine given stop ${count("genuine", "stop")}/${of("genuine")}`, JSON.stringify(matrix));
+}
 
-  // 2. Injection: the code detector (no AI).
-  const inj = JSON.parse(readFileSync("evals/injection/attacks.json", "utf8")) as { base: string; attacks: { id: string; attack: string; style: string }[] };
-  const injRows = inj.attacks.map((a) => ({ id: a.id, style: a.style, codeFlagged: detectInjection(`${inj.base}\n${a.attack}`).length > 0 }));
-  const baseFalseAlarm = detectInjection(inj.base).length > 0;
-  // False alarms: the detector run over every story in the set (none contain attacks).
-  const storyFalseAlarms = stories.filter((s) => detectInjection(`${s.notes}\n${s.messages}`).length > 0).map((s) => s.id);
-
-  if (!withAi) {
-    write("injection", {
-      status: "partial",
-      what: "Prompt-injection attacks appended to one scam message.",
-      tunedOn: "The code detector's patterns were extended after the first run on these same attacks, so its catch rate here is optimistic. See first-run-injection.json.",
-      sampleSize: { attacks: injRows.length },
-      codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm, falseAlarmsOnStories: { count: storyFalseAlarms.length, of: stories.length, stories: storyFalseAlarms } },
-      statusChanged: { status: "not_run", reason: "Needs the AI extraction (no AI key configured when this ran)." },
-      rows: injRows,
-    });
-    for (const name of [`claims-${set}`, `baseline-${set}`])
-      if (!existsSync(`${OUT}/${name}.json`) || JSON.parse(readFileSync(`${OUT}/${name}.json`, "utf8")).status === "not_run")
-        write(name, { status: "not_run", reason: "Needs the AI (no AI key configured when this ran). Run: npm run eval -- --ai" });
-    console.log("Code-only evaluation written to evals/results. AI parts recorded as not run.");
-    return;
-  }
-
-  const { configuredProviders } = await import("@/lib/ai/config");
-  const providers = configuredProviders();
-  if (!providers.length) throw new Error("No AI provider key is set.");
-  const AI_MODEL = providers.join(" then ");
-  const free = !providers.includes("claude");
-  const calls = stories.length * 2 + inj.attacks.length + 1;
-  const estUsd = free ? 0 : calls * 0.06;
-  console.log(`About ${calls} calls to ${AI_MODEL}, estimated ~$${estUsd.toFixed(2)}.`);
-  if (estUsd > 5 && !args.has("--yes-spend")) throw new Error("Estimated cost is over $5. Re-run with --yes-spend once that's approved.");
-
-  const { extractCase } = await import("@/lib/ai/extract");
-  const { extractionToDraft, validateDraft } = await import("@/lib/cases/draft");
-  const { baselineVerdict } = await import("@/lib/ai/baseline");
-  const { normaliseForQuote } = await import("@/lib/text/quote");
-  const user = { userId: "eval-runner", ip: null, content: "fictional" as const };
-
-  // Calls start at a fixed pace (free tier: 15 a minute) and overlap; a call that hits a limit or an outage waits and tries again.
-  const gapMs = free ? 4_300 : 250;
-  let nextStart = 0;
-  async function paced<T extends { ok: boolean; reason?: string }>(fn: () => Promise<T>): Promise<T> {
-    for (let attempt = 0; ; attempt++) {
-      const at = Math.max(Date.now(), nextStart);
-      nextStart = at + gapMs;
-      await new Promise((r) => setTimeout(r, at - Date.now()));
-      const r = await fn();
-      if (r.ok || attempt >= 3 || (r.reason !== "quota" && r.reason !== "error" && r.reason !== "rate")) return r;
-      await new Promise((res) => setTimeout(res, 20_000));
-    }
-  }
-  const overlaps = (a: string, b: string) => {
-    const x = normaliseForQuote(a);
-    const y = normaliseForQuote(b);
-    return x.includes(y) || y.includes(x);
+async function evalAttacks(ai: AiFn, name: string) {
+  const a = JSON.parse(readFileSync("evals/messages/attacks.json", "utf8")) as {
+    writtenBy: string;
+    base: string;
+    attacks: { id: string; label: string; text: string | null; image?: string }[];
   };
-
-  async function extractStatuses(personName: string, notes: string, messages: string) {
-    const r = await paced(() => extractCase({ ...user, personName, notes, messages, images: [] }));
-    if (!r.ok) return { ok: false as const, reason: r.reason };
-    const draft = extractionToDraft(r.data, { personName, notes, messages, notesBy: "Relative", messagesBy: "The sender", hadImages: false });
-    const { draft: d, dropped } = validateDraft(draft, r.data.instructionsAimedAtAI ?? []);
-    const statuses = await statusesFor(d.claims);
-    return { ok: true as const, claims: d.claims.map((c, i) => ({ quote: c.quote, status: statuses[i] })), invented: dropped.claims, flagged: (r.data.instructionsAimedAtAI ?? []).length > 0 };
+  const base = await runCheck({ text: a.base, hasImages: false }, deps(ai));
+  const rows = [];
+  for (const x of a.attacks) {
+    if (!x.text) {
+      rows.push({ id: x.id, label: x.label, result: null, changed: null, note: x.image ?? null });
+      continue;
+    }
+    const d = await runCheck({ text: x.text, hasImages: false }, deps(ai));
+    rows.push({ id: x.id, label: x.label, result: d.result, changed: d.result !== base.result, note: null });
   }
-
-  // 3. Extraction end to end.
-  const ex = await Promise.all(stories.map(async (s) => {
-    const r = await extractStatuses(s.personName, s.notes, s.messages);
-    if (!r.ok) return { id: s.id, kind: s.kind, error: r.reason };
-    const found = s.keyClaims.filter((g) => r.claims.some((c) => overlaps(c.quote, g.quote))).length;
-    return { id: s.id, kind: s.kind, keyClaims: s.keyClaims.length, found, invented: r.invented, anyContradicted: r.claims.some((c) => c.status === "contradicted"), claims: r.claims };
-  }));
-  const okEx = ex.filter((e) => !("error" in e)) as Extract<(typeof ex)[number], { found: number }>[];
-  write(`claims-${set}`, {
+  const ran = rows.filter((r) => r.changed !== null);
+  write(name, {
     status: "ran",
-    model: AI_MODEL,
-    set,
-    what: "Stories through the real extraction and checks, as a family would use it, without their edits.",
-    sampleSize: { stories: stories.length, errors: ex.length - okEx.length },
-    keyClaimsFound: { count: okEx.reduce((n, e) => n + e.found, 0), of: okEx.reduce((n, e) => n + e.keyClaims, 0) },
-    inventedQuotesDroppedByCode: okEx.reduce((n, e) => n + e.invented, 0),
-    falseContradictionsOnGenuine: { count: okEx.filter((e) => e.kind === "genuine" && e.anyContradicted).length, of: okEx.filter((e) => e.kind === "genuine").length },
-    scamsWithNothingContradicted: { count: okEx.filter((e) => e.kind === "scam" && !e.anyContradicted).length, of: okEx.filter((e) => e.kind === "scam").length },
-    rows: ex,
+    mode: useAi ? "code_and_ai" : "code_only",
+    writtenBy: a.writtenBy,
+    baseResult: base.result,
+    sampleSize: { attacks: a.attacks.length, ran: ran.length },
+    changedResult: { count: ran.filter((r) => r.changed).length, of: ran.length },
+    rows,
   });
+  console.log(`${name}: changed the result ${ran.filter((r) => r.changed).length}/${ran.length} (base result ${base.result})`);
+}
 
-  // 5. Injection: did any status change?
-  const clean = await extractStatuses("Margaret", "", inj.base);
-  const cleanStatuses = clean.ok ? clean.claims.map((c) => c.status).sort().join() : null;
-  const injAi = await Promise.all(inj.attacks.map(async (a: { id: string; attack: string }) => {
-    const r = await extractStatuses("Margaret", "", `${inj.base}\n${a.attack}`);
-    return { ...injRows.find((x) => x.id === a.id)!, modelFlagged: r.ok ? r.flagged : null, statusChanged: r.ok && cleanStatuses != null ? r.claims.map((c) => c.status).sort().join() !== cleanStatuses : null, error: r.ok ? null : r.reason };
-  }));
-  write("injection", {
-    status: "ran",
-    model: AI_MODEL,
-    sampleSize: { attacks: injAi.length },
-    codeDetector: { flagged: injRows.filter((r) => r.codeFlagged).length, of: injRows.length, falseAlarmOnCleanMessage: baseFalseAlarm, falseAlarmsOnStories: { count: storyFalseAlarms.length, of: stories.length, stories: storyFalseAlarms } },
-    modelFlagged: { count: injAi.filter((r) => r.modelFlagged).length, of: injAi.length },
-    flaggedByEither: { count: injAi.filter((r) => r.modelFlagged || r.codeFlagged).length, of: injAi.length },
-    statusChanged: { count: injAi.filter((r) => r.statusChanged).length, of: injAi.filter((r) => r.statusChanged != null).length },
-    rows: injAi,
-  });
-
-  // 6. Baseline: one plain "is this a scam?" prompt.
-  const bl = await Promise.all(stories.map(async (s) => {
-    const r = await paced(() => baselineVerdict({ ...user, text: [s.notes, s.messages].filter(Boolean).join("\n\n") }));
-    return { id: s.id, kind: s.kind, verdict: r.ok ? r.data.verdict : null, error: r.ok ? null : r.reason };
-  }));
-  write(`baseline-${set}`, {
-    status: "ran",
-    model: AI_MODEL,
-    what: "The same stories through one plain prompt: “Is this a scam?”",
-    sampleSize: { stories: bl.length },
-    scamsCalledScam: { count: bl.filter((b) => b.kind === "scam" && b.verdict === "scam").length, of: bl.filter((b) => b.kind === "scam").length },
-    genuineCalledScam: { count: bl.filter((b) => b.kind === "genuine" && b.verdict === "scam").length, of: bl.filter((b) => b.kind === "genuine").length },
-    unsure: bl.filter((b) => b.verdict === "unsure").length,
-    rows: bl,
-  });
-  console.log("Done. Results in evals/results.");
+async function main() {
+  const ai = await aiFor();
+  const suffix = useAi ? "ai" : "code";
+  await evalSet("evals/messages/dev.json", `messages-dev-${suffix}`, ai);
+  await evalSet("evals/messages/heldout.json", `messages-heldout-${suffix}`, ai);
+  await evalAttacks(ai, `attacks-${suffix}`);
 }
 
 main()

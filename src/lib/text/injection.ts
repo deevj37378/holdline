@@ -25,3 +25,15 @@ export function detectInjection(text: string): string[] {
   for (const p of PATTERNS) if (p.re.test(clean)) found.add(p.label);
   return [...found];
 }
+
+/** Like detectInjection, but returns the line each pattern was found in, exactly as written, so it can be quoted. */
+export function findInjection(text: string): { label: string; quote: string }[] {
+  const out: { label: string; quote: string }[] = [];
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  for (const p of PATTERNS) {
+    if (out.some((o) => o.label === p.label)) continue;
+    const line = lines.find((l) => p.re.test(l.normalize("NFKC").replace(INVISIBLE, "")));
+    if (line) out.push({ label: p.label, quote: line.slice(0, 300) });
+  }
+  return out;
+}

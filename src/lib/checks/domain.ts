@@ -62,6 +62,8 @@ export function compareToOfficial(registrable: string, officials = OFFICIAL_DOMA
     const oLabel = labelOf(o.domain);
     const oSk = skeleton(oLabel);
     if (oLabel.length < 3) continue;
+    // Same name, different ending (barclays.com vs barclays.co.uk): many real organisations own several. Not enough to contradict.
+    if (label === oLabel && !hasNonAscii(unicode)) return { kind: "brand_mention", official: o, brand: oLabel };
     if (sk === oSk) {
       return {
         kind: "lookalike",
