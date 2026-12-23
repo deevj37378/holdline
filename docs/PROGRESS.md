@@ -28,20 +28,21 @@ Tick a line only when its "Done when" is true, with how it was proved. On restar
 - [x] 2.1 One question per screen, follow-ups chosen by code, "I'm not sure" and "Back" everywhere — /pay; unit tests (max four follow-ups, chosen by answers); e2e pay.spec.ts uses Back and answers "I'm not sure"
 - [x] 2.2 Answers compared by code; three results; look-alike and Safe Browsing on any website; works without AI — `decidePayment`, `checkLinks`; unit test with a typo look-alike → Stop; e2e runs with no AI keys
 - [x] 2.3 Quiet mode with "Call me, please" — e2e "someone on the phone switches to a quiet screen" (no Stop/scam words); integration test `callMe`
-- [ ] 2.4 "Ask my person" with the `payment` kind on every ask screen
-- [ ] 2.5 "Remind me in 1 hour / tomorrow morning" as a real push with the app closed; calendar file fallback
+- [x] 2.4 "Ask my person" with the `payment` kind on every ask screen — e2e people.spec (Anna sees "with a payment", the answers and "How much: £300"; Mum sees "You asked for help with a payment")
+- [ ] 2.5 "Remind me in 1 hour / tomorrow morning" as a real push with the app closed; calendar file fallback — built (same queue as 2.7); needs the queue proven live, then a real phone
 - [x] 2.6 "HoldLine can't stop a payment. Only your bank can." — on the result and the quiet screen; e2e
-- [ ] 2.7 F5: Vercel Queues delay calls `advance()`; second person asked after 10 minutes with the page closed, on the live site
+- [ ] 2.7 F5: Vercel Queues delay calls `advance()`; second person asked after 10 minutes with the page closed, on the live site — FIRST LIVE RUN FAILED (23 Dec 15:07–15:28 UTC: B never asked; no consumer request logged). Fix deployed in 681d9d9 (send outcome logged; proxy lets queue deliveries through). NEXT: rerun `node tests/live/handon.mjs` and read `vercel logs` for `{"queue":…}`; delete the Test accounts afterwards
 - [x] 2.8 20 payment test cases (10 genuine) on /evidence — evals/payments/cases.json, all 20 as expected (0/10 genuine Stop, 0/10 scams "no warning signs"); section 6 of /evidence
 
 ## Stage 3. It already happened
-- [ ] 3.1 "What happened?" with multiple answers and "I'm not sure"
-- [ ] 3.2 Steps ordered by urgency, merged, one at a time with the full list; country packs kept
-- [ ] 3.3 "Done" and "I can't do this" per step; progress saved on the device; "Tell my person"
-- [ ] 3.4 Works offline after one visit (service worker stores only /emergency and its files)
-- [ ] 3.5 Steps feed the recovery file; warning about recovery scams
+- [x] 3.1 "What happened?" with multiple answers and "I'm not sure" — e2e help.spec
+- [x] 3.2 Steps ordered by urgency, merged, one at a time with the full list; country packs kept — unit tests happened.test.ts + emergency.test.ts
+- [x] 3.3 "Done" and "I can't do this" per step; progress saved on the device; "Tell my person" — e2e help.spec (reload keeps the step)
+- [ ] 3.4 Works offline after one visit (service worker stores only /emergency and its files) — built; NEXT: prove on live with `node tests/live/offline.mjs`
+- [x] 3.5 Steps feed the recovery file; warning about recovery scams — record on the device + case recovery page section; unit test
 
 ## Stage 4. Protect me
+Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 102660, FTC 2FA; updates Apple 118575, Android 7680439; delete apps Apple 101550, Google Play 13627402; unknown callers Apple 111106, Google Phone 3459196, Google Messages 9327903, Apple Messages filter (guide iph203ab0be4, only partly read); screen lock Apple 119586, Android 9079129; SIM PIN Apple 118228 (no Android page confirmed); who's signed in Google 3067630; code word FBI IC3 PSA241203; trusted contact CFPB ask-cfpb 1145 (brokerage accounts only; no source for lowering transfer limits, so leave that out).
 - [ ] 4.1 Questions first; code chooses order
 - [ ] 4.2 Jobs listed in the spec, only those confirmed on an official page
 - [ ] 4.3 Steps per phone, source + checkedOn, Done / Not for me / Ask for help
