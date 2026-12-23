@@ -221,3 +221,17 @@ Two read-only subagents; neither edited files.
 | 11 | No confirmation after accepting or toggling the alert; ignored errors | Fixed |
 | 12 | Alert setup: no try/catch, vague settings path | Fixed; iPhone and Android paths spelled out |
 | 13–15 | Alarming "used link" text, swappable name labels, Accept didn't say it signs in | Fixed |
+
+## Review after stage 3: security and privacy (23 Dec 2026, read-only subagent)
+
+| # | Finding | What was done |
+|---|---|---|
+| 1 | The proxy let anything shaped like a queue delivery reach the consumer; the SDK trusts the pushed body, so a forged delivery could run jobs and spend queue calls | Exception removed: /api/jobs/* is 404 from outside again. Deliveries come through the `queue/v2beta` trigger, the same private way as the daily schedule |
+| 2 | The consumer was never registered in vercel.json, so no delivery could arrive (the cause of the failed live hand-on) | Trigger added for topic `holdline-jobs`; live hand-on rerun |
+| 3 | Stop alerts to contacts had no limit (payment checks are cheap) | At most 3 an hour per person |
+| 4 | Knowing another phone's push endpoint was enough to move its alerts to your account | `savePushSub`: an endpoint owned by someone else moves only if the browser's keys match |
+| 5 | Three payment reasons didn't show it was the person's own answer | Reworded to start "You said…" with the explanation after |
+| 6 | Reminder rows were never deleted | Daily purge deletes them a day after sending, or 8 days after due |
+| 7 | The offline store kept every old deploy's files | It now keeps only what the current /emergency names |
+| 8 | Check-up list keyed by name; two "Mum"s collide | Keyed by the connection's ID |
+| — | Lock-screen Stop alert said "HoldLine said Stop" (known stage 6.6 item) | Now "X would like you to look at something"; the kind and day show inside My people only, for helpers the older person chose; unit test scans every push body |

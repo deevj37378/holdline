@@ -21,6 +21,11 @@ export async function purgeExpired(now = new Date()) {
     .where(or(lt(schema.caseTable.lastActivityAt, cutoff), and(eq(schema.caseTable.isSample, true), lt(schema.caseTable.lastActivityAt, sampleCutoff))))
     .returning({ id: schema.caseTable.id });
   const sessions = await db.delete(schema.session).where(lt(schema.session.expiresAt, now)).returning({ id: schema.session.id });
+  // Reminders: a day after they're sent, or 8 days after they were due if never sent.
+  const reminders = await db
+    .delete(schema.reminder)
+    .where(or(lt(schema.reminder.sentAt, new Date(now.getTime() - 86_400_000)), lt(schema.reminder.dueAt, new Date(now.getTime() - 8 * 86_400_000))))
+    .returning({ id: schema.reminder.id });
   const counters = await db.delete(schema.rateCounter).where(lt(schema.rateCounter.expiresAt, now)).returning({ k: schema.rateCounter.key });
   // Guest accounts with no case left and no activity for the retention period.
   const guests = await db
@@ -45,5 +50,5 @@ export async function purgeExpired(now = new Date()) {
   const asks = await purgeAsks(now);
   // Push subscriptions that haven't worked for 90 days.
   await db.delete(schema.pushSubscription).where(and(lt(schema.pushSubscription.createdAt, cutoff), or(sql`${schema.pushSubscription.lastOkAt} is null`, lt(schema.pushSubscription.lastOkAt, cutoff))));
-  return { asks, cases: cases.length, sessions: sessions.length, rateCounters: counters.length, guests: guests.length };
+  return { asks, cases: cases.length, sessions: sessions.length, rateCounters: counters.length, guests: guests.length, reminders: reminders.length };
 }

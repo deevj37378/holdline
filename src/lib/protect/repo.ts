@@ -32,14 +32,14 @@ export async function saveProtect(userId: string, progress: ProtectProgress, opt
 /** For a trusted person: progress of the people they help who chose to share it. "3 of 8 done", nothing more. */
 export async function sharedProtectFor(contactUserId: string) {
   const rows = await db
-    .select({ holderName: tc.holderName, data: p.data })
+    .select({ id: tc.id, holderName: tc.holderName, data: p.data })
     .from(tc)
     .innerJoin(p, and(eq(p.userId, tc.holderId), eq(p.shared, true)))
     .where(and(eq(tc.contactId, contactUserId), isNull(tc.removedAt), isNotNull(tc.confirmedAt)));
   return rows.flatMap((r) => {
     const prog = parseProtect(r.data);
     if (!prog?.answers) return [];
-    return [{ holderName: r.holderName, ...doneCount(jobsFor(prog.answers), prog) }];
+    return [{ id: r.id, holderName: r.holderName, ...doneCount(jobsFor(prog.answers), prog) }];
   });
 }
 

@@ -15,6 +15,7 @@ import { pushPublicKey } from "@/lib/push/send";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { PushSetup } from "@/components/PushSetup";
 import { sharedProtectFor } from "@/lib/protect/repo";
+import { stopAlertsFor } from "@/lib/people/asks";
 import {
   AddPerson,
   HelpingPerson,
@@ -47,6 +48,7 @@ export default async function PeoplePage({
   const s = await getSession();
   const userId = s?.user.id;
   const checkups = userId ? await sharedProtectFor(userId).catch(() => []) : [];
+  const stops = userId ? await stopAlertsFor(userId).catch(() => []) : [];
   const [people, waiting, mine, cases, pk, codes] = userId
     ? await Promise.all([
         myPeople(userId),
@@ -90,10 +92,19 @@ export default async function PeoplePage({
             ))}
           </ul>
         )}
+        {stops.length > 0 && (
+          <ul className="grid gap-2">
+            {stops.map((x, i) => (
+              <li key={i} className="card border-danger bg-danger-bg p-4">
+                {x.holderName} checked {x.kind === "call" ? "a phone call" : x.kind === "payment" ? "a payment" : "a message"} on {day(x.at)} and HoldLine said Stop. Give them a call.
+              </li>
+            ))}
+          </ul>
+        )}
         {checkups.length > 0 && (
           <ul className="grid gap-1">
             {checkups.map((c) => (
-              <li key={c.holderName}>
+              <li key={c.id}>
                 {c.holderName}&apos;s check-up: {c.done} of {c.of} done
               </li>
             ))}

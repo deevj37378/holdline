@@ -27,7 +27,7 @@ describe("Protect me on the account", () => {
     await saveProtect(holder.id, progress, { shared: true });
     const seen = await sharedProtectFor(helper.id);
     expect(seen).toHaveLength(1);
-    expect(Object.keys(seen[0]).sort()).toEqual(["done", "holderName", "of"]);
+    expect(Object.keys(seen[0]).sort()).toEqual(["done", "holderName", "id", "of"]);
     expect(seen[0].done).toBe(2);
     expect(await sharedProtectFor(stranger.id)).toEqual([]);
     await saveProtect(holder.id, progress, { shared: false });

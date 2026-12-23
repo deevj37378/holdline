@@ -9,6 +9,7 @@ import { hit } from "@/lib/ai/guard";
 import { clientIp, siteOrigin } from "@/lib/request";
 import { acceptInvite, cleanName, confirmContact, createInvite, createLostAccessInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
 import { createReminder } from "@/lib/jobs/reminders";
+import { savePushSub } from "@/lib/push/save";
 import { answerAsk, AskPayload, callMe, createCheckAsk, createIsItYou, deleteAsk } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
 
@@ -115,10 +116,7 @@ export async function savePushAction(sub: { endpoint?: unknown; keys?: unknown }
   if (!(await hit("push_save", userId, prod ? 20 : 1000))) return { ok: false, error: BUSY };
   if (!validPushEndpoint(sub?.endpoint) || !validKeys(sub?.keys)) return { ok: false, error: "This browser's alert service isn't one HoldLine can use." };
   const { p256dh, auth: authKey } = sub.keys;
-  await db
-    .insert(schema.pushSubscription)
-    .values({ id: crypto.randomUUID(), userId, endpoint: sub.endpoint, p256dh, auth: authKey })
-    .onConflictDoUpdate({ target: schema.pushSubscription.endpoint, set: { userId, p256dh, auth: authKey, createdAt: new Date() } });
+  if (!(await savePushSub(userId, sub.endpoint, { p256dh, auth: authKey }))) return { ok: false, error: "This browser's alert service isn't one HoldLine can use." };
   return { ok: true };
 }
 
@@ -208,10 +206,7 @@ export async function remindAction(input: { dueAt: unknown; sub?: { endpoint?: u
   if (input.sub) {
     const s = input.sub;
     if (!validPushEndpoint(s.endpoint) || !validKeys(s.keys)) return { ok: false, error: "This browser's alert service isn't one HoldLine can use." };
-    await db
-      .insert(schema.pushSubscription)
-      .values({ id: crypto.randomUUID(), userId, endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth })
-      .onConflictDoUpdate({ target: schema.pushSubscription.endpoint, set: { userId, p256dh: s.keys.p256dh, auth: s.keys.auth, createdAt: new Date() } });
+    if (!(await savePushSub(userId, s.endpoint, s.keys))) return { ok: false, error: "This browser's alert service isn't one HoldLine can use." };
   }
   const subs = await db.select({ id: schema.pushSubscription.id }).from(schema.pushSubscription).where(eq(schema.pushSubscription.userId, userId));
   if (!subs.length) return { ok: false, error: "Alerts aren't on for this phone yet." };

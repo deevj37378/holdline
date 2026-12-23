@@ -8,6 +8,7 @@ import { ResultView } from "./ResultView";
 import { AskBox, type AskPerson } from "./AskBox";
 import { ReportIt } from "./ReportIt";
 import type { CheckView } from "@/lib/check/present";
+import { APPLE_COPY } from "@/lib/install-sources";
 
 const subscribeOnline = (cb: () => void) => {
   window.addEventListener("online", cb);
@@ -19,6 +20,7 @@ const subscribeOnline = (cb: () => void) => {
 };
 
 type Mode = "message" | "call";
+const noopSub = () => () => {};
 
 /** The home screen. Nothing typed or attached is saved; it goes to the server once, for this check. */
 export function Checker({ initialText = "", people = [] }: { initialText?: string; people?: AskPerson[] }) {
@@ -30,6 +32,7 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const canPaste = useSyncExternalStore(noopSub, () => typeof navigator.clipboard?.readText === "function", () => false);
   const fileRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -120,6 +123,23 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
       </button>
 
       <div className="grid gap-2">
+        {canPaste && (
+          <button
+            type="button"
+            className="btn btn-quiet btn-big justify-self-start"
+            onClick={async () => {
+              try {
+                const t = await navigator.clipboard.readText();
+                if (t) setText(t.slice(0, 10_000));
+                else setError("There was nothing copied to paste. Copy the message first.");
+              } catch {
+                setError("Your phone didn't allow pasting from here. Touch and hold the box above, then tap Paste.");
+              }
+            }}
+          >
+            Paste what I copied
+          </button>
+        )}
         <label className="btn btn-quiet btn-big cursor-pointer justify-self-start">
           {files.length ? "Change pictures" : "Add a screenshot"}
           <input
@@ -172,6 +192,23 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
         </button>
         <Link href="/emergency" className="inline-flex min-h-12 items-center font-semibold">
           Something has already happened →
+        </Link>
+        <details className="text-[1.05rem]">
+          <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">How do I copy a message on iPhone?</summary>
+          <div className="mt-2 grid gap-2">
+            <p>iPhones can&apos;t share messages straight to a website, so copy and paste it instead:</p>
+            <ol className="grid list-decimal gap-1 pl-6">
+              <li>In the message, touch and hold a word, or double-tap and hold the first word, then drag the handles to cover all of it.</li>
+              <li>Tap the selection, then tap Copy.</li>
+              <li>Come back here and tap Paste what I copied. Or take a screenshot and add it.</li>
+            </ol>
+            <p className="text-[0.85rem] text-ink-faint">
+              Source: <a href={APPLE_COPY.url} target="_blank" rel="noopener noreferrer">{APPLE_COPY.title}</a> (checked {APPLE_COPY.checkedOn})
+            </p>
+          </div>
+        </details>
+        <Link href="/install" className="inline-flex min-h-12 items-center font-semibold">
+          Put HoldLine on your phone →
         </Link>
       </div>
     </form>

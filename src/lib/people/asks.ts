@@ -261,13 +261,13 @@ export async function myAsks(holderId: string) {
  * "Tell Anna when a check says Stop": result and type only, never the message.
  * Returns who was told and whether it reached them.
  */
-export async function alertStop(holderId: string, kind: "message" | "call" | "payment"): Promise<{ name: string; status: PushStatus }[]> {
+// The kind of check isn't sent: the lock screen says only that they'd like you to look.
+export async function alertStop(holderId: string): Promise<{ name: string; status: PushStatus }[]> {
   const people = (await contactsOf(holderId)).filter((p) => p.alertOnStop);
-  const what = kind === "call" ? "a phone call" : kind === "payment" ? "a payment" : "a message";
   return Promise.all(
     people.map(async (p) => ({
       name: p.name,
-      status: await pushToUser(p.contactId, { title: "HoldLine", body: `${p.holderName} checked ${what} and HoldLine said Stop`, url: "/people", tag: "stop-alert" }),
+      status: await pushToUser(p.contactId, { title: "HoldLine", body: `${p.holderName} would like you to look at something`, url: "/people", tag: "stop-alert" }),
     })),
   );
 }
@@ -280,3 +280,18 @@ export async function purgeAsks(now = new Date()) {
   return r.length;
 }
 
+
+/**
+ * Inside the app, for a trusted person the older person chose to tell about Stop results:
+ * what kind of check said Stop, and when, in the last 7 days. Never the message.
+ */
+export async function stopAlertsFor(contactUserId: string, now = new Date()) {
+  const h = schema.checkHistory;
+  return db
+    .select({ holderName: tc.holderName, kind: h.kind, at: h.createdAt })
+    .from(tc)
+    .innerJoin(h, and(eq(h.userId, tc.holderId), eq(h.result, "stop"), gt(h.createdAt, new Date(now.getTime() - 7 * 86_400_000))))
+    .where(and(eq(tc.contactId, contactUserId), eq(tc.alertOnStop, true), isNull(tc.removedAt), isNotNull(tc.confirmedAt), gt(h.createdAt, tc.acceptedAt)))
+    .orderBy(desc(h.createdAt))
+    .limit(10);
+}

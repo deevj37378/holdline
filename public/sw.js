@@ -25,16 +25,22 @@ async function cacheHelp() {
   if (!res.ok || res.redirected) return;
   const cache = await caches.open(HELP_CACHE);
   const html = await res.clone().text();
-  await cache.put(HELP_PATH, res);
   const files = new Set();
   for (const m of html.matchAll(/["'(](\/(?:_next\/static|fonts)\/[^"'()\s\\]+)/g)) files.add(m[1]);
   await Promise.all(
-    [...files].map((f) =>
-      fetch(f)
-        .then((r) => (r.ok ? cache.put(f, r) : null))
-        .catch(() => null),
-    ),
+    [...files].map(async (f) => {
+      if (await cache.match(f)) return;
+      const r = await fetch(f).catch(() => null);
+      if (r && r.ok) await cache.put(f, r);
+    }),
   );
+  await cache.put(HELP_PATH, res);
+  // Keep only what the current page names, so old deploys' files don't pile up.
+  for (const req of await cache.keys()) {
+    const u = new URL(req.url);
+    const key = u.pathname + u.search;
+    if (key !== HELP_PATH && !files.has(key)) await cache.delete(req);
+  }
 }
 
 self.addEventListener("message", (e) => {

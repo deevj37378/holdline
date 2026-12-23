@@ -40,7 +40,8 @@ async function afterCheck(userId: string | null, kind: "message" | "call" | "pay
   if (!userId) return [];
   try {
     await db.insert(schema.checkHistory).values({ id: randomUUID(), userId, kind, result });
-    return result === "stop" ? await alertStop(userId, kind) : [];
+    // At most 3 alerts an hour to their people, however many checks say Stop.
+    return result === "stop" && (await hit("stop_alert", userId, 3)) ? await alertStop(userId) : [];
   } catch {
     console.error(JSON.stringify({ check: kind, after: "failed" }));
     return [];

@@ -196,11 +196,11 @@ export function payFindings(a: PayAnswers): Finding[] {
   if (a.detailsChanged === "yes") f.push({ level: "check_first", kind: "signal", quote: said("the account details changed recently"), signal: "new_bank_details", by: "code" });
   if (a.secret === "yes") f.push({ level: "check_first", kind: "signal", quote: said("they asked you to keep it secret, or to tell your bank something that isn't true"), signal: "secrecy", by: "code" });
   if (a.onPhone === "yes" && someoneAsked)
-    f.push({ level: "check_first", kind: "call", quote: "People who stay on the phone while you pay stop you checking with anyone else.", signal: "stay_on_line" });
+    f.push({ level: "check_first", kind: "call", quote: "You said they're on the phone or messaging you now. People who stay on the line while you pay stop you checking with anyone else.", signal: "stay_on_line" });
   if (a.purpose === "fix_computer_or_account" && someoneAsked)
     f.push({ level: "check_first", kind: "call", quote: said("it's to fix your computer, phone or an account, and someone else asked you to pay"), signal: "asked_to_pay" });
   if (a.contactedFirst === "yes" && someoneAsked && !f.length)
-    f.push({ level: "check_first", kind: "call", quote: "They got in touch with you first, so you can't be sure who they are.", signal: "they_called_first" });
+    f.push({ level: "check_first", kind: "call", quote: "You said they got in touch with you first, so you can't be sure who they are.", signal: "they_called_first" });
   // "I'm not sure" is fine. Several of them mean it's worth a second opinion before paying.
   const unsure = [a.payee, a.method, a.purpose, a.asker, ...FOLLOW_UPS.map((k) => a[k])].filter((x) => x === NOT_SURE).length;
   if (unsure >= 2 && !f.length)

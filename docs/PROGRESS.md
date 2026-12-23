@@ -52,8 +52,8 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 
 ## Stage 5. Send it from anywhere
 - [ ] 5.1 Android share target is POST, caught by the service worker; nothing reaches the server
-- [ ] 5.2 iPhone: Paste button, screenshots first, sourced copying guide
-- [ ] 5.3 "Put HoldLine on your phone" page with the real install prompt
+- [x] 5.2 iPhone: Paste button, screenshots first, sourced copying guide — e2e install.spec (paste fills the box; guide says iPhones can't share to web apps; Apple source). The picture picker takes images only, so iPhone offers the photo library first
+- [x] 5.3 "Put HoldLine on your phone" page with the real install prompt — /install uses `beforeinstallprompt` where the browser has it, else Apple/Google steps; e2e install.spec
 - [ ] 5.4 Email forwarding (hidden unless Resend keys are set)
 - [ ] 5.5 `.eml` file check
 
@@ -63,7 +63,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [ ] 6.3 F10: browser speech button removed; privacy text corrected
 - [ ] 6.4 Permission tests for every new page, action and route
 - [ ] 6.5 THREAT_MODEL.md and privacy page match the code
-- [ ] 6.6 Lock-screen alerts never say Stop, scam, an amount or message text
+- [x] 6.6 Lock-screen alerts never say Stop, scam, an amount or message text — unit test lock-screen.test.ts scans every push body; integration test stop-alerts.test.ts (kind and day shown in the app only to helpers the older person chose)
 
 ## Stage 7. Help someone who won't believe it
 - [ ] 7.1 Ask → case only after the older person agrees on their device
