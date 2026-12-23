@@ -1,4 +1,5 @@
 import type { Source, SignalKind } from "./rules";
+import type { Advice, PatternId } from "./patterns";
 
 /**
  * The one place a check's result is chosen. Pure and tested.
@@ -18,6 +19,8 @@ export type Finding =
   | { level: "stop"; kind: "dangerous_link"; quote: string; threat: string }
   | { level: "stop"; kind: "lookalike"; quote: string; org: string; official: string; reason: string }
   | { level: "stop"; kind: "rule"; quote: string; ruleId: string; reason: string; source: Source; by: "code" | "ai" }
+  /** A combination of facts from the pattern table (patterns.ts). Stop only when code confirmed it. */
+  | { level: "stop" | "check_first"; kind: "pattern"; quote: string; pattern: PatternId; name: string; source: Source; advice: Advice; by: "ai" | "call" }
   | { level: "check_first"; kind: "link_trick"; quote: string; trick: string }
   | { level: "check_first"; kind: "new_domain"; quote: string; days: number }
   | { level: "check_first"; kind: "brand_mention"; quote: string; org: string; official: string }
@@ -29,7 +32,7 @@ export type Finding =
   | { level: "check_first"; kind: "screenshot_only"; quote: string }
   | { level: "check_first"; kind: "call"; quote: string; signal: CallSignal };
 
-export type CallSignal = "claimed_org_asked_secret_info" | "asked_to_pay" | "asked_install" | "asked_secrecy" | "threatened" | "they_called_first";
+export type CallSignal = "claimed_org_asked_secret_info" | "asked_to_pay" | "asked_install" | "asked_secrecy" | "threatened" | "they_called_first" | "stay_on_line";
 
 export type CheckStatus = "found" | "nothing" | "failed" | "skipped";
 /** What was checked, for "What we checked and couldn't check". `skipped` = not relevant to this input. */
@@ -41,10 +44,22 @@ export type Decision = {
   couldntCheckAll: boolean;
   reasons: Finding[];
   checks: CheckLog[];
+  /** Advice that fits what was found; absent means the general advice. */
+  advice?: Advice;
+};
+
+/** Advice for a code rule. */
+const RULE_ADVICE: Record<string, Advice> = {
+  share_code: "code",
+  share_pin_password: "code",
+  safe_account: "safe_account",
+  gift_cards: "gift_or_crypto",
+  crypto_or_wire: "gift_or_crypto",
+  remote_access: "remote",
 };
 
 /** Plain-language order: the most decisive reasons first. */
-const ORDER: Finding["kind"][] = ["dangerous_link", "lookalike", "rule", "call", "screenshot_only", "possible_rule", "injection", "link_trick", "brand_mention", "new_domain", "signal"];
+const ORDER: Finding["kind"][] = ["dangerous_link", "lookalike", "rule", "pattern", "call", "screenshot_only", "possible_rule", "injection", "link_trick", "brand_mention", "new_domain", "signal"];
 const SIGNAL_ORDER: SignalKind[] = [
   "secrecy",
   "threat",
@@ -77,11 +92,28 @@ export function decide(findings: Finding[], checks: CheckLog[]): Decision {
   });
   const reasons: Finding[] = [];
   for (const f of sorted) {
-    const key = f.kind === "rule" || f.kind === "possible_rule" ? `rule:${f.ruleId}` : f.kind === "signal" ? `signal:${f.signal}` : f.kind === "call" ? `call:${f.signal}` : f.kind;
+    const key =
+      f.kind === "rule" || f.kind === "possible_rule"
+        ? `rule:${f.ruleId}`
+        : f.kind === "pattern"
+          ? `pattern:${f.pattern}`
+          : f.kind === "signal"
+            ? `signal:${f.signal}`
+            : f.kind === "call"
+              ? `call:${f.signal}`
+              : f.kind;
     if (seen.has(key)) continue;
     seen.add(key);
     reasons.push(f);
     if (reasons.length === 3) break;
   }
-  return { result, heading: HEADINGS[result], couldntCheckAll: failed, reasons, checks };
+  // Advice from the most decisive thing found; family messages never get bank-card advice.
+  let advice: Advice | undefined;
+  for (const f of sorted) {
+    if (f.kind === "pattern") advice = f.advice;
+    else if (f.kind === "rule") advice = RULE_ADVICE[f.ruleId];
+    if (advice) break;
+  }
+  if (!advice && findings.some((f) => f.kind === "signal" && f.signal === "family_emergency")) advice = "family_old_number";
+  return { result, heading: HEADINGS[result], couldntCheckAll: failed, reasons, checks, advice };
 }

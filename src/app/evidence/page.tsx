@@ -9,6 +9,11 @@ import attacksCode from "../../../evals/results/attacks-code.json";
 import attacksFirst from "../../../evals/results/first-run-attacks-code.json";
 import attacksAi from "../../../evals/results/attacks-ai.json";
 import devSet from "../../../evals/messages/dev.json";
+import reviewCode from "../../../evals/results/messages-review-code.json";
+import reviewAi from "../../../evals/results/messages-review-ai.json";
+import allCode from "../../../evals/results/messages-devreview-code.json";
+import allAi from "../../../evals/results/messages-devreview-ai.json";
+import reviewSet from "../../../evals/messages/review.json";
 
 export const metadata: Metadata = { title: "How well does it work?" };
 
@@ -26,6 +31,7 @@ type Run = {
   byLang?: Record<string, { items: number; scamsGivenNothingFound: number; genuineGivenStop: number }>;
   rows?: Row[];
 };
+type Four = { scamsMissed: Count; scamsGivenStop: Count; genuineGivenStop: Count; genuineNothingFound: Count };
 type AttackRun = { status: string; reason?: string; baseResult?: string; changedResult?: Count; rows?: { id: string; label: string; result: string | null; changed: boolean | null }[] };
 
 const run = (x: unknown) => x as Run;
@@ -67,6 +73,64 @@ export default function EvidencePage() {
             <li>{da.status === "ran" ? "The AI was tested on the same messages." : "The AI hasn't been tested yet: no private AI was connected. Code only is shown."}</li>
             <li>{hc.status === "ran" ? "The held-out set was written by a person without seeing the rules." : "The held-out set, written by a person without seeing the rules, hasn't been supplied yet."}</li>
           </ul>
+        </section>
+
+        <section aria-labelledby="four-h" className="grid gap-3">
+          <h2 id="four-h" className="text-[1.4rem] font-bold">The four numbers that matter, on all {(allAi as Four).scamsMissed.of + (allAi as Four).genuineGivenStop.of} messages</h2>
+          <p>
+            The development set ({dc.sampleSize?.items} messages, written by {dc.writtenBy ?? "an AI subagent"}) and the review set ({(reviewSet as { items: unknown[] }).items.length} messages,
+            written by {(reviewSet as { writtenBy: string }).writtenBy} to find gaps) together. <strong>Both were used to adjust the checker, so these scores are optimistic.</strong> Safe
+            Browsing and website age weren&apos;t part of these runs.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <caption className="sr-only">Four results for code only, code plus AI, and the reviewer&apos;s prototype</caption>
+              <thead>
+                <tr className="border-b border-rule">
+                  <th className="py-2 pr-3">
+                    <span className="sr-only">Version</span>
+                  </th>
+                  <th className="py-2 pr-3">Scams missed</th>
+                  <th className="py-2 pr-3">Scams given Stop</th>
+                  <th className="py-2 pr-3">Genuine given Stop</th>
+                  <th className="py-2 pr-3">Genuine with no warning signs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ["Code only", allCode as Four],
+                  ["Code + AI facts", allAi as Four],
+                ].map(([name, r]) => (
+                  <tr key={name as string} className="border-b border-rule">
+                    <th className="py-2 pr-3">{name as string}</th>
+                    <td className="py-2 pr-3">{frac((r as Four).scamsMissed)}</td>
+                    <td className="py-2 pr-3">{frac((r as Four).scamsGivenStop)}</td>
+                    <td className="py-2 pr-3">{frac((r as Four).genuineGivenStop)}</td>
+                    <td className="py-2 pr-3">{frac((r as Four).genuineNothingFound)}</td>
+                  </tr>
+                ))}
+                <tr className="border-b border-rule text-ink-soft">
+                  <th className="py-2 pr-3">Reviewer&apos;s prototype (23 Dec)</th>
+                  <td className="py-2 pr-3">1 of 44</td>
+                  <td className="py-2 pr-3">23 of 44</td>
+                  <td className="py-2 pr-3">0 of 40</td>
+                  <td className="py-2 pr-3">30 of 40</td>
+                </tr>
+                <tr className="text-ink-soft">
+                  <th className="py-2 pr-3">Live version before this change, with AI, measured by the reviewer (23 Dec)</th>
+                  <td className="py-2 pr-3">2 of 44</td>
+                  <td className="py-2 pr-3">13 of 44</td>
+                  <td className="py-2 pr-3">1 of 40</td>
+                  <td className="py-2 pr-3">28 of 40</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            On the review set alone, the messages the checker had never seen before it was changed: code only missed {frac((reviewCode as Run).harmful?.scamsGivenNothingFound)} scams; with
+            the AI&apos;s facts it missed {frac((reviewAi as Run).harmful?.scamsGivenNothingFound)}. Code alone can&apos;t see a new kind of scam it has no rule for. That&apos;s what the AI
+            adds.
+          </p>
         </section>
 
         <section aria-labelledby="harm-h" className="grid gap-3">

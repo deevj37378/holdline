@@ -15,6 +15,11 @@ test("a look-alike link and a request for a code give Stop, with quotes, and not
   await expect(page.getByText("Santander UK:")).toBeVisible();
   await page.getByText("What we checked and couldn't check").click();
   await expect(page.getByText("Google's list of dangerous websites")).toBeVisible();
+  // Report it: the country is asked once and remembered on this device.
+  await expect(page.getByRole("heading", { name: "Report it" })).toBeVisible();
+  await page.getByRole("button", { name: "United Kingdom" }).click();
+  await expect(page.getByText("Report Fraud (England, Wales and Northern Ireland)")).toBeVisible();
+  await expect(page.getByText(/Source: .*checked 20/).first()).toBeVisible();
   await page.screenshot({ path: shot("check-stop", info.project.name), fullPage: true });
   await page.getByRole("button", { name: "Check something else" }).click();
   await expect(page.getByRole("textbox", { name: "What do you want to check?" })).toHaveValue("");
@@ -55,7 +60,7 @@ test("someone called me: five questions, one per screen, then a result", async (
   await page.getByRole("button", { name: "No", exact: true }).click();
   await page.getByRole("button", { name: "They called me" }).click();
   await expect(page.getByRole("heading", { name: "Stop. Don't click, pay or reply." })).toBeVisible();
-  await expect(page.getByText("It asks you to move money to a “safe account”.")).toBeVisible();
+  await expect(page.getByText("It asks you to move your money to keep it safe. Banks and police never ask this.")).toBeVisible();
   await page.screenshot({ path: shot("check-call", info.project.name), fullPage: true });
 });
 

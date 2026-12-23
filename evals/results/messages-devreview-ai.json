@@ -1,0 +1,21 @@
+{
+ "ranAt": "2026-12-23T14:30:24.306Z",
+ "status": "ran",
+ "mode": "code_and_ai",
+ "scamsMissed": {
+  "count": 0,
+  "of": 44
+ },
+ "scamsGivenStop": {
+  "count": 23,
+  "of": 44
+ },
+ "genuineGivenStop": {
+  "count": 0,
+  "of": 40
+ },
+ "genuineNothingFound": {
+  "count": 36,
+  "of": 40
+ }
+}

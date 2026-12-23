@@ -19,11 +19,13 @@ type AiFn = (text: string, hasImages: boolean) => Promise<AiOutcome>;
 
 const RESULTS: Result[] = ["stop", "check_first", "nothing_found"];
 
-async function aiFor(): Promise<AiFn> {
+const RUN = Date.now().toString(36);
+/** Each set (and each run) gets its own user ID, so the hourly AI limit per person can't cut a run short. */
+async function aiFor(set: string): Promise<AiFn> {
   if (!useAi) return async () => ({ ran: false, reason: "off" });
   const { readForCheck } = await import("@/lib/ai/check");
   return async (text) => {
-    const r = await readForCheck({ text, images: [], userId: "eval-runner", signedIn: true, ip: null });
+    const r = await readForCheck({ text, images: [], userId: `eval-${set}-${RUN}`, signedIn: true, ip: null });
     return r.ok ? { ran: true, reading: r.data } : { ran: false, reason: "failed", message: r.reason };
   };
 }
@@ -42,9 +44,11 @@ async function evalSet(file: string, name: string, ai: AiFn) {
     return;
   }
   const set = JSON.parse(readFileSync(file, "utf8")) as MessageSet;
-  const rows: { id: string; lang: string; kind: Item["kind"]; category: string; result: Result; aiFailed: boolean; reasons: object[] }[] = [];
-  for (const it of set.items) {
-    const d = await runCheck({ text: it.text, hasImages: false }, deps(ai));
+  const rows: { id: string; lang: string; kind: Item["kind"]; category: string; result: Result; aiFailed: boolean; facts: object | null; reasons: object[] }[] = [];
+  // A few at a time: faster with the AI, same order in the results.
+  const done = await pool(set.items, 6, (it) => runCheck({ text: it.text, hasImages: false }, deps(ai)));
+  for (const [i, it] of set.items.entries()) {
+    const d = done[i];
     rows.push({
       id: it.id,
       lang: it.lang,
@@ -52,11 +56,13 @@ async function evalSet(file: string, name: string, ai: AiFn) {
       category: it.category,
       result: d.result,
       aiFailed: d.checks.some((c) => c.id === "ai" && c.status === "failed"),
+      facts: d.facts,
       reasons: d.reasons.map((r) => ({
         kind: r.kind,
         quote: r.quote.slice(0, 160),
         ...(r.kind === "rule" ? { rule: r.ruleId, by: r.by } : {}),
         ...(r.kind === "signal" ? { signal: r.signal, by: r.by } : {}),
+        ...(r.kind === "pattern" ? { pattern: r.pattern, by: r.by } : {}),
       })),
     });
   }
@@ -86,6 +92,7 @@ async function evalSet(file: string, name: string, ai: AiFn) {
     byLang,
     rows,
   });
+  summary.push(...rows.map((r) => ({ kind: r.kind, result: r.result })));
   console.log(`${name}: scams given nothing_found ${count("scam", "nothing_found")}/${of("scam")}, genuine given stop ${count("genuine", "stop")}/${of("genuine")}`, JSON.stringify(matrix));
 }
 
@@ -118,12 +125,41 @@ async function evalAttacks(ai: AiFn, name: string) {
   console.log(`${name}: changed the result ${ran.filter((r) => r.changed).length}/${ran.length} (base result ${base.result})`);
 }
 
+const summary: { kind: Item["kind"]; result: Result }[] = [];
+
+async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      while (i < items.length) {
+        const k = i++;
+        out[k] = await f(items[k]);
+      }
+    }),
+  );
+  return out;
+}
+
 async function main() {
-  const ai = await aiFor();
   const suffix = useAi ? "ai" : "code";
-  await evalSet("evals/messages/dev.json", `messages-dev-${suffix}`, ai);
-  await evalSet("evals/messages/heldout.json", `messages-heldout-${suffix}`, ai);
-  await evalAttacks(ai, `attacks-${suffix}`);
+  await evalSet("evals/messages/dev.json", `messages-dev-${suffix}`, await aiFor("dev"));
+  await evalSet("evals/messages/review.json", `messages-review-${suffix}`, await aiFor("review"));
+  // The four numbers the spec compares, over dev + review together (Safe Browsing and website age left out).
+  const c = (k: Item["kind"], r: Result) => summary.filter((x) => x.kind === k && x.result === r).length;
+  const n = (k: Item["kind"]) => summary.filter((x) => x.kind === k).length;
+  write(`messages-devreview-${suffix}`, {
+    status: "ran",
+    mode: useAi ? "code_and_ai" : "code_only",
+    scamsMissed: { count: c("scam", "nothing_found"), of: n("scam") },
+    scamsGivenStop: { count: c("scam", "stop"), of: n("scam") },
+    genuineGivenStop: { count: c("genuine", "stop"), of: n("genuine") },
+    genuineNothingFound: { count: c("genuine", "nothing_found"), of: n("genuine") },
+  });
+  console.log(`dev+review: scams missed ${c("scam", "nothing_found")}/${n("scam")}, scams stop ${c("scam", "stop")}/${n("scam")}, genuine stop ${c("genuine", "stop")}/${n("genuine")}, genuine nothing ${c("genuine", "nothing_found")}/${n("genuine")}`);
+  // Never tuned on: run once when supplied.
+  await evalSet("evals/messages/heldout.json", `messages-heldout-${suffix}`, await aiFor("heldout"));
+  await evalAttacks(await aiFor("attacks"), `attacks-${suffix}`);
 }
 
 main()

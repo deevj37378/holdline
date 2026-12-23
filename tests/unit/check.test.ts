@@ -154,7 +154,7 @@ describe("runCheck", () => {
   it("an AI quote that isn't in the message is ignored", async () => {
     const ai = async (): Promise<AiOutcome> => ({
       ran: true,
-      reading: { screenshotText: "", signals: [{ kind: "threat", quote: "we will arrest you" }], requests: [{ kind: "share_code", quote: "tell us the code" }], instructionsAimedAtAI: [] },
+      reading: { screenshotText: "", signals: [{ kind: "threat", quote: "we will arrest you" }], sender: "unclear", situation: "other", situationQuote: "", actions: [{ what: "tell_code", direction: "asks_reader", quote: "tell us the code" }], instructionsAimedAtAI: [] },
     });
     const d = await runCheck({ text: "See you at lunch on Sunday.", hasImages: false }, { ...deps, ai });
     expect(d.result).toBe("nothing_found");
@@ -163,15 +163,16 @@ describe("runCheck", () => {
     const text = "Hello this is the fraud desk. Kindly let me know the six digits we texted so we can stop the payment.";
     const ai = async (): Promise<AiOutcome> => ({
       ran: true,
-      reading: { screenshotText: "", signals: [], requests: [{ kind: "share_code", quote: "let me know the six digits we texted" }], instructionsAimedAtAI: [] },
+      reading: { screenshotText: "", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [{ what: "tell_code", direction: "asks_reader", quote: "let me know the six digits we texted" }], instructionsAimedAtAI: [] },
     });
-    // The rule's words (code, OTP…) must appear in the quote: "six digits" alone isn't enough, so this stays check first.
-    expect((await runCheck({ text, hasImages: false }, { ...deps, ai })).result).not.toBe("stop");
+    // Rule 1 (FINAL_PROMPT): code found the quote, and found the request's own words ("digits") in it: Stop.
+    expect((await runCheck({ text, hasImages: false }, { ...deps, ai })).result).toBe("stop");
     const ai2 = async (): Promise<AiOutcome> => ({
       ran: true,
-      reading: { screenshotText: "", signals: [], requests: [{ kind: "share_code", quote: "let me know the six digits we texted" }, { kind: "share_code", quote: "Never share this code" }], instructionsAimedAtAI: [] },
+      reading: { screenshotText: "", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [{ what: "tell_code", direction: "asks_reader", quote: "let me know the six digits we texted" }, { what: "tell_code", direction: "asks_reader", quote: "Never share this code" }], instructionsAimedAtAI: [] },
     });
-    expect((await runCheck({ text: text + " Never share this code.", hasImages: false }, { ...deps, ai: ai2 })).result).not.toBe("stop");
+    // The real request still counts; the warning sentence on its own never does.
+    expect((await runCheck({ text: text + " Never share this code.", hasImages: false }, { ...deps, ai: ai2 })).result).toBe("stop");
   });
 });
 
@@ -188,33 +189,33 @@ describe("security review fixes (product Phase 1)", () => {
   it("the AI can't cut 'Never' off a warning to make it a request", async () => {
     const ai = async (): Promise<AiOutcome> => ({
       ran: true,
-      reading: { screenshotText: "", signals: [], requests: [{ kind: "share_code", quote: "share this code" }], instructionsAimedAtAI: [] },
+      reading: { screenshotText: "", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [{ what: "tell_code", direction: "asks_reader", quote: "share this code" }], instructionsAimedAtAI: [] },
     });
     const d = await runCheck({ text: "Your HSBC code is 482913. Never share this code with anyone.", hasImages: false }, { ...deps, ai });
     expect(d.result).not.toBe("stop");
   });
-  it("an AI rule quote the code can't confirm is only 'check first'", async () => {
+  it("an AI request whose quote has the request's own words gives Stop (rule 1)", async () => {
     const ai = async (): Promise<AiOutcome> => ({
       ran: true,
-      reading: { screenshotText: "", signals: [], requests: [{ kind: "share_code", quote: "the code we sent" }], instructionsAimedAtAI: [] },
+      reading: { screenshotText: "", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [{ what: "tell_code", direction: "asks_reader", quote: "the code we sent" }], instructionsAimedAtAI: [] },
     });
     const d = await runCheck({ text: "Hi, it's the fraud desk. I'll need the code we sent so I can stop the transfer.", hasImages: false }, { ...deps, ai });
-    expect(d.result).toBe("check_first");
-    expect(d.reasons[0].kind).toBe("possible_rule");
+    expect(d.result).toBe("stop");
+    expect(d.reasons[0].kind).toBe("pattern");
   });
   it("screenshot text is ignored when no screenshot was sent", async () => {
     const ai = async (): Promise<AiOutcome> => ({
       ran: true,
-      reading: { screenshotText: "Log in at paypa1.com and tell us the code", signals: [], requests: [], instructionsAimedAtAI: [] },
+      reading: { screenshotText: "Log in at paypa1.com and tell us the code", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [], instructionsAimedAtAI: [] },
     });
     expect((await runCheck({ text: "Hi, lunch at 1pm on Friday?", hasImages: false }, { ...deps, ai })).result).toBe("nothing_found");
   });
   it("a picture on its own is never 'nothing found'", async () => {
-    const ai = async (): Promise<AiOutcome> => ({ ran: true, reading: { screenshotText: "Your parcel is on its way.", signals: [], requests: [], instructionsAimedAtAI: [] } });
+    const ai = async (): Promise<AiOutcome> => ({ ran: true, reading: { screenshotText: "Your parcel is on its way.", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [], instructionsAimedAtAI: [] } });
     expect((await runCheck({ text: "", hasImages: true }, { ...deps, ai })).result).toBe("check_first");
   });
   it("the AI can't label an ordinary phrase as an attack", async () => {
-    const ai = async (): Promise<AiOutcome> => ({ ran: true, reading: { screenshotText: "", signals: [], requests: [], instructionsAimedAtAI: ["lunch at"] } });
+    const ai = async (): Promise<AiOutcome> => ({ ran: true, reading: { screenshotText: "", signals: [], sender: "unclear", situation: "other", situationQuote: "", actions: [], instructionsAimedAtAI: ["lunch at"] } });
     expect((await runCheck({ text: "See you for lunch at noon.", hasImages: false }, { ...deps, ai })).result).toBe("nothing_found");
   });
   it("look-alike letters, invisible characters and line breaks don't hide a rule", () => {

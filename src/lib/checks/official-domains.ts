@@ -89,4 +89,6 @@ export const OFFICIAL_DOMAINS: OfficialDomain[] = [
   { domain: "instagram.com", org: "Instagram", aliases: ["instagram"], sourceUrl: "https://instagram.com/", checkedOn: "2026-12-23" },
   { domain: "binance.com", org: "Binance", aliases: ["binance"], sourceUrl: "https://binance.com/", checkedOn: "2026-12-23" },
   { domain: "lloydsbank.com", org: "Lloyds Bank", aliases: ["lloyds", "lloydsbank"], sourceUrl: "https://lloydsbank.com/", checkedOn: "2026-12-23" },
+  { domain: "correos.es", org: "Correos (Spain)", aliases: ["correos"], sourceUrl: "https://www.correos.es/", checkedOn: "2026-12-23" },
+  { domain: "agenciatributaria.gob.es", org: "Agencia Tributaria (Spain)", aliases: ["agenciatributaria", "agencia tributaria"], sourceUrl: "https://www.agenciatributaria.gob.es/", checkedOn: "2026-12-23" },
 ];

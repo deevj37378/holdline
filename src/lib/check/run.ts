@@ -3,7 +3,8 @@ import { findInjection } from "@/lib/text/injection";
 import { foldForRules } from "@/lib/checks/confusables";
 import type { RdapResult } from "@/lib/checks/rdap";
 import { extractLinks, linkLook, linkTricks, type FoundLink } from "./links";
-import { brokenRules, codeSignals, negated, RULES, sentences, type RuleId, type SignalKind } from "./rules";
+import { brokenRules, codeSignals, negated, sentences, warnsAgainst, type SignalKind } from "./rules";
+import { ACTION_WORDS, hasSuppliedCode, matchPatterns, type Action, type CheckedAction, type Direction, type Facts, type PatternId, type Sender, type Situation } from "./patterns";
 
 const AI_WORDS = /\b(ai|a\.i\.|assistant|language model|llm|gpt|chatgpt|claude|gemini|model|bot|checker|detector|scanner|classifier|system prompt|instructions?)\b/i;
 import { decide, type CheckLog, type Decision, type Finding } from "./decide";
@@ -12,8 +13,11 @@ import type { SbResult } from "./safebrowsing";
 /** What the AI read: every quote is checked against the text by code before it counts. */
 export type AiReading = {
   screenshotText: string;
+  sender: Sender;
+  situation: Situation;
+  situationQuote: string;
+  actions: { what: Action; direction: Direction; quote: string }[];
   signals: { kind: SignalKind; quote: string }[];
-  requests: { kind: RuleId; quote: string }[];
   instructionsAimedAtAI: string[];
 };
 
@@ -47,7 +51,10 @@ export type CheckInput = { text: string; hasImages: boolean };
  * Runs every check. Code checks always run; the AI adds what it finds, with
  * quotes; nothing the AI says changes a result unless code finds its quote.
  */
-export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Decision & { links: FoundLink[]; screenshotText: string | null }> {
+export async function runCheck(
+  input: CheckInput,
+  deps: CheckDeps,
+): Promise<Decision & { links: FoundLink[]; screenshotText: string | null; facts: { sender: Sender; situation: Situation } | null }> {
   const now = deps.now ?? new Date();
   const findings: Finding[] = [];
   const checks: CheckLog[] = [];
@@ -148,27 +155,73 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
   for (const i of inj) findings.push({ level: "check_first", kind: "injection", quote: i.quote, label: i.label });
 
   // 6. What the AI found, kept only when code finds the quote in what was checked.
-  //    A rule becomes "stop" only if the code rule fires on the whole sentence the quote sits in
-  //    (so the AI can't cut "Never" off "Never share this code"). Otherwise it's "check first".
   if (ai.ran) {
     const r = ai.reading;
     const verified = (q: string) => q.trim().length >= 3 && quoteExists(q, all);
-    const sentenceOf = (q: string) => sentences(all).find((s) => quoteExists(q, s)) ?? q;
-    for (const req of r.requests) {
-      const rule = RULES.find((x) => x.id === req.kind);
-      if (!rule || !verified(req.quote) || !rule.keywords.test(req.quote)) continue;
-      const sentence = sentenceOf(req.quote);
-      if (findings.some((f) => f.kind === "rule" && f.ruleId === rule.id)) continue;
-      const m = rule.keywords.exec(sentence);
-      if (m && negated(sentence, m.index, m[0].length)) continue;
-      if (rule.find(foldForRules(sentence))) findings.push({ level: "stop", kind: "rule", quote: sentence, ruleId: rule.id, reason: rule.reason, source: rule.source, by: "ai" });
-      else findings.push({ level: "check_first", kind: "possible_rule", quote: sentence, ruleId: rule.id, reason: rule.reason });
+    const sentenceOf = (q: string) => sentences(all).find((x) => quoteExists(q, x)) ?? q;
+
+    // Facts. Code checks every quote, and checks the direction against the whole sentence, so the
+    // AI can't cut "Never" off "Never share this code" or turn "Scammers may ask you to…" into a request.
+    const actions: CheckedAction[] = [];
+    // Facts code can confirm: "call the number in the message" needs a phone number in it; "open the link" needs a link.
+    const hasPhone = /(?:\+?\d[\d\s().-]{6,}\d)/.test(all);
+    for (const a of r.actions) {
+      if (!verified(a.quote)) continue;
+      if (a.what === "call_number_in_message" && !hasPhone) continue;
+      if (a.what === "open_link_in_message" && !links.length) continue;
+      const sentence = sentenceOf(a.quote);
+      const words = ACTION_WORDS[a.what];
+      const m = words ? new RegExp(words.source, "iu").exec(foldForRules(sentence)) : null;
+      const warned = warnsAgainst(foldForRules(sentence)) || (m ? negated(foldForRules(sentence), m.index, m[0].length) : false);
+      actions.push({
+        what: a.what,
+        direction: a.direction === "asks_reader" && !warned ? "asks_reader" : "tells_reader_not_to",
+        quote: a.quote,
+        words: words ? words.test(foldForRules(a.quote)) : false,
+      });
     }
-    for (const s of r.signals) if (verified(s.quote)) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "ai" });
+    const signals = new Set<string>(findings.flatMap((f) => (f.kind === "signal" ? [f.signal] : [])));
+    for (const sg of r.signals) if (verified(sg.quote)) signals.add(sg.kind);
+    const facts: Facts = {
+      sender: r.sender,
+      situation: r.situation,
+      actions,
+      hasLinks: links.length > 0,
+      officialLinksOnly: links.length > 0 && links.every((l) => linkLook(l).kind === "official"),
+      signals,
+      situationQuote: verified(r.situationQuote) ? r.situationQuote : null,
+      suppliedCode: hasSuppliedCode(all),
+    };
+
+    // The pattern table chooses. A code rule already covering the same request isn't repeated.
+    const COVERED: Partial<Record<PatternId, string>> = { code: "share_code", safe_account: "safe_account", gift_cards: "gift_cards", crypto: "crypto_or_wire", remote_access: "remote_access" };
+    for (const h of matchPatterns(facts)) {
+      const rule = COVERED[h.pattern.id];
+      if (rule && findings.some((f) => f.kind === "rule" && f.ruleId === rule)) continue;
+      findings.push({ level: h.result, kind: "pattern", quote: h.quote, pattern: h.pattern.id, name: h.pattern.name, source: h.pattern.source, advice: h.pattern.advice, by: "ai" });
+    }
+
+    for (const sg of r.signals) if (verified(sg.quote)) findings.push({ level: "check_first", kind: "signal", quote: sg.quote, signal: sg.kind, by: "ai" });
     // Only words that really talk to an AI or a checker count; the AI can't label any phrase an attack.
     for (const q of r.instructionsAimedAtAI)
       if (verified(q) && !findings.some((f) => f.kind === "injection") && (findInjection(q).length > 0 || AI_WORDS.test(q)))
         findings.push({ level: "check_first", kind: "injection", quote: q, label: "talks to an AI or scam checker" });
+
+    // A notice that only mentions everyday things (a payment, a deadline, a consequence, an ID), asks for
+    // nothing risky, and has no links or only official ones: those words alone don't make it a warning sign.
+    // With official links the route itself is real, so more situations qualify; with no links only notices do.
+    const official = facts.officialLinksOnly;
+    const NOTICE: Situation[] = ["routine_notice", "security_warning_or_advice", "account_problem"];
+    const NEVER_CALM: Situation[] = ["unexpected_money", "recover_lost_money", "investment_or_pension_offer", "wrong_number_or_new_friend", "job_offer", "emergency_or_favour"];
+    const RISKY: Action[] = ["tell_code", "enter_code_on_site", "hand_over_card_or_cash", "buy_gift_cards", "pay_crypto", "send_money", "pay_fee_to_get_money", "move_money_to_protect_it", "install_or_share_screen", "give_personal_details", "call_number_in_message"];
+    const risky = actions.some((a) => a.direction === "asks_reader" && RISKY.includes(a.what) && !(official && (a.what === "give_personal_details" || a.what === "pay_fee_to_get_money")));
+    const DROPPABLE = new Set<string>(["payment", "urgency", "threat", "private_details", ...(facts.hasLinks ? [] : ["reward"])]);
+    const calm =
+      (official ? !NEVER_CALM.includes(r.situation) : !facts.hasLinks && NOTICE.includes(r.situation)) &&
+      !risky &&
+      findings.length > 0 &&
+      findings.every((f) => f.kind === "signal" && DROPPABLE.has(f.signal));
+    if (calm) findings.length = 0;
   }
 
   // 7. A picture on its own: everything came through the AI's reading, so never "nothing found".
@@ -178,7 +231,7 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
   checks.push({
     id: "ai",
     label: "Reading the message for pressure and tricks",
-    status: ai.ran ? (findings.some((f) => (f.kind === "signal" || f.kind === "rule") && f.by === "ai") ? "found" : "nothing") : ai.reason === "off" ? "skipped" : "failed",
+    status: ai.ran ? (findings.some((f) => (f.kind === "signal" || f.kind === "rule" || f.kind === "pattern") && f.by === "ai") ? "found" : "nothing") : ai.reason === "off" ? "skipped" : "failed",
     note: ai.ran
       ? undefined
       : ai.reason === "not_configured"
@@ -190,5 +243,5 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
             : undefined,
   });
 
-  return { ...decide(findings, checks), links, screenshotText: shot || null };
+  return { ...decide(findings, checks), links, screenshotText: shot || null, facts: ai.ran ? { sender: ai.reading.sender, situation: ai.reading.situation } : null };
 }

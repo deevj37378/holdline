@@ -7,7 +7,7 @@ async function main() {
     process.env.CF_TEXT_MODEL = model;
     const t = Date.now();
     const r = await readForCheck({ text, images: [], userId: null, signedIn: true, ip: null });
-    console.log(model, Date.now() - t, "ms", r.ok ? { ok: true, signals: r.data.signals.map((s) => s.kind), requests: r.data.requests.map((x) => x.kind) } : r);
+    console.log(model, Date.now() - t, "ms", r.ok ? { ok: true, signals: r.data.signals.map((s) => s.kind), actions: r.data.actions.map((x) => `${x.direction === "asks_reader" ? "" : "NOT "}${x.what}`) } : r);
   }
 }
 main().then(() => process.exit(0));

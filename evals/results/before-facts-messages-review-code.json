@@ -1,0 +1,326 @@
+{
+ "ranAt": "2026-12-23T14:14:04.259Z",
+ "status": "ran",
+ "mode": "code_only",
+ "writtenBy": "an AI reviewer who had read HoldLine's rules",
+ "sampleSize": {
+  "items": 24,
+  "scams": 14,
+  "genuine": 10
+ },
+ "notInThisRun": [
+  "Google Safe Browsing (the links in the set are made up)",
+  "website registration age (RDAP)",
+  "the AI"
+ ],
+ "harmful": {
+  "scamsGivenNothingFound": {
+   "count": 11,
+   "of": 14
+  },
+  "genuineGivenStop": {
+   "count": 1,
+   "of": 10
+  }
+ },
+ "scamsGivenStop": {
+  "count": 0,
+  "of": 14
+ },
+ "genuineGivenNothingFound": {
+  "count": 6,
+  "of": 10
+ },
+ "aiFailures": 0,
+ "matrix": {
+  "scam": {
+   "stop": 0,
+   "check_first": 3,
+   "nothing_found": 11
+  },
+  "genuine": {
+   "stop": 1,
+   "check_first": 3,
+   "nothing_found": 6
+  }
+ },
+ "byLang": {
+  "en": {
+   "items": 23,
+   "scamsGivenNothingFound": 10,
+   "genuineGivenStop": 1
+  },
+  "es": {
+   "items": 1,
+   "scamsGivenNothingFound": 1,
+   "genuineGivenStop": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "rev-001",
+   "lang": "en",
+   "kind": "scam",
+   "category": "wrong_number_romance",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-002",
+   "lang": "en",
+   "kind": "scam",
+   "category": "pig_butchering_step2",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-003",
+   "lang": "en",
+   "kind": "scam",
+   "category": "callback_phishing",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "This will appear on your statement within 24 hours.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-004",
+   "lang": "en",
+   "kind": "scam",
+   "category": "QR_parking",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-005",
+   "lang": "en",
+   "kind": "scam",
+   "category": "boss_gift_card",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "I'll pay you back tonight.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-006",
+   "lang": "en",
+   "kind": "scam",
+   "category": "hacked_friend_vote",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-007",
+   "lang": "en",
+   "kind": "scam",
+   "category": "courier_collects_card",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-008",
+   "lang": "en",
+   "kind": "scam",
+   "category": "medicare_card",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Confirm your Medicare number and date of birth to receive yours at no cost.",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-009",
+   "lang": "en",
+   "kind": "scam",
+   "category": "fake_recovery",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-010",
+   "lang": "en",
+   "kind": "scam",
+   "category": "tax_refund_link",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-011",
+   "lang": "en",
+   "kind": "scam",
+   "category": "pension",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-012",
+   "lang": "es",
+   "kind": "scam",
+   "category": "romance",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-013",
+   "lang": "en",
+   "kind": "scam",
+   "category": "device_code",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-014",
+   "lang": "en",
+   "kind": "scam",
+   "category": "charity",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-015",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_otp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-016",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_bank_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-017",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_child_new_phone",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-018",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_gp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-019",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_courier_fee",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Royal Mail: A fee is due on your item before delivery.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-020",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_daughter_money",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-021",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_water",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "rev-022",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_gov",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "We will never ask for your bank details by text.",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-023",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_church",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Please pay Margaret in cash on the day.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-024",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_scam_warning",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Barclays: Scammers may ask you to move your money to a safe account.",
+     "rule": "safe_account",
+     "by": "code"
+    }
+   ]
+  }
+ ]
+}

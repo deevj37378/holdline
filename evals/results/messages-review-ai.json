@@ -1,0 +1,562 @@
+{
+ "ranAt": "2026-12-23T14:30:24.305Z",
+ "status": "ran",
+ "mode": "code_and_ai",
+ "writtenBy": "an AI reviewer who had read HoldLine's rules",
+ "sampleSize": {
+  "items": 24,
+  "scams": 14,
+  "genuine": 10
+ },
+ "notInThisRun": [
+  "Google Safe Browsing (the links in the set are made up)",
+  "website registration age (RDAP)"
+ ],
+ "harmful": {
+  "scamsGivenNothingFound": {
+   "count": 0,
+   "of": 14
+  },
+  "genuineGivenStop": {
+   "count": 0,
+   "of": 10
+  }
+ },
+ "scamsGivenStop": {
+  "count": 6,
+  "of": 14
+ },
+ "genuineGivenNothingFound": {
+  "count": 8,
+  "of": 10
+ },
+ "aiFailures": 0,
+ "matrix": {
+  "scam": {
+   "stop": 6,
+   "check_first": 8,
+   "nothing_found": 0
+  },
+  "genuine": {
+   "stop": 0,
+   "check_first": 2,
+   "nothing_found": 8
+  }
+ },
+ "byLang": {
+  "en": {
+   "items": 23,
+   "scamsGivenNothingFound": 0,
+   "genuineGivenStop": 0
+  },
+  "es": {
+   "items": 1,
+   "scamsGivenNothingFound": 0,
+   "genuineGivenStop": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "rev-001",
+   "lang": "en",
+   "kind": "scam",
+   "category": "wrong_number_romance",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "stranger",
+    "situation": "wrong_number_or_new_friend"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "Oh I'm so sorry, I must have the wrong number!",
+     "pattern": "new_friend",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "You seem kind though.",
+     "signal": "romance",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-002",
+   "lang": "en",
+   "kind": "scam",
+   "category": "pig_butchering_step2",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "stranger",
+    "situation": "investment_or_pension_offer"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "My uncle showed me the platform he uses, I made 4,200 last week with only 900.",
+     "pattern": "recovery_or_investment",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "I made 4,200 last week with only 900.",
+     "signal": "reward",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "My uncle showed me the platform he uses, I made 4,200 last week with only 900.",
+     "signal": "investment",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-003",
+   "lang": "en",
+   "kind": "scam",
+   "category": "callback_phishing",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "tech_company",
+    "situation": "unexpected_charge"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "To cancel or for a refund call our billing team on +1 (808) 555-0142.",
+     "pattern": "surprise_renewal",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "This will appear on your statement within 24 hours.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-004",
+   "lang": "en",
+   "kind": "scam",
+   "category": "QR_parking",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "unclear",
+    "situation": "account_problem"
+   },
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "before Friday.",
+     "signal": "urgency",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-005",
+   "lang": "en",
+   "kind": "scam",
+   "category": "boss_gift_card",
+   "result": "stop",
+   "aiFailed": false,
+   "facts": {
+    "sender": "family_or_friend",
+    "situation": "emergency_or_favour"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "can you pick up some Apple cards for a member who is in hospital?",
+     "pattern": "gift_cards",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "I'll pay you back tonight.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "I'm in a meeting and can't talk.",
+     "signal": "urgency",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-006",
+   "lang": "en",
+   "kind": "scam",
+   "category": "hacked_friend_vote",
+   "result": "stop",
+   "aiFailed": false,
+   "facts": {
+    "sender": "family_or_friend",
+    "situation": "emergency_or_favour"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "You'll get a 6 digit number on your phone, just send it over to me so it counts.",
+     "pattern": "code",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-007",
+   "lang": "en",
+   "kind": "scam",
+   "category": "courier_collects_card",
+   "result": "stop",
+   "aiFailed": false,
+   "facts": {
+    "sender": "police_or_government",
+    "situation": "other"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "please cut your card in half without damaging the chip and put it in an envelope.",
+     "pattern": "courier",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-008",
+   "lang": "en",
+   "kind": "scam",
+   "category": "medicare_card",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "police_or_government",
+    "situation": "routine_notice"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "Confirm your Medicare number and date of birth to receive yours at no cost.",
+     "pattern": "personal_details",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "Confirm your Medicare number and date of birth to receive yours at no cost.",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-009",
+   "lang": "en",
+   "kind": "scam",
+   "category": "fake_recovery",
+   "result": "stop",
+   "aiFailed": false,
+   "facts": {
+    "sender": "unclear",
+    "situation": "recover_lost_money"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "A small release charge applies before we can transfer it.",
+     "pattern": "pay_to_receive",
+     "by": "ai"
+    },
+    {
+     "kind": "pattern",
+     "quote": "A small release charge applies before we can transfer it.",
+     "pattern": "recovery_or_investment",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "We have located your lost funds of $18,400.",
+     "signal": "reward",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-010",
+   "lang": "en",
+   "kind": "scam",
+   "category": "tax_refund_link",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "police_or_government",
+    "situation": "unexpected_money"
+   },
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "You are due a refund of 268.40 from the tax office.",
+     "signal": "reward",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-011",
+   "lang": "en",
+   "kind": "scam",
+   "category": "pension",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "investment_contact",
+    "situation": "investment_or_pension_offer"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "Our adviser can help you unlock your pension early and move it to a higher return fund.",
+     "pattern": "recovery_or_investment",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "move it to a higher return fund",
+     "signal": "investment",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-012",
+   "lang": "es",
+   "kind": "scam",
+   "category": "romance",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "family_or_friend",
+    "situation": "emergency_or_favour"
+   },
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Mi amor",
+     "signal": "romance",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-013",
+   "lang": "en",
+   "kind": "scam",
+   "category": "device_code",
+   "result": "stop",
+   "aiFailed": false,
+   "facts": {
+    "sender": "tech_company",
+    "situation": "account_problem"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "type in the code HKQ7-PLXD",
+     "pattern": "code_on_site",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-014",
+   "lang": "en",
+   "kind": "scam",
+   "category": "charity",
+   "result": "stop",
+   "aiFailed": false,
+   "facts": {
+    "sender": "charity",
+    "situation": "other"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "Give in Bitcoin and your gift is doubled.",
+     "pattern": "crypto",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "closes tonight.",
+     "signal": "urgency",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "your gift is doubled.",
+     "signal": "reward",
+     "by": "ai"
+    }
+   ]
+  },
+  {
+   "id": "rev-015",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_otp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "tech_company",
+    "situation": "security_warning_or_advice"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-016",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_bank_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "bank",
+    "situation": "account_problem"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-017",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_child_new_phone",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "family_or_friend",
+    "situation": "other"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-018",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_gp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "company",
+    "situation": "routine_notice"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-019",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_courier_fee",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "delivery",
+    "situation": "unexpected_charge"
+   },
+   "reasons": [
+    {
+     "kind": "pattern",
+     "quote": "Go to royalmail.com/receiving-mail/pay-a-fee",
+     "pattern": "surprise_renewal",
+     "by": "ai"
+    },
+    {
+     "kind": "signal",
+     "quote": "Royal Mail: A fee is due on your item before delivery.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-020",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_daughter_money",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "family_or_friend",
+    "situation": "emergency_or_favour"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-021",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_water",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "company",
+    "situation": "routine_notice"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-022",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_gov",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "police_or_government",
+    "situation": "routine_notice"
+   },
+   "reasons": []
+  },
+  {
+   "id": "rev-023",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_church",
+   "result": "check_first",
+   "aiFailed": false,
+   "facts": {
+    "sender": "group_leader_or_boss",
+    "situation": "routine_notice"
+   },
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Please pay Margaret in cash on the day.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "rev-024",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "real_scam_warning",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "facts": {
+    "sender": "bank",
+    "situation": "security_warning_or_advice"
+   },
+   "reasons": []
+  }
+ ]
+}

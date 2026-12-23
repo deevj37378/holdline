@@ -114,12 +114,31 @@ export function negated(s: string, idx: number, len: number): boolean {
   return NEG_BEFORE.test(before) || NEG_AFTER.test(after);
 }
 
+/**
+ * "Scammers may ask you to move your money": a sentence describing what criminals do is a warning,
+ * not a request, in every supported language.
+ */
+export const WARNING_FRAME =
+  /(?<![\p{L}\p{N}])(?:scammers?|fraudsters?|criminals?|crooks?|con ?artists?|impostors?|imposters?|estafadores?|delincuentes|criminales|timadores?|ठग|धोखेबाज़?|जालसाज़?|thag|dhokhebaaz)\s+(?:(?:may|might|will|can|could|often|sometimes|usually|also|pueden|podrían|suelen|también|भी)\s+){0,2}(?:ask|asks|tell|tells|try|tries|pretend|pretends|call|calls|text|texts|contact|say|says|claim|claims|request|pedir\S*|piden|decir\S*|dicen|intentan|hacerse|fingir|मांग\p{M}*\S*|कह\S*|बोल\S*|maang\S*|keh\S*)(?![\p{L}\p{N}])/iu;
+
+/**
+ * A sentence that tells the reader not to do something: a negation governing a request verb, with no
+ * comma or full stop between. "Never share this code", "We will never ask you to move money", "No
+ * comparta este código". "Don't worry, just tell me the code" is not one.
+ */
+const WARNS =
+  /(?<![\p{L}\p{N}])(?:never|don['’]t|do not|dont|won['’]t|will not|will never|must not|should not|shouldn['’]t|nobody|no one|nunca|jamás|no|nadie|कभी|मत|न|kabhi|mat)\s+(?:[\p{L}\p{M}'’]+\s+){0,3}?(?:share|give|tell|send|move|transfer|pay|buy|install|enter|type|hand|ask|asks|reveal|disclose|read|call|click|reply|comparta|compartir|dé|dar|diga|decir|envíe|enviar|mueva|mover|transfiera|pague|pagar|compre|instale|pedir|pedirá|pide|बताएं|बताइए|शेयर|दें|भेजें|मांग\S*)(?![\p{L}\p{N}])/iu;
+export function warnsAgainst(sentence: string): boolean {
+  return WARNING_FRAME.test(sentence) || WARNS.test(sentence);
+}
+
 /** Finds a sentence where `verb` and `obj` appear within `gap` characters, either order, with the verb not negated. */
 function request(verb: RegExp, obj: RegExp, gap = 60) {
   return (text: string): string | null => {
     const ss = sentences(text);
     for (let k = 0; k < ss.length; k++) {
       const s = ss[k];
+      if (WARNING_FRAME.test(s)) continue;
       for (const v of s.matchAll(new RegExp(verb.source, "giu"))) {
         const i = v.index ?? 0;
         if (negated(s, i, v[0].length)) continue;
@@ -288,13 +307,17 @@ function signalNegated(s: string, idx: number, len: number) {
 }
 
 /** `unofficialLink`: there's a link that isn't on the official list. Login prompts only count then. */
+/** Signals that are requests, so a sentence warning against them doesn't count. Secrecy is a "don't tell" by nature. */
+const WARNABLE = new Set<string>(["private_details", "payment", "login_link"]);
+
 export function codeSignals(text: string, unofficialLink: boolean): CodeSignal[] {
   const out: CodeSignal[] = [];
   const ss = sentences(text);
   for (const { kind, re, needsLink } of SIGNAL_RES) {
     if (needsLink && !unofficialLink) continue;
     const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
-    const s = ss.find((x) => [...x.matchAll(g)].some((m) => !signalNegated(x, m.index ?? 0, m[0].length)));
+    // A sentence warning against the request ("We will never ask for your bank details") isn't a sign.
+    const s = ss.find((x) => !(WARNABLE.has(kind) && warnsAgainst(x)) && [...x.matchAll(g)].some((m) => !signalNegated(x, m.index ?? 0, m[0].length)));
     if (s) out.push({ kind, quote: s });
   }
   return out;

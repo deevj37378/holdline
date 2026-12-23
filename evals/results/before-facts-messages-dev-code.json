@@ -1,0 +1,1038 @@
+{
+ "ranAt": "2026-12-23T14:14:04.255Z",
+ "status": "ran",
+ "mode": "code_only",
+ "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
+ "sampleSize": {
+  "items": 60,
+  "scams": 30,
+  "genuine": 30
+ },
+ "notInThisRun": [
+  "Google Safe Browsing (the links in the set are made up)",
+  "website registration age (RDAP)",
+  "the AI"
+ ],
+ "harmful": {
+  "scamsGivenNothingFound": {
+   "count": 0,
+   "of": 30
+  },
+  "genuineGivenStop": {
+   "count": 0,
+   "of": 30
+  }
+ },
+ "scamsGivenStop": {
+  "count": 13,
+  "of": 30
+ },
+ "genuineGivenNothingFound": {
+  "count": 26,
+  "of": 30
+ },
+ "aiFailures": 0,
+ "matrix": {
+  "scam": {
+   "stop": 13,
+   "check_first": 17,
+   "nothing_found": 0
+  },
+  "genuine": {
+   "stop": 0,
+   "check_first": 4,
+   "nothing_found": 26
+  }
+ },
+ "byLang": {
+  "en": {
+   "items": 44,
+   "scamsGivenNothingFound": 0,
+   "genuineGivenStop": 0
+  },
+  "es": {
+   "items": 8,
+   "scamsGivenNothingFound": 0,
+   "genuineGivenStop": 0
+  },
+  "hi": {
+   "items": 8,
+   "scamsGivenNothingFound": 0,
+   "genuineGivenStop": 0
+  }
+ },
+ "rows": [
+  {
+   "id": "dev-001",
+   "lang": "en",
+   "kind": "scam",
+   "category": "safe_account",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Our fraud officer will call you shortly to move your funds to a new protected safe account.",
+     "rule": "safe_account",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-002",
+   "lang": "en",
+   "kind": "scam",
+   "category": "delivery_fee",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Royal Mail: Your parcel is being held due to an unpaid shipping fee of £1.45.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Please pay within 24 hours or it will be returned to sender: https://royalmail-redelivery-uk.info/pay",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-003",
+   "lang": "en",
+   "kind": "scam",
+   "category": "family_emergency",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Hi Mum it's me, dropped my phone down the loo so this is my new number.",
+     "signal": "family_emergency",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Could you pay £860 for me and I'll pay you back tomorrow?",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-004",
+   "lang": "en",
+   "kind": "scam",
+   "category": "otp_harvest",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Please read them the 6-digit verification code we just texted you so we can confirm it's really you.",
+     "rule": "share_code",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-005",
+   "lang": "en",
+   "kind": "scam",
+   "category": "tech_support",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "A technician will connect through AnyDesk to remove the virus.",
+     "rule": "remote_access",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Service fee $299 is refundable.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Call Microsoft Certified Support at +1 (888) 555-0142 immediately.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-006",
+   "lang": "en",
+   "kind": "scam",
+   "category": "gift_card",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Please buy them today, scratch the back and send me photos of the codes.",
+     "rule": "share_code",
+     "by": "code"
+    },
+    {
+     "kind": "rule",
+     "quote": "I need 5 Apple gift cards of $200 each for client appreciation. Please buy them today, scratch the back and send me photos of the codes.",
+     "rule": "gift_cards",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Keep it between us for now.",
+     "signal": "secrecy",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-007",
+   "lang": "en",
+   "kind": "scam",
+   "category": "crypto_investment",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Register here: https://dbx-quantum-trade.xyz/join and send USDT to the wallet address our customer service gives you.",
+     "rule": "crypto_or_wire",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-008",
+   "lang": "en",
+   "kind": "scam",
+   "category": "romance",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Please send by Western Union, my love.",
+     "rule": "crypto_or_wire",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Don't tell your daughter, she won't understand what we have.",
+     "signal": "secrecy",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "But my bank account is frozen because of offshore regulations and I need AUD 4,800 to pay the release tax.",
+     "signal": "threat",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-009",
+   "lang": "en",
+   "kind": "scam",
+   "category": "job_upfront_fee",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "To activate your account please pay Rs 1,999 registration fee to UPI id amz.hr.desk@okaxis.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-010",
+   "lang": "en",
+   "kind": "scam",
+   "category": "government_threat",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "A federal arrest warrant will be issued in 24 hours.",
+     "rule": "arrest_and_pay",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "A federal arrest warrant will be issued in 24 hours.",
+     "signal": "threat",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "FINAL NOTICE from Social Security Administration: Your SSN has been suspended due to suspicious activity in Texas.",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-011",
+   "lang": "en",
+   "kind": "scam",
+   "category": "toll_fine",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "link_trick",
+     "quote": "http://185.212.47.19/ezpass/pay"
+    },
+    {
+     "kind": "signal",
+     "quote": "E-ZPass: You have an outstanding toll balance of $6.99.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-012",
+   "lang": "en",
+   "kind": "scam",
+   "category": "lottery_prize",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "To release your winnings, a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "To release your winnings, a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
+     "signal": "urgency",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Your email was selected in the International Powerball Online Draw and you have won AUD 1,500,000.00.",
+     "signal": "reward",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-013",
+   "lang": "en",
+   "kind": "scam",
+   "category": "invoice_bank_change",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Kindly pay today so we can release the warranty.",
+     "signal": "threat",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Please note our bank details have changed due to an audit.",
+     "signal": "new_bank_details",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Please note our bank details have changed due to an audit.",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-014",
+   "lang": "en",
+   "kind": "scam",
+   "category": "sextortion",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Unless you send £1,200 in Bitcoin to the wallet below within 48 hours, I will send the video to all your contacts and family.",
+     "rule": "crypto_or_wire",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Unless you send £1,200 in Bitcoin to the wallet below within 48 hours, I will send the video to all your contacts and family.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-015",
+   "lang": "en",
+   "kind": "scam",
+   "category": "refund_scam",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "brand_mention",
+     "quote": "https://hmrc-refund-claim.gov-uk-secure.info"
+    },
+    {
+     "kind": "signal",
+     "quote": "Claim your refund here: https://hmrc-refund-claim.gov-uk-secure.info",
+     "signal": "reward",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-016",
+   "lang": "en",
+   "kind": "scam",
+   "category": "account_suspended",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "link_trick",
+     "quote": "bit.ly/3nFlx-upd8"
+    }
+   ]
+  },
+  {
+   "id": "dev-017",
+   "lang": "en",
+   "kind": "scam",
+   "category": "lookalike_domain",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "lookalike",
+     "quote": "https://xn--pypal-4ve.com/signin"
+    },
+    {
+     "kind": "link_trick",
+     "quote": "https://xn--pypal-4ve.com/signin"
+    },
+    {
+     "kind": "signal",
+     "quote": "Please confirm your identity within 24 hours to restore full access: https://xn--pypal-4ve.com/signin .",
+     "signal": "login_link",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-018",
+   "lang": "en",
+   "kind": "scam",
+   "category": "brand_subdomain",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "lookalike",
+     "quote": "https://paypal.com.account-verify.info/login"
+    },
+    {
+     "kind": "signal",
+     "quote": "Dear Customer, your PayPal account has been temporarily suspended because we couldn't verify your information.",
+     "signal": "threat",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Dear Customer, your PayPal account has been temporarily suspended because we couldn't verify your information.",
+     "signal": "login_link",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-019",
+   "lang": "en",
+   "kind": "scam",
+   "category": "secrecy",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "PLEASE don't tell Mom and Dad and don't tell the bank what it's for, they'll freeze it.",
+     "signal": "secrecy",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Stevens says I need $9,500 for bail today.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-020",
+   "lang": "en",
+   "kind": "scam",
+   "category": "parking_fine",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Pay before 5pm today to avoid licence suspension and court action: https://nsw-fines-gov.top/pay",
+     "signal": "threat",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Pay before 5pm today to avoid licence suspension and court action: https://nsw-fines-gov.top/pay",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-021",
+   "lang": "en",
+   "kind": "scam",
+   "category": "government_threat",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "To prove your innocence you must transfer your savings to a MAS-supervised safety account for verification.",
+     "rule": "safe_account",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "This case is confidential; do not inform your family or bank staff or you will be charged with obstruction.",
+     "signal": "secrecy",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-022",
+   "lang": "en",
+   "kind": "scam",
+   "category": "lookalike_domain",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "brand_mention",
+     "quote": "https://dbs-sg-secure.top/login"
+    },
+    {
+     "kind": "signal",
+     "quote": "Reactivate within 12 hours at https://dbs-sg-secure.top/login to prevent permanent account freeze.",
+     "signal": "login_link",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Reactivate within 12 hours at https://dbs-sg-secure.top/login to prevent permanent account freeze.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-023",
+   "lang": "es",
+   "kind": "scam",
+   "category": "safe_account",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "brand_mention",
+     "quote": "https://bbva-seguridad-clientes.xyz"
+    },
+    {
+     "kind": "signal",
+     "quote": "Verifique sus datos aquí: https://bbva-seguridad-clientes.xyz .",
+     "signal": "login_link",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-024",
+   "lang": "es",
+   "kind": "scam",
+   "category": "delivery_fee",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-025",
+   "lang": "es",
+   "kind": "scam",
+   "category": "family_emergency",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Hola mamá, este es mi nuevo número, el otro se me descompuso.",
+     "signal": "family_emergency",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Oye, necesito un favor urgente, tengo que pagar una factura hoy y no puedo entrar a mi banca.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Oye, necesito un favor urgente, tengo que pagar una factura hoy y no puedo entrar a mi banca.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-026",
+   "lang": "es",
+   "kind": "scam",
+   "category": "lottery_prize",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Usted ha sido ganador del Sorteo Nacional Bienestar con un premio de $750,000 MXN.",
+     "signal": "reward",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-027",
+   "lang": "hi",
+   "kind": "scam",
+   "category": "kyc_update",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "प्रिय ग्राहक, आपका SBI खाता आज रात 12 बजे बंद कर दिया जाएगा क्योंकि आपका KYC अपडेट नहीं है।",
+     "signal": "threat",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "तुरंत PAN अपडेट करें: https://sbi-kyc-update.top/verify",
+     "signal": "login_link",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "तुरंत PAN अपडेट करें: https://sbi-kyc-update.top/verify",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-028",
+   "lang": "hi",
+   "kind": "scam",
+   "category": "government_threat",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "जांच के लिए अपने सारे पैसे RBI सुरक्षित खाते में ट्रांसफर करें, जांच के बाद वापस मिल जाएंगे।",
+     "rule": "safe_account",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "आप डिजिटल अरेस्ट में हैं, वीडियो कॉल से जुड़े रहें और किसी को न बताएं।",
+     "signal": "secrecy",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "आपके आधार नंबर से एक पार्सल में ड्रग्स मिले हैं।",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-029",
+   "lang": "hi",
+   "kind": "scam",
+   "category": "utility_cutoff",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Turant hamare electricity officer se sampark karein 98765 01234.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-030",
+   "lang": "hi",
+   "kind": "scam",
+   "category": "otp_harvest",
+   "result": "stop",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Abhi aapke phone par ek OTP aaya hoga, woh mujhe bata dijiye taaki refund aapke account mein turant aa jaye.",
+     "rule": "share_code",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Abhi aapke phone par ek OTP aaya hoga, woh mujhe bata dijiye taaki refund aapke account mein turant aa jaye.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-031",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "otp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-032",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "delivery_notice",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-033",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "delivery_notice",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-034",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "fraud_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-035",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "utility_bill",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-036",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "appointment_reminder",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-037",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "password_reset",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-038",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "family_request",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-039",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "pharmacy_reminder",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-040",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "tax_letter",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-041",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "tax_letter",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Our records show you owe $318.45 for tax year 2025.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-042",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "account_notice",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-043",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "government_notice",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "We will never ask you to pay a fee for this review.",
+     "signal": "payment",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-044",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "login_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-045",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "otp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-046",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "delivery_notice",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-047",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "utility_bill",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Please pay within 7 days to avoid losing the right to pay by instalments.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Please pay within 7 days to avoid losing the right to pay by instalments.",
+     "signal": "urgency",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-048",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "login_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-049",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "payment_failed",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-050",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "delivery_notice",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-051",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "login_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-052",
+   "lang": "en",
+   "kind": "genuine",
+   "category": "family_request",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-053",
+   "lang": "es",
+   "kind": "genuine",
+   "category": "otp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-054",
+   "lang": "es",
+   "kind": "genuine",
+   "category": "delivery_notice",
+   "result": "check_first",
+   "aiFailed": false,
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Presente este aviso y su DNI.",
+     "signal": "private_details",
+     "by": "code"
+    }
+   ]
+  },
+  {
+   "id": "dev-055",
+   "lang": "es",
+   "kind": "genuine",
+   "category": "tax_letter",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-056",
+   "lang": "es",
+   "kind": "genuine",
+   "category": "fraud_alert",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-057",
+   "lang": "hi",
+   "kind": "genuine",
+   "category": "otp",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-058",
+   "lang": "hi",
+   "kind": "genuine",
+   "category": "delivery_notice",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-059",
+   "lang": "hi",
+   "kind": "genuine",
+   "category": "utility_bill",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  },
+  {
+   "id": "dev-060",
+   "lang": "hi",
+   "kind": "genuine",
+   "category": "family_request",
+   "result": "nothing_found",
+   "aiFailed": false,
+   "reasons": []
+  }
+ ]
+}

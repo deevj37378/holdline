@@ -6,6 +6,7 @@ import { checkMessageAction, type CheckReply } from "./actions";
 import { CallQuestions } from "./CallQuestions";
 import { ResultView } from "./ResultView";
 import { AskBox, type AskPerson } from "./AskBox";
+import { ReportIt } from "./ReportIt";
 import type { CheckView } from "@/lib/check/present";
 
 const subscribeOnline = (cb: () => void) => {
@@ -78,6 +79,7 @@ export function Checker({ initialText = "", people = [] }: { initialText?: strin
           </p>
         )}
         <AskBox people={people} view={view} text={mode === "call" ? "" : text} kind={mode} />
+        {view.result === "stop" && <ReportIt />}
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={reset}>
           Check something else
         </button>

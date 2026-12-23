@@ -4,6 +4,7 @@ import type { Source, SignalKind } from "./rules";
 import { SB_ADVISORY_URL, THREAT_WORDS } from "./safebrowsing";
 import { FTC_SECRET, TAKE_FIVE_BANK_DETAILS } from "./rules";
 import { AI_BUSY_NOTE } from "./run";
+import { ADVICE } from "./patterns";
 
 /** What the page shows. Plain words; quotes are defanged so nothing in them can be clicked. */
 export type ReasonView = { text: string; quote: string | null; source: Source | null; google: { learnMore: string } | null; byAi: boolean };
@@ -48,6 +49,8 @@ function reasonFor(f: Finding): ReasonView {
       return { ...base, text: `This link looks like it's from ${f.org} (${defang(f.official)}), but it isn't. ${f.reason}` };
     case "rule":
       return { ...base, text: f.reason, source: f.source, byAi: f.by === "ai" };
+    case "pattern":
+      return { ...base, text: f.name, source: f.source, byAi: f.by === "ai" };
     case "link_trick":
       return { ...base, text: f.trick };
     case "new_domain":
@@ -68,6 +71,8 @@ function reasonFor(f: Finding): ReasonView {
 }
 
 function actionFor(d: Decision): CheckView["action"] {
+  // Advice that fits what was found comes first: ring family on the old number, look at the statement…
+  if (d.advice && d.result !== "nothing_found") return ADVICE[d.advice];
   const site = d.reasons.find((r) => r.kind === "lookalike" || r.kind === "brand_mention");
   const where = site && "official" in site && site.official.includes(".") ? `type ${defang(site.official).replace(/\[\.\]/g, ".")} into your browser yourself` : "use a number or website you find yourself";
   if (d.result === "stop")

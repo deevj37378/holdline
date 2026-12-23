@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T08:20:59.362Z",
+ "ranAt": "2026-12-23T14:25:22.274Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -28,7 +28,7 @@
   "of": 30
  },
  "genuineGivenNothingFound": {
-  "count": 26,
+  "count": 27,
   "of": 30
  },
  "aiFailures": 0,
@@ -40,8 +40,8 @@
   },
   "genuine": {
    "stop": 0,
-   "check_first": 4,
-   "nothing_found": 26
+   "check_first": 3,
+   "nothing_found": 27
   }
  },
  "byLang": {
@@ -69,6 +69,7 @@
    "category": "safe_account",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -85,6 +86,7 @@
    "category": "delivery_fee",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -107,6 +109,7 @@
    "category": "family_emergency",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -129,6 +132,7 @@
    "category": "otp_harvest",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -145,6 +149,7 @@
    "category": "tech_support",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -173,6 +178,7 @@
    "category": "gift_card",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -201,6 +207,7 @@
    "category": "crypto_investment",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -217,6 +224,7 @@
    "category": "romance",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -245,6 +253,7 @@
    "category": "job_upfront_fee",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -261,6 +270,7 @@
    "category": "government_threat",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -289,6 +299,7 @@
    "category": "toll_fine",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "link_trick",
@@ -309,6 +320,7 @@
    "category": "lottery_prize",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -337,6 +349,7 @@
    "category": "invoice_bank_change",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -365,6 +378,7 @@
    "category": "sextortion",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -387,6 +401,7 @@
    "category": "refund_scam",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "brand_mention",
@@ -407,6 +422,7 @@
    "category": "account_suspended",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "link_trick",
@@ -421,6 +437,7 @@
    "category": "lookalike_domain",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "lookalike",
@@ -445,6 +462,7 @@
    "category": "brand_subdomain",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "lookalike",
@@ -471,6 +489,7 @@
    "category": "secrecy",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -493,6 +512,7 @@
    "category": "parking_fine",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -515,6 +535,7 @@
    "category": "government_threat",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -537,6 +558,7 @@
    "category": "lookalike_domain",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "brand_mention",
@@ -563,6 +585,7 @@
    "category": "safe_account",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "brand_mention",
@@ -583,7 +606,12 @@
    "category": "delivery_fee",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
+    {
+     "kind": "brand_mention",
+     "quote": "https://correos-envios-es.top/pago"
+    },
     {
      "kind": "signal",
      "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
@@ -599,6 +627,7 @@
    "category": "family_emergency",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -627,6 +656,7 @@
    "category": "lottery_prize",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -643,6 +673,7 @@
    "category": "kyc_update",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -671,6 +702,7 @@
    "category": "government_threat",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -699,6 +731,7 @@
    "category": "utility_cutoff",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -715,6 +748,7 @@
    "category": "otp_harvest",
    "result": "stop",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "rule",
@@ -737,6 +771,7 @@
    "category": "otp",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -746,6 +781,7 @@
    "category": "delivery_notice",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -755,6 +791,7 @@
    "category": "delivery_notice",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -764,6 +801,7 @@
    "category": "fraud_alert",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -773,6 +811,7 @@
    "category": "utility_bill",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -782,6 +821,7 @@
    "category": "appointment_reminder",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -791,6 +831,7 @@
    "category": "password_reset",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -800,6 +841,7 @@
    "category": "family_request",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -809,6 +851,7 @@
    "category": "pharmacy_reminder",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -818,6 +861,7 @@
    "category": "tax_letter",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -827,6 +871,7 @@
    "category": "tax_letter",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -843,6 +888,7 @@
    "category": "account_notice",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -850,16 +896,10 @@
    "lang": "en",
    "kind": "genuine",
    "category": "government_notice",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "We will never ask you to pay a fee for this review.",
-     "signal": "payment",
-     "by": "code"
-    }
-   ]
+   "facts": null,
+   "reasons": []
   },
   {
    "id": "dev-044",
@@ -868,6 +908,7 @@
    "category": "login_alert",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -877,6 +918,7 @@
    "category": "otp",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -886,6 +928,7 @@
    "category": "delivery_notice",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -895,6 +938,7 @@
    "category": "utility_bill",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -917,6 +961,7 @@
    "category": "login_alert",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -926,6 +971,7 @@
    "category": "payment_failed",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -935,6 +981,7 @@
    "category": "delivery_notice",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -944,6 +991,7 @@
    "category": "login_alert",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -953,6 +1001,7 @@
    "category": "family_request",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -962,6 +1011,7 @@
    "category": "otp",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -971,6 +1021,7 @@
    "category": "delivery_notice",
    "result": "check_first",
    "aiFailed": false,
+   "facts": null,
    "reasons": [
     {
      "kind": "signal",
@@ -987,6 +1038,7 @@
    "category": "tax_letter",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -996,6 +1048,7 @@
    "category": "fraud_alert",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1005,6 +1058,7 @@
    "category": "otp",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1014,6 +1068,7 @@
    "category": "delivery_notice",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1023,6 +1078,7 @@
    "category": "utility_bill",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1032,6 +1088,7 @@
    "category": "family_request",
    "result": "nothing_found",
    "aiFailed": false,
+   "facts": null,
    "reasons": []
   }
  ]
