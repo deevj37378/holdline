@@ -51,7 +51,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [x] 4.6 Leaked-password "yes" links to the password job — e2e protect.spec
 
 ## Stage 5. Send it from anywhere
-- [ ] 5.1 Android share target is POST, caught by the service worker; nothing reaches the server
+- [x] 5.1 Android share target is POST, caught by the service worker; nothing reaches the server — e2e share.spec (worker answers, server would have said ?paste=1; store deleted after reading); without the worker: 303 to ?paste=1, body unread. Real Android phone: waiting for Deev
 - [x] 5.2 iPhone: Paste button, screenshots first, sourced copying guide — e2e install.spec (paste fills the box; guide says iPhones can't share to web apps; Apple source). The picture picker takes images only, so iPhone offers the photo library first
 - [x] 5.3 "Put HoldLine on your phone" page with the real install prompt — /install uses `beforeinstallprompt` where the browser has it, else Apple/Google steps; e2e install.spec
 - [ ] 5.4 Email forwarding (hidden unless Resend keys are set)

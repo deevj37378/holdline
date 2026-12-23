@@ -10,8 +10,12 @@ export function proxy(request: NextRequest) {
   // Scheduled jobs are private functions run only by Vercel's scheduler; from outside they don't exist.
   // Queue deliveries arrive the same private way (a queue/v2beta trigger in vercel.json), not through here.
   if (path.startsWith("/api/jobs/")) return new NextResponse("Not found", { status: 404 });
+  // A share from Android normally never gets here: the service worker catches it on the phone. If the worker
+  // wasn't ready, the body is not read or kept; the person is sent to a page that asks them to paste instead.
+  if (request.method === "POST" && path === "/share" && !request.headers.has("next-action"))
+    return NextResponse.redirect(new URL("/share?paste=1", request.url), 303);
   // Pages only take POSTs that are server actions. Anything else gets a real 404, not a page.
-  if (request.method === "POST" && !request.headers.has("next-action") && path !== "/share") return new NextResponse("Not found", { status: 404 });
+  if (request.method === "POST" && !request.headers.has("next-action")) return new NextResponse("Not found", { status: 404 });
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const csp = [

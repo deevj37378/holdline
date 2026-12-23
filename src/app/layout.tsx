@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
+import { RegisterWorker } from "@/components/RegisterWorker";
 import { BottomNav } from "@/components/BottomNav";
 
 // next/font downloads the font at build time and serves it from our own origin.
@@ -40,6 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </a>
         {children}
         <BottomNav />
+        <RegisterWorker />
       </body>
     </html>
   );

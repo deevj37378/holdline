@@ -47,10 +47,32 @@ self.addEventListener("message", (e) => {
   if (e.data && e.data.type === "cache-help") e.waitUntil(cacheHelp().catch(() => {}));
 });
 
+/* 3. Sharing from Android: the share sheet POSTs here. It's kept on the phone for a moment, then
+   /share reads it and deletes it. Nothing reaches the server. */
+const SHARE_CACHE = "holdline-share";
+async function keepShare(req) {
+  const form = await req.formData();
+  const cache = await caches.open(SHARE_CACHE);
+  for (const k of await cache.keys()) await cache.delete(k);
+  const text = ["title", "text", "url"]
+    .map((k) => String(form.get(k) || "").trim())
+    .filter((x, i, all) => x && all.indexOf(x) === i)
+    .join("\n")
+    .slice(0, 10000);
+  await cache.put("/__share/text", new Response(text, { headers: { "content-type": "text/plain" } }));
+  const files = form.getAll("screenshots").filter((f) => f && typeof f === "object" && /^image\/(png|jpeg|webp)$/.test(f.type)).slice(0, 3);
+  await Promise.all(files.map((f, i) => cache.put(`/__share/file/${i}`, new Response(f, { headers: { "content-type": f.type, "x-name": encodeURIComponent(f.name || `shared-${i}`) } }))));
+  return Response.redirect("/share?shared=1", 303);
+}
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (req.method === "POST" && url.origin === self.location.origin && url.pathname === "/share") {
+    e.respondWith(keepShare(req).catch(() => Response.redirect("/share?paste=1", 303)));
+    return;
+  }
+  if (req.method !== "GET") return;
   if (req.mode === "navigate" && isHelpPage(url)) {
     // Network first, so it's always current; the stored copy only when offline.
     e.respondWith(

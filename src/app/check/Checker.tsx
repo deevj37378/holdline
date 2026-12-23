@@ -23,10 +23,10 @@ type Mode = "message" | "call";
 const noopSub = () => () => {};
 
 /** The home screen. Nothing typed or attached is saved; it goes to the server once, for this check. */
-export function Checker({ initialText = "", people = [] }: { initialText?: string; people?: AskPerson[] }) {
+export function Checker({ initialText = "", initialFiles = [], people = [] }: { initialText?: string; initialFiles?: File[]; people?: AskPerson[] }) {
   const [mode, setMode] = useState<Mode>("message");
   const [text, setText] = useState(initialText);
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<File[]>(initialFiles);
   const [view, setView] = useState<CheckView | null>(null);
   const [alerted, setAlerted] = useState<{ name: string; status: string }[]>([]);
   const [error, setError] = useState<string | null>(null);

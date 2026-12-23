@@ -16,6 +16,12 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     // Android: share a message or link straight to HoldLine. iPhones don't offer this to web apps.
-    share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
+    // POST, so shared text never goes in a web address. The service worker catches it on the phone (public/sw.js).
+    share_target: {
+      action: "/share",
+      method: "POST",
+      enctype: "multipart/form-data",
+      params: { title: "title", text: "text", url: "url", files: [{ name: "screenshots", accept: ["image/png", "image/jpeg", "image/webp"] }] },
+    },
   } as MetadataRoute.Manifest;
 }
