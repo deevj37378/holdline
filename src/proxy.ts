@@ -8,9 +8,14 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   // Scheduled jobs are private functions run only by Vercel's scheduler; from outside they don't exist.
-  if (path.startsWith("/api/jobs/")) return new NextResponse("Not found", { status: 404 });
+  // The one exception: Vercel Queues delivering to its consumer. It only ever receives an ID, and a
+  // forged delivery can't do anything early: advance() moves an ask on only after its 10 minutes, and a
+  // reminder is sent only once and only when it's due.
+  const queueDelivery =
+    path === "/api/jobs/queue" && request.method === "POST" && (request.headers.get("content-type") ?? "").includes("application/cloudevents+json") && /^com\.vercel\.queue\./.test(request.headers.get("ce-type") ?? "");
+  if (path.startsWith("/api/jobs/") && !queueDelivery) return new NextResponse("Not found", { status: 404 });
   // Pages only take POSTs that are server actions. Anything else gets a real 404, not a page.
-  if (request.method === "POST" && !request.headers.has("next-action") && path !== "/share") return new NextResponse("Not found", { status: 404 });
+  if (request.method === "POST" && !request.headers.has("next-action") && path !== "/share" && !queueDelivery) return new NextResponse("Not found", { status: 404 });
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const csp = [

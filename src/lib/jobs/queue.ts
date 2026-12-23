@@ -14,13 +14,18 @@ const MAX_DELAY = 7 * 86_400;
 
 /** Queues a job to run after `delaySeconds`. False if it couldn't be queued (callers keep a backup). Off outside Vercel. */
 export async function enqueue(job: Job, delaySeconds: number, key: string): Promise<boolean> {
-  if (!process.env.VERCEL) return false;
+  if (!process.env.VERCEL && !process.env.VERCEL_ENV) {
+    console.info(JSON.stringify({ queue: job.type, sent: false, reason: "not_on_vercel" }));
+    return false;
+  }
   const delay = Math.max(0, Math.min(MAX_DELAY, Math.ceil(delaySeconds)));
   try {
     await send(JOBS_TOPIC, job, { delaySeconds: delay, retentionSeconds: Math.min(MAX_DELAY, Math.max(3600, delay + 3600)), idempotencyKey: key });
+    console.info(JSON.stringify({ queue: job.type, sent: true, delay }));
     return true;
-  } catch {
-    console.error(JSON.stringify({ queue: job.type, sent: false }));
+  } catch (e) {
+    // The error's name and message only: they never hold message content (the queue holds only IDs).
+    console.error(JSON.stringify({ queue: job.type, sent: false, error: e instanceof Error ? `${e.name}: ${e.message}`.slice(0, 200) : "unknown" }));
     return false;
   }
 }
