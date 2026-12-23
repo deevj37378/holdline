@@ -103,7 +103,7 @@ export async function safeBrowsingLookup(urls: string[], fetchImpl: typeof fetch
       byHash.set(h.toString("base64"), u);
       prefixes.add(h.subarray(0, 4).toString("base64"));
     }
-  const qs = new URLSearchParams({ key });
+  const qs = new URLSearchParams({ key, "$alt": "json" }); // the default reply is binary protobuf
   for (const p of [...prefixes].slice(0, 300)) qs.append("hashPrefixes", p);
   let res: Response;
   try {

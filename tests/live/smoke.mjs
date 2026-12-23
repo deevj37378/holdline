@@ -1,0 +1,10 @@
+import { chromium } from "@playwright/test";
+const b = await chromium.launch(); const p = await b.newPage();
+await p.goto("https://holdline-pi.vercel.app/");
+await p.getByRole("textbox").first().fill("Your account is locked. Verify now at http://paypal-secure-login.top/verify and reply with the code we texted you. Don't tell anyone.");
+await p.getByRole("button", { name: /^check/i }).first().click();
+await p.waitForSelector("h2, [role=alert]", { timeout: 40000 }).catch(()=>{});
+await p.waitForTimeout(8000);
+await p.getByText("What we checked and couldn't check").click(); await p.waitForTimeout(500); const t = (await p.locator("main").innerText()).split("Read this aloud")[1];
+console.log(t.slice(0, 1500));
+await b.close();
