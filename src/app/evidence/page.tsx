@@ -84,7 +84,7 @@ export default function EvidencePage() {
         <section aria-labelledby="all-h" className="grid gap-3">
           <h2 id="all-h" className="text-[1.4rem] font-bold">2. Every result, code only</h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[20rem] text-left">
+            <table className="w-full text-left">
               <caption className="sr-only">Results for scams and genuine messages, with the first run in brackets</caption>
               <thead>
                 <tr className="border-b border-rule">

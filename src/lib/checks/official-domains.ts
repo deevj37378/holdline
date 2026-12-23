@@ -88,4 +88,5 @@ export const OFFICIAL_DOMAINS: OfficialDomain[] = [
   { domain: "whatsapp.com", org: "WhatsApp", aliases: ["whatsapp"], sourceUrl: "https://whatsapp.com/", checkedOn: "2026-12-23" },
   { domain: "instagram.com", org: "Instagram", aliases: ["instagram"], sourceUrl: "https://instagram.com/", checkedOn: "2026-12-23" },
   { domain: "binance.com", org: "Binance", aliases: ["binance"], sourceUrl: "https://binance.com/", checkedOn: "2026-12-23" },
+  { domain: "lloydsbank.com", org: "Lloyds Bank", aliases: ["lloyds", "lloydsbank"], sourceUrl: "https://lloydsbank.com/", checkedOn: "2026-12-23" },
 ];

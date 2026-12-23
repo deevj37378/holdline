@@ -76,7 +76,7 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
   await expect(page.getByText("Ulster Bank says")).toBeVisible();
   await expect(page.getByText("What this can't prove:").first()).toBeVisible();
   await page.getByText("Gave a website to log in to.").click();
-  await expect(page.getByText("paypal-secure[.]example looks like paypal[.]com")).toBeVisible();
+  await expect(page.getByText(/paypal-secure\[\.\]example uses the name "PAYPAL"/)).toBeVisible();
   await expect(page.locator("a[href*='paypal-secure']")).toHaveCount(0);
   await page.screenshot({ path: shot("case", info.project.name), fullPage: true });
 

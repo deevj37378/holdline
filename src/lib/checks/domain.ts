@@ -78,16 +78,14 @@ export function compareToOfficial(registrable: string, officials = OFFICIAL_DOMA
     }
     const tokens = sk.split(/[^a-z0-9]+/).filter(Boolean);
     const rawTokens = label.split(/[-_.]/).filter(Boolean);
+    // "paypal-secure-help", "icicibank", "microsoftonline": the name plus other words. Real organisations
+    // own many addresses like this, so it's only "can't confirm", never a contradiction on its own.
     if (oLabel.length >= 4 && (rawTokens.some((t) => skeleton(t) === oSk) || (tokens[0]?.includes(oSk) && sk !== oSk))) {
-      return { kind: "lookalike", official: o, reason: `Contains "${oLabel}" with extra words, but isn't ${o.domain}.` };
+      return { kind: "brand_mention", official: o, brand: oLabel };
     }
     // Brand names that aren't the domain label (e.g. "hmrc" for gov.uk). Generic words are skipped.
     const brand = (o.aliases ?? []).find((a) => /^[a-z0-9]{3,}$/.test(a) && !GENERIC_ALIASES.has(a) && rawTokens.some((t) => skeleton(t) === skeleton(a)));
-    if (brand) {
-      // Three-letter names (nhs, irs, ssa, dwp, ftc) are shared by real sites (nhs.net, ssa-architects…): only "can't confirm".
-      if (brand.length < 4) return { kind: "brand_mention", official: o, brand };
-      return { kind: "lookalike", official: o, reason: `Uses the name "${brand}", but isn't ${o.domain}.` };
-    }
+    if (brand) return { kind: "brand_mention", official: o, brand };
   }
   return { kind: "unrelated" };
 }

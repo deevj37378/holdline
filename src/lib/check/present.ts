@@ -57,6 +57,10 @@ function reasonFor(f: Finding): ReasonView {
       return { ...base, text: SIGNAL_WORDS[f.signal], source: SIGNAL_SOURCE[f.signal] ?? null, byAi: f.by === "ai" };
     case "injection":
       return { ...base, text: "It has words aimed at tricking checking tools like this one. Genuine messages don't do that." };
+    case "possible_rule":
+      return { ...base, text: `It may be asking for something real organisations don't ask for. ${f.reason}` };
+    case "screenshot_only":
+      return { ...base, quote: null, text: "We could only read your picture with AI, so we can't be sure we saw everything in it. If you can, paste the words too." };
     case "call":
       return { ...base, text: f.quote, quote: null };
   }
@@ -81,14 +85,10 @@ function actionFor(d: Decision): CheckView["action"] {
 export function present(d: Decision & { screenshotText?: string | null }): CheckView {
   const reasons = d.reasons.map(reasonFor);
   const failed = d.checks.filter((c) => c.status === "failed");
-  if (failed.length && reasons.length < 3)
-    reasons.push({
-      text: `Some checks couldn't run: ${failed.map((c) => c.label.charAt(0).toLowerCase() + c.label.slice(1)).join("; ")}. So we can't say we found nothing.`,
-      quote: null,
-      source: null,
-      google: null,
-      byAi: false,
-    });
+  const plain = { quote: null, source: null, google: null, byAi: false };
+  // A picture we couldn't read is the first thing to say: the person needs to do something about it.
+  if (failed.some((c) => c.id === "screenshots")) reasons.unshift({ ...plain, text: "We couldn't read your picture. Please type or paste the words from it, then check again." });
+  else if (failed.length && reasons.length < 3) reasons.push({ ...plain, text: "Some of our checks aren't switched on today, so this answer is less certain. The list at the bottom shows which." });
   const action = actionFor(d);
   const heading = d.couldntCheckAll && d.result === "check_first" ? `${d.heading} We couldn't check everything.` : d.heading;
   return {

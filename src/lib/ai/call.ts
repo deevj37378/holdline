@@ -2,7 +2,8 @@ import "server-only";
 import type { z } from "zod";
 import type { Provider } from "./config";
 import { usableProviders } from "./availability";
-import { allowAiCall, recordSpend } from "./guard";
+import { allowAiCall, hit, recordSpend, releaseNeurons, reserveNeurons } from "./guard";
+import { CF_TEXT_MODEL, CF_VISION_MODEL, neuronsFor } from "./config";
 import type { ContentKind } from "./policy";
 import { callClaude } from "./claude";
 import { callCloudflare } from "./cloudflare";
@@ -72,11 +73,16 @@ export async function callStructured<S extends z.ZodType>(opts: {
   const { state, providers } = await usableProviders(opts.content, Boolean(opts.signedIn));
   if (state !== "ok") return fail(state);
   if (!(await allowAiCall(opts.userId, opts.ip))) return fail("rate");
+  // Visitors and guests share one hourly ceiling, so nobody can use up the free allowance for everyone.
+  if (!opts.signedIn && !(await hit("ai_guest_global", "all", GUEST_AI_PER_HOUR))) return fail("cap");
 
   const parts: Part[] = typeof opts.input === "string" ? [{ type: "text", text: opts.input }] : opts.input;
   let worst: FailReason = "unavailable";
   for (const provider of providers) {
-    const r = await tryProvider(provider, parts, opts);
+    // Workers AI: hold an estimate of the cost while the call runs.
+    const est = provider === "cloudflare" ? estimateNeurons(parts, opts.maxTokens) : 0;
+    if (est) await reserveNeurons(est);
+    const r = await tryProvider(provider, parts, opts).finally(() => (est ? releaseNeurons(est) : undefined));
     if (r.ok) return r;
     worst = r.reason;
     if (r.reason === "refusal" || r.reason === "too_long") return r; // Another model wouldn't help.
@@ -111,6 +117,14 @@ async function tryProvider<S extends z.ZodType>(
     if (parsed?.success) return { ok: true, data: parsed.data, model: r.model, provider };
   }
   return fail("invalid");
+}
+
+const GUEST_AI_PER_HOUR = Number(process.env.AI_GUEST_CALLS_PER_HOUR ?? (process.env.NODE_ENV === "production" ? 300 : 100_000));
+
+function estimateNeurons(parts: Part[], maxTokens: number): number {
+  const images = parts.filter((p) => p.type === "image").length;
+  const chars = parts.reduce((n, p) => n + (p.type === "text" ? p.text.length : 0), 0);
+  return neuronsFor(images ? CF_VISION_MODEL : CF_TEXT_MODEL, Math.ceil(chars / 3) + 600 + images * 1500, maxTokens);
 }
 
 function fail(reason: FailReason): AiFailure {

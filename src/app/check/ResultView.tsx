@@ -38,7 +38,7 @@ function Shape({ kind }: { kind: "octagon" | "triangle" | "circle" }) {
   );
 }
 
-const STATUS_WORD = { found: "Found something", nothing: "Nothing found", failed: "Couldn't check", skipped: "Not needed" } as const;
+const STATUS_WORD = { found: "Found something", nothing: "Nothing found", failed: "Not checked", skipped: "Didn't apply" } as const;
 
 export function ResultView({ view, headingRef }: { view: CheckView; headingRef?: React.Ref<HTMLHeadingElement> }) {
   const look = LOOK[view.result];
@@ -66,10 +66,10 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
   return (
     <section aria-labelledby="result-h" className="grid gap-5">
       <div className={`card border-[3px] p-5 ${look.box}`}>
-        <div className={`flex items-start gap-4 ${look.ink}`}>
+        <div className={`flex flex-wrap items-start gap-4 ${look.ink}`}>
           <Shape kind={look.shape} />
-          <div>
-            <p className="eyebrow">{look.word}</p>
+          <div className="min-w-0 flex-1 basis-48">
+            <p className="text-[1.1rem] font-bold uppercase tracking-wide">{look.word}</p>
             <h2 id="result-h" ref={headingRef} tabIndex={-1} className="text-[1.75rem] font-bold leading-tight outline-none">
               {view.heading}
             </h2>
@@ -81,7 +81,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
               <li key={i} className="grid gap-1">
                 <p className="font-semibold">{r.text}</p>
                 {r.quote && (
-                  <blockquote className="border-l-4 border-current/40 pl-3 text-[1.1rem] text-ink-soft">
+                  <blockquote className="border-l-4 border-current/40 pl-3 text-[1.25rem] text-ink-soft">
                     &ldquo;{r.quote}&rdquo;
                   </blockquote>
                 )}
@@ -104,7 +104,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
             ))}
           </ul>
         )}
-        {view.fromScreenshot && <p className="mt-3 text-[1rem] text-ink-soft">Words from your screenshots were read by AI, so a quote may differ slightly from the picture.</p>}
+        {view.fromScreenshot && <p className="mt-3 text-ink-soft">We read the words in your picture automatically, so a quote may differ slightly from it.</p>}
       </div>
 
       <div className="card border-2 border-ink p-5">
@@ -122,8 +122,8 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
         <summary className="text-[1.2rem] font-bold">What we checked and couldn&apos;t check</summary>
         <ul className="mt-3 grid gap-2">
           {view.checks.map((c) => (
-            <li key={c.id} className="flex flex-wrap justify-between gap-x-4">
-              <span>{c.label}</span>
+            <li key={c.id} className="flex flex-wrap justify-between gap-x-4 [overflow-wrap:anywhere]">
+              <span className="min-w-0">{c.label}</span>
               <span className={c.status === "failed" ? "font-semibold text-differ" : "text-ink-soft"}>
                 {STATUS_WORD[c.status]}
                 {c.note ? `: ${c.note}` : ""}

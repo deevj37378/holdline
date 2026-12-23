@@ -124,7 +124,7 @@ export function Checker({ initialText = "" }: { initialText?: string }) {
             {files.length} picture{files.length === 1 ? "" : "s"} added.{" "}
             <button
               type="button"
-              className="underline"
+              className="btn btn-quiet ml-2"
               onClick={() => {
                 setFiles([]);
                 if (fileRef.current) fileRef.current.value = "";

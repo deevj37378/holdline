@@ -23,7 +23,7 @@ export default function PrivacyPage() {
           <ul className="mt-2 grid list-disc gap-1 pl-6">
             <li>Your account: email and a hashed password, or a guest session with no email.</li>
             <li>Each case you create: the text you write or paste, the claims, payments and people you save, the checks we ran, notes, and a log of who did what.</li>
-            <li>Counters used to limit abuse and AI use (no message content).</li>
+            <li>Counters that limit abuse and AI use. They hold a scrambled (keyed hash) form of your internet address or account, never the address itself or any message, and stop counting after two hours. The daily clean-up then deletes them.</li>
           </ul>
         </section>
 
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
             <>
               <p className="mt-2">
                 To read messages and screenshots, HoldLine uses {used.length === 1 ? "this service" : "these services, in this order (the next is used only if one is busy or out of its free allowance)"}.
-                HoldLine sends your text only to services whose terms say they don&apos;t keep it or train on it:
+                HoldLine sends your text only to services whose terms say they don&apos;t train AI on it. How long each keeps it differs, as their terms say:
               </p>
               <ul className="mt-2 grid list-disc gap-2 pl-6">
                 {used.map((p) => (

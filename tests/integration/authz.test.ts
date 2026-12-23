@@ -87,7 +87,7 @@ describe("case creation applies our rules on the server", () => {
     expect(safe.status).toBe("contradicted");
     const site = v.claims.find((c) => c.quote.includes("paypal-secure"))!;
     expect(site.domains).toEqual(["paypal-secure.example"]);
-    expect(site.status).toBe("contradicted"); // look-alike of the official domain
+    expect(site.status).toBe("cannot_confirm"); // the name plus other words: a mention, not proof
     expect(v.checks.every((k) => ["contradicted", "supported", "cannot_confirm", "not_checked"].includes(k.status))).toBe(true);
   });
 });

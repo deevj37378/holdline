@@ -43,3 +43,21 @@ export function editDistance(a: string, b: string): number {
   }
   return d[a.length][b.length];
 }
+
+const INVISIBLE = /[­᠎​-‏‪-‮⁠-⁤﻿]/g;
+const LATIN = /[a-z]/i;
+const OTHER = /[Ͱ-ϿЀ-ӿԀ-ԯ]/;
+
+/**
+ * Text as the rules should read it: compatibility forms folded (full-width letters), invisible
+ * characters removed, and Cyrillic/Greek look-alike letters mapped to Latin inside words that
+ * mix scripts ("sаfe" with a Cyrillic а). Words entirely in another script are left alone. A line
+ * break inside a sentence (next line starts lower case) becomes a space.
+ */
+export function foldForRules(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(INVISIBLE, "")
+    .replace(/[\p{L}\p{M}]+/gu, (w) => (LATIN.test(w) && OTHER.test(w) ? [...w].map((ch) => (OTHER.test(ch) ? (MAP[ch.toLowerCase()] ?? ch) : ch)).join("") : w))
+    .replace(/([^\n.!?:।])\n(?=\p{Ll})/gu, "$1 ");
+}

@@ -5,7 +5,7 @@ import { mayReceivePrivate, policyBlock } from "@/lib/ai/policy";
 let country: string | null = "IN";
 vi.mock("next/headers", () => ({ headers: async () => new Headers(country ? { "x-vercel-ip-country": country } : {}) }));
 let neuronsOk = true;
-vi.mock("@/lib/ai/guard", () => ({ capReached: async () => false, neuronsLeft: async () => neuronsOk, allowAiCall: async () => true, recordSpend: async () => {} }));
+vi.mock("@/lib/ai/guard", () => ({ capReached: async () => false, neuronsLeft: async () => neuronsOk, allowAiCall: async () => true, recordSpend: async () => {}, hit: async () => true, reserveNeurons: async () => {}, releaseNeurons: async () => {} }));
 
 describe("policyBlock", () => {
   it("never lets private text go to the free tier, wherever the visitor is", () => {

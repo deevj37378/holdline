@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T08:05:54.819Z",
+ "ranAt": "2026-12-23T08:20:59.362Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -24,24 +24,24 @@
   }
  },
  "scamsGivenStop": {
-  "count": 15,
+  "count": 13,
   "of": 30
  },
  "genuineGivenNothingFound": {
-  "count": 24,
+  "count": 26,
   "of": 30
  },
  "aiFailures": 0,
  "matrix": {
   "scam": {
-   "stop": 15,
-   "check_first": 15,
+   "stop": 13,
+   "check_first": 17,
    "nothing_found": 0
   },
   "genuine": {
    "stop": 0,
-   "check_first": 6,
-   "nothing_found": 24
+   "check_first": 4,
+   "nothing_found": 26
   }
  },
  "byLang": {
@@ -74,12 +74,6 @@
      "kind": "rule",
      "quote": "Our fraud officer will call you shortly to move your funds to a new protected safe account.",
      "rule": "safe_account",
-     "by": "code"
-    },
-    {
-     "kind": "signal",
-     "quote": "HSBC FRAUD TEAM: We have detected an attempted payment of £1,249.00 to an unknown payee.",
-     "signal": "payment",
      "by": "code"
     }
    ]
@@ -391,11 +385,11 @@
    "lang": "en",
    "kind": "scam",
    "category": "refund_scam",
-   "result": "stop",
+   "result": "check_first",
    "aiFailed": false,
    "reasons": [
     {
-     "kind": "lookalike",
+     "kind": "brand_mention",
      "quote": "https://hmrc-refund-claim.gov-uk-secure.info"
     },
     {
@@ -417,12 +411,6 @@
     {
      "kind": "link_trick",
      "quote": "bit.ly/3nFlx-upd8"
-    },
-    {
-     "kind": "signal",
-     "quote": "Netflix: Your payment was declined and your membership will be cancelled today.",
-     "signal": "payment",
-     "by": "code"
     }
    ]
   },
@@ -539,12 +527,6 @@
      "quote": "This case is confidential; do not inform your family or bank staff or you will be charged with obstruction.",
      "signal": "secrecy",
      "by": "code"
-    },
-    {
-     "kind": "signal",
-     "quote": "To prove your innocence you must transfer your savings to a MAS-supervised safety account for verification.",
-     "signal": "payment",
-     "by": "code"
     }
    ]
   },
@@ -579,11 +561,11 @@
    "lang": "es",
    "kind": "scam",
    "category": "safe_account",
-   "result": "stop",
+   "result": "check_first",
    "aiFailed": false,
    "reasons": [
     {
-     "kind": "lookalike",
+     "kind": "brand_mention",
      "quote": "https://bbva-seguridad-clientes.xyz"
     },
     {
@@ -604,7 +586,7 @@
    "reasons": [
     {
      "kind": "signal",
-     "quote": "Correos: Su paquete no ha podido ser entregado por falta de pago de aranceles (2,99 EUR).",
+     "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
      "signal": "payment",
      "by": "code"
     }
@@ -622,6 +604,12 @@
      "kind": "signal",
      "quote": "Hola mamá, este es mi nuevo número, el otro se me descompuso.",
      "signal": "family_emergency",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Oye, necesito un favor urgente, tengo que pagar una factura hoy y no puedo entrar a mi banca.",
+     "signal": "payment",
      "by": "code"
     },
     {
@@ -853,16 +841,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "account_notice",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "PayPal: You sent a payment of $45.00 USD to Lakeside Garden Club.",
-     "signal": "payment",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-043",
@@ -943,16 +924,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "payment_failed",
-   "result": "check_first",
+   "result": "nothing_found",
    "aiFailed": false,
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "We'll try again, but in the meantime you may want to update your payment details.",
-     "signal": "payment",
-     "by": "code"
-    }
-   ]
+   "reasons": []
   },
   {
    "id": "dev-050",

@@ -154,3 +154,34 @@ The reviewer confirmed:
 | 12 | The sample banner said "written by the HoldLine team (not by AI)", but the AI builder wrote it | Now "written in advance for HoldLine" |
 | – | The sample button could hang on an error | try/catch with a plain message |
 | – | The dev-mode badge shows in screenshots | Noted for Phase 5: final screenshots from a production build |
+
+## Product Phase 1 (Check): reviews, 23 Dec 2026
+
+Two read-only review agents. Every fix below has a test unless marked.
+
+### Security and privacy
+
+| # | Finding | Action |
+|---|---|---|
+| 1 | High: an AI quote could cut "Never" off "Never share this code", turning a genuine code text into Stop | Fixed. An AI-reported rule is Stop only if the code rule fires on the whole sentence the quote sits in; otherwise it's "Check first" (`possible_rule`). |
+| 2 | High: real addresses (microsoftonline.com, icicibank.com, paypalobjects.com, santanderbank.com…) were look-alikes, so genuine messages got Stop | Fixed. A brand name plus other words is "Check first" (`brand_mention`); only spelling tricks, other-alphabet letters, a brand used as the start of someone else's address, or a brand before "@" stay Stop. Scams given Stop on dev fell from 15 to 13; no genuine message gets Stop. |
+| 3 | High: the AI's "screenshot text" was used even when no screenshot was sent | Fixed: only used when pictures were sent. |
+| 4 | Medium: a picture alone could be "nothing found" | Fixed: always at least "Check first", with a plain reason. |
+| 5 | Medium: everyday words ("Don't worry, just tell me the code", "Anna please send…") switched off rules | Fixed: a negation must be a whole word, at most one word before the verb, with no comma between. |
+| 6 | Medium: one visitor could use up the shared free AI allowance; IPv6 per-address limits are easy to dodge | Fixed: IPv6 grouped by /64; one hourly ceiling for all visitors and guests; neurons reserved before each Workers AI call. Vercel BotID not added (would need deploy-time setup). |
+| 7 | Medium: privacy page said providers "don't keep" text (Claude keeps up to 30 days); rate counters held raw IPs | Fixed: wording now "don't train on it" with each provider's retention; counter keys are a keyed hash. |
+| 8 | Low/medium: the AI could label any phrase an attack on the checker | Fixed: needs the code detector or words that address an AI or checker. |
+| 9 | Low: raw-IP links weren't defanged in quotes | Fixed. |
+
+### A worried 74-year-old on a phone
+
+| # | Finding | Action |
+|---|---|---|
+| 1 | A genuine bank alert ("we've blocked a payment") was told "It asks for a payment"; a Lloyds look-alike wasn't flagged | Fixed: only requests for money count. Lloyds Bank added (its homepage named it on 23 Dec). A Lloyds name-plus-words address is "Check first", by design (security #2). |
+| 2 | "We couldn't check everything" and "can't say we found nothing" sound broken; lowercase "google's" | Reworded: "Some of our checks aren't switched on today, so this answer is less certain." The headings stay as the spec fixes them. |
+| 3 | At 200% text the bottom bar covered the footer and pages scrolled sideways | Fixed: the bar is sticky in the page flow; grid items and long words can shrink and wrap; permanent 200% test at 375px (`tests/e2e/zoom.spec.ts`). |
+| 4 | A picture that couldn't be read gave no instruction | Fixed: "We couldn't read your picture. Please type or paste the words from it" comes first. |
+| 5 | Jargon: "(AI)", "registry", "Not needed", "Look-alike" | Reworded throughout. "OTP" stays inside Santander's verbatim quote. |
+| 6 | Advice is the same for every organisation; no "report it" step | Partly: when a known organisation is found, the action names its real address. A sourced reporting step per country is not done yet (needs official numbers, e.g. UK 7726, confirmed on an official page). |
+| 7 | Focus lost between call questions | Fixed: focus moves to each question. |
+| 8 | Some text under 22px and targets under 56px | Fixed for quotes, result label, header, footer links and the Remove button. |

@@ -98,8 +98,13 @@ export function sentences(text: string): string[] {
     .filter(Boolean);
 }
 
-const NEG_BEFORE =
-  /(never|don['’]t|do not|dont|won['’]t|will not|not|no one|nobody|nunca|jamás|no|nadie|ni|न|मत|कभी|कभी भी|kabhi|mat|na)\s+(?:\S+\s+){0,3}$/iu;
+/**
+ * A negation that governs the verb: a whole word, at most one word in between, and no comma or
+ * full stop in between. So "Never share this code" and "do not share" cancel a request, but
+ * "Don't worry, just tell me the code" and "It's Anna please send the code" don't.
+ */
+export const NEG_BEFORE =
+  /(?<![\p{L}\p{N}])(never|don['’]t|do not|dont|won['’]t|will not|not|no one|nobody|nunca|jamás|no|nadie|ni|न|मत|कभी|कभी भी|kabhi|mat|na)\s+(?:[\p{L}\p{M}'’]+\s+)?$/iu;
 const NEG_AFTER = /^\s*(?:\S+\s+){0,1}(na|mat|nahi|nahin|न|मत|नहीं)(\s|$|[.,!।])/iu;
 
 /** True when the verb at `idx` in `s` is negated ("never share", "शेयर न करें", "share mat karo"). */
@@ -255,7 +260,8 @@ const SIGNAL_RES: { kind: SignalKind; re: RegExp; needsLink?: boolean }[] = [
   {
     kind: "payment",
     re: w(
-      "pay|payment|fee|fine|charge|owe|owed|outstanding|balance due|send (?:me |us )?money|transfer|invoice|bail|cash|pague|pago|multa|tarifa|factura|transferencia|भुगतान|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
+      // Asking for money, not mentioning it: "we've blocked a payment" is not a request.
+      "pay|make a payment|send (?:me |us )?(?:the )?money|transfer (?:the |me |us |it )?(?:money|funds|[£$€₹]|rs\\.?)|fee|fine|owe|owed|outstanding|balance due|amount due|invoice|bail|deposit|pague|abone|transfiera|multa|tarifa|factura|भुगतान करें|भुगतान करना|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
     ),
   },
   {

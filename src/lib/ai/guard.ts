@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { CF_DAILY_NEURONS, CF_PUBLIC_SHARE, DAILY_CAP_USD, IP_CALLS_PER_HOUR, USER_CALLS_PER_HOUR } from "./config";
@@ -43,14 +44,29 @@ export function neuronLimit(signedIn: boolean): number {
   return Math.floor(CF_DAILY_NEURONS * (signedIn ? 1 : CF_PUBLIC_SHARE));
 }
 
-export async function neuronsLeft(signedIn: boolean): Promise<boolean> {
-  return (await neuronsToday()) < neuronLimit(signedIn);
+/** `estimate` is the call about to be made, so a burst of calls can't all slip under the line together. */
+export async function neuronsLeft(signedIn: boolean, estimate = 150): Promise<boolean> {
+  return (await neuronsToday()) + estimate < neuronLimit(signedIn);
+}
+
+/**
+ * Reserve an estimate before calling Workers AI; the real count is added afterwards and the
+ * reservation taken back. Stored under a separate row so the daily total errs high while calls run.
+ */
+export async function reserveNeurons(n: number): Promise<void> {
+  await recordSpend("@reserve", 0, n);
+  await db.execute(sql`update ${schema.aiSpend} set ${schema.aiSpend.calls} = ${schema.aiSpend.calls} - 1 where ${schema.aiSpend.day} = ${today()} and ${schema.aiSpend.model} = '@reserve'`);
+}
+export async function releaseNeurons(n: number): Promise<void> {
+  await db.execute(sql`update ${schema.aiSpend} set ${schema.aiSpend.neurons} = greatest(0, ${schema.aiSpend.neurons} - ${n}) where ${schema.aiSpend.day} = ${today()} and ${schema.aiSpend.model} = '@reserve'`);
 }
 
 /** Fixed one-hour window counter. Returns false when over the limit. */
 export async function hit(scope: string, subject: string, limit: number): Promise<boolean> {
   const window = Math.floor(Date.now() / 3_600_000);
-  const key = `${scope}:${subject}:${window}`;
+  // Keyed hash: the table never holds a raw IP address or user id.
+  const hashed = createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "holdline-rate").update(`${scope}:${subject}`).digest("base64url").slice(0, 32);
+  const key = `${scope}:${hashed}:${window}`;
   const expires = new Date((window + 2) * 3_600_000);
   const rows = await db
     .insert(schema.rateCounter)

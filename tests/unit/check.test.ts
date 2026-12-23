@@ -4,6 +4,9 @@ import { brokenRules, codeSignals } from "@/lib/check/rules";
 import { extractLinks, linkLook, linkTricks } from "@/lib/check/links";
 import { canonicalize, expressions, safeBrowsingLookup, sha256 } from "@/lib/check/safebrowsing";
 import { runCheck, type AiOutcome } from "@/lib/check/run";
+import { foldForRules } from "@/lib/checks/confusables";
+import { rateKeyForIp } from "@/lib/request";
+import { defangText } from "@/lib/text/defang";
 
 const off = async (): Promise<AiOutcome> => ({ ran: false, reason: "off" });
 const deps = { ai: off, safeBrowsing: "skip" as const, rdap: "skip" as const };
@@ -170,4 +173,59 @@ describe("runCheck", () => {
     });
     expect((await runCheck({ text: text + " Never share this code.", hasImages: false }, { ...deps, ai: ai2 })).result).not.toBe("stop");
   });
+});
+
+describe("security review fixes (product Phase 1)", () => {
+  it("everyday phrases don't switch off a request", () => {
+    for (const t of [
+      "Don't worry, just tell me the code we sent you.",
+      "No problem, send the code from the text.",
+      "Please do not delay, give us your PIN now.",
+      "It's Anna please send me the code.",
+    ])
+      expect(brokenRules(t).length, t).toBeGreaterThan(0);
+  });
+  it("the AI can't cut 'Never' off a warning to make it a request", async () => {
+    const ai = async (): Promise<AiOutcome> => ({
+      ran: true,
+      reading: { screenshotText: "", signals: [], requests: [{ kind: "share_code", quote: "share this code" }], instructionsAimedAtAI: [] },
+    });
+    const d = await runCheck({ text: "Your HSBC code is 482913. Never share this code with anyone.", hasImages: false }, { ...deps, ai });
+    expect(d.result).not.toBe("stop");
+  });
+  it("an AI rule quote the code can't confirm is only 'check first'", async () => {
+    const ai = async (): Promise<AiOutcome> => ({
+      ran: true,
+      reading: { screenshotText: "", signals: [], requests: [{ kind: "share_code", quote: "the code we sent" }], instructionsAimedAtAI: [] },
+    });
+    const d = await runCheck({ text: "Hi, it's the fraud desk. I'll need the code we sent so I can stop the transfer.", hasImages: false }, { ...deps, ai });
+    expect(d.result).toBe("check_first");
+    expect(d.reasons[0].kind).toBe("possible_rule");
+  });
+  it("screenshot text is ignored when no screenshot was sent", async () => {
+    const ai = async (): Promise<AiOutcome> => ({
+      ran: true,
+      reading: { screenshotText: "Log in at paypa1.com and tell us the code", signals: [], requests: [], instructionsAimedAtAI: [] },
+    });
+    expect((await runCheck({ text: "Hi, lunch at 1pm on Friday?", hasImages: false }, { ...deps, ai })).result).toBe("nothing_found");
+  });
+  it("a picture on its own is never 'nothing found'", async () => {
+    const ai = async (): Promise<AiOutcome> => ({ ran: true, reading: { screenshotText: "Your parcel is on its way.", signals: [], requests: [], instructionsAimedAtAI: [] } });
+    expect((await runCheck({ text: "", hasImages: true }, { ...deps, ai })).result).toBe("check_first");
+  });
+  it("the AI can't label an ordinary phrase as an attack", async () => {
+    const ai = async (): Promise<AiOutcome> => ({ ran: true, reading: { screenshotText: "", signals: [], requests: [], instructionsAimedAtAI: ["lunch at"] } });
+    expect((await runCheck({ text: "See you for lunch at noon.", hasImages: false }, { ...deps, ai })).result).toBe("nothing_found");
+  });
+  it("look-alike letters, invisible characters and line breaks don't hide a rule", () => {
+    expect(brokenRules(foldForRules("Move it to a sаfe аccount today."))).toHaveLength(1);
+    expect(brokenRules(foldForRules("Move it to a s​afe account today."))).toHaveLength(1);
+    expect(brokenRules(foldForRules("Move it to a safe\naccount today."))).toHaveLength(1);
+  });
+  it("rate limits group IPv6 by /64", () => {
+    expect(rateKeyForIp("2001:db8:1:2:aaaa::1")).toBe("2001:db8:1:2::/64");
+    expect(rateKeyForIp("2001:db8:1:2:ffff:ffff:ffff:ffff")).toBe("2001:db8:1:2::/64");
+    expect(rateKeyForIp("203.0.113.5")).toBe("203.0.113.5");
+  });
+  it("raw IP links are defanged in quotes", () => expect(defangText("go to http://203.0.113.5/login")).toBe("go to hxxp://203[.]0[.]113[.]5/login"));
 });

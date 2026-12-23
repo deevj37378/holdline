@@ -56,6 +56,7 @@ html {
 }
 
 body {
+  overflow-wrap: break-word;
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -96,6 +97,8 @@ body {
     text-decoration: none;
     border: 2px solid transparent;
     cursor: pointer;
+    max-width: 100%;
+    text-align: center;
     transition: background-color 120ms ease, border-color 120ms ease;
   }
   /* The older person's screens: 56px targets. */
@@ -131,6 +134,8 @@ body {
     background: var(--surface-sunk);
   }
   .card {
+    min-width: 0;
+    overflow-wrap: break-word;
     background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: var(--radius-card);
@@ -222,12 +227,16 @@ body {
 }
 
 /* Bottom navigation: four words, 56px+ targets, clear of the iPhone home bar. */
-body:has(.bottom-nav) {
-  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+/* Sticky, as the last thing in the page: it stays on screen while scrolling but takes up its own
+   space, so it can never cover the end of the page however tall large text makes it. */
+body:has(> .bottom-nav) {
+  display: flex;
+  flex-direction: column;
 }
 .bottom-nav {
-  position: fixed;
-  inset: auto 0 0 0;
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
   z-index: 40;
   background: var(--surface);
   border-top: 1px solid var(--rule);
@@ -236,11 +245,15 @@ body:has(.bottom-nav) {
 .bottom-nav-item {
   display: flex;
   min-height: 64px;
+  padding: 0 2px;
+  text-align: center;
+  line-height: 1.1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-size: 0.95rem;
+  /* Grows with the person's text size, up to 20px, so four words still fit across a phone. */
+  font-size: min(0.95rem, 20px);
   font-weight: 600;
   color: var(--ink-soft);
   text-decoration: none;
@@ -255,4 +268,17 @@ body:has(.bottom-nav) {
   .bottom-nav {
     display: none;
   }
+}
+
+/* Grid items otherwise refuse to shrink below their content, which breaks reflow at large text sizes. */
+.grid > * {
+  min-width: 0;
+}
+fieldset {
+  min-width: 0;
+}
+/* Long single words ("Cryptocurrency") in a choice row must be able to wrap at very large text sizes. */
+.choice,
+.btn {
+  overflow-wrap: anywhere;
 }

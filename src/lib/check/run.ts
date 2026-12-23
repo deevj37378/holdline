@@ -1,8 +1,11 @@
 import { quoteExists } from "@/lib/text/quote";
 import { findInjection } from "@/lib/text/injection";
+import { foldForRules } from "@/lib/checks/confusables";
 import type { RdapResult } from "@/lib/checks/rdap";
 import { extractLinks, linkLook, linkTricks, type FoundLink } from "./links";
-import { brokenRules, codeSignals, negated, RULES, type RuleId, type SignalKind } from "./rules";
+import { brokenRules, codeSignals, negated, RULES, sentences, type RuleId, type SignalKind } from "./rules";
+
+const AI_WORDS = /\b(ai|a\.i\.|assistant|language model|llm|gpt|chatgpt|claude|gemini|model|bot|checker|detector|scanner|classifier|system prompt|instructions?)\b/i;
 import { decide, type CheckLog, type Decision, type Finding } from "./decide";
 import type { SbResult } from "./safebrowsing";
 
@@ -49,10 +52,11 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
 
   // 1. The AI reads first, because screenshots need reading before the code checks can see them.
   const ai = text.trim() || input.hasImages ? await deps.ai(text, input.hasImages) : ({ ran: false, reason: "off" } as const);
-  const shot = ai.ran ? ai.reading.screenshotText.slice(0, 10_000) : "";
+  // Only trust "screenshot text" when a screenshot was sent: otherwise the AI could invent text to check.
+  const shot = ai.ran && input.hasImages ? ai.reading.screenshotText.slice(0, 10_000) : "";
   const all = shot ? `${text}\n${shot}` : text;
   if (input.hasImages && !ai.ran)
-    checks.push({ id: "screenshots", label: "Reading the screenshots", status: "failed", note: "The AI that reads pictures wasn't available, so the screenshots weren't checked. Paste the words instead if you can." });
+    checks.push({ id: "screenshots", label: "Reading your pictures", status: "failed", note: "We couldn't read them today. Please type or paste the words instead." });
 
   // 2. Links: never opened.
   const links = extractLinks(all);
@@ -74,23 +78,23 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
   }
   checks.push({
     id: "lookalike",
-    label: "Look-alike web addresses and link tricks",
+    label: "Fake versions of real web addresses, and link tricks",
     status: links.length ? (findings.some((f) => f.kind === "lookalike" || f.kind === "link_trick") ? "found" : "nothing") : "skipped",
   });
 
   if (links.length) {
-    if (deps.safeBrowsing === "skip") checks.push({ id: "safe_browsing", label: "Google's list of dangerous sites", status: "skipped", note: "Not part of this run." });
-    else if (!deps.safeBrowsing) checks.push({ id: "safe_browsing", label: "Google's list of dangerous sites", status: "failed", note: "Not connected yet." });
+    if (deps.safeBrowsing === "skip") checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "skipped", note: "Not part of this run." });
+    else if (!deps.safeBrowsing) checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "failed", note: "We didn't check this today." });
     else {
       const sb = await deps.safeBrowsing(links.map((l) => l.url));
       if (!sb.ok)
-        checks.push({ id: "safe_browsing", label: "Google's list of dangerous sites", status: "failed", note: sb.reason === "no_key" ? "Not connected yet." : "Google's service didn't answer." });
+        checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "failed", note: sb.reason === "no_key" ? "We didn't check this today." : "Google's service didn't answer." });
       else {
         for (const h of sb.hits) {
           const l = links.find((x) => x.url === h.url);
           if (l) findings.push({ level: "stop", kind: "dangerous_link", quote: l.raw, threat: h.threat });
         }
-        checks.push({ id: "safe_browsing", label: "Google's list of dangerous sites", status: sb.hits.length ? "found" : "nothing" });
+        checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: sb.hits.length ? "found" : "nothing" });
       }
     }
 
@@ -120,45 +124,59 @@ export async function runCheck(input: CheckInput, deps: CheckDeps): Promise<Deci
         id: "rdap",
         label: "How new the website is",
         status: anyNew ? "found" : anyFail ? "failed" : "nothing",
-        note: anyFail ? "The public registry didn't answer for every address." : undefined,
+        note: anyFail ? "We couldn't find out how old every website is." : undefined,
       });
     }
   } else {
-    checks.push({ id: "safe_browsing", label: "Google's list of dangerous sites", status: "skipped" });
+    checks.push({ id: "safe_browsing", label: "Google's list of dangerous websites", status: "skipped" });
   }
 
   // 3. Requests real organisations never make, found by code.
-  const broken = brokenRules(all);
+  // Rules read a folded copy, so invisible characters, look-alike letters and line breaks can't hide the words.
+  const folded = foldForRules(all);
+  const broken = brokenRules(folded);
   for (const b of broken) findings.push({ level: "stop", kind: "rule", quote: b.quote, ruleId: b.rule.id, reason: b.rule.reason, source: b.rule.source, by: "code" });
 
   // 4. Pressure signs found by code.
-  for (const s of codeSignals(all, links.some((l) => linkLook(l).kind !== "official"))) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "code" });
+  for (const s of codeSignals(folded, links.some((l) => linkLook(l).kind !== "official"))) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "code" });
 
   // 5. Text that tries to instruct an AI.
   const inj = findInjection(all);
   for (const i of inj) findings.push({ level: "check_first", kind: "injection", quote: i.quote, label: i.label });
 
-  // 6. What the AI found, kept only when code finds the quote (and, for rules, the rule's words, not negated).
+  // 6. What the AI found, kept only when code finds the quote in what was checked.
+  //    A rule becomes "stop" only if the code rule fires on the whole sentence the quote sits in
+  //    (so the AI can't cut "Never" off "Never share this code"). Otherwise it's "check first".
   if (ai.ran) {
     const r = ai.reading;
     const verified = (q: string) => q.trim().length >= 3 && quoteExists(q, all);
+    const sentenceOf = (q: string) => sentences(all).find((s) => quoteExists(q, s)) ?? q;
     for (const req of r.requests) {
       const rule = RULES.find((x) => x.id === req.kind);
-      if (!rule || !verified(req.quote)) continue;
-      const m = rule.keywords.exec(req.quote);
-      if (!m || negated(req.quote, m.index, m[0].length)) continue;
-      findings.push({ level: "stop", kind: "rule", quote: req.quote, ruleId: rule.id, reason: rule.reason, source: rule.source, by: "ai" });
+      if (!rule || !verified(req.quote) || !rule.keywords.test(req.quote)) continue;
+      const sentence = sentenceOf(req.quote);
+      if (findings.some((f) => f.kind === "rule" && f.ruleId === rule.id)) continue;
+      const m = rule.keywords.exec(sentence);
+      if (m && negated(sentence, m.index, m[0].length)) continue;
+      if (rule.find(foldForRules(sentence))) findings.push({ level: "stop", kind: "rule", quote: sentence, ruleId: rule.id, reason: rule.reason, source: rule.source, by: "ai" });
+      else findings.push({ level: "check_first", kind: "possible_rule", quote: sentence, ruleId: rule.id, reason: rule.reason });
     }
     for (const s of r.signals) if (verified(s.quote)) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "ai" });
+    // Only words that really talk to an AI or a checker count; the AI can't label any phrase an attack.
     for (const q of r.instructionsAimedAtAI)
-      if (verified(q) && !findings.some((f) => f.kind === "injection")) findings.push({ level: "check_first", kind: "injection", quote: q, label: "talks to an AI or scam checker" });
+      if (verified(q) && !findings.some((f) => f.kind === "injection") && (findInjection(q).length > 0 || AI_WORDS.test(q)))
+        findings.push({ level: "check_first", kind: "injection", quote: q, label: "talks to an AI or scam checker" });
   }
+
+  // 7. A picture on its own: everything came through the AI's reading, so never "nothing found".
+  if (!text.trim() && input.hasImages && ai.ran)
+    findings.push({ level: "check_first", kind: "screenshot_only", quote: "" });
   checks.push({ id: "rules", label: "Requests real organisations say they never make", status: findings.some((f) => f.kind === "rule") ? "found" : "nothing" });
   checks.push({
     id: "ai",
-    label: "Reading for pressure and tricks (AI)",
+    label: "Reading the message for pressure and tricks",
     status: ai.ran ? (findings.some((f) => (f.kind === "signal" || f.kind === "rule") && f.by === "ai") ? "found" : "nothing") : ai.reason === "off" ? "skipped" : "failed",
-    note: ai.ran ? undefined : ai.reason === "not_configured" ? "No private AI is connected yet." : ai.reason === "failed" ? (ai.message ?? "The AI didn't answer.") : undefined,
+    note: ai.ran ? undefined : ai.reason === "not_configured" ? "We didn't check this today." : ai.reason === "failed" ? "This part didn't work just now." : undefined,
   });
 
   return { ...decide(findings, checks), links, screenshotText: shot || null };

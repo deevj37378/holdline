@@ -32,9 +32,9 @@ describe("domains", () => {
     expect(registrableDomain("https://www.gov.uk/x")).toBe("www.gov.uk"); // gov.uk is itself a public suffix
     expect(compareToOfficial("www.gov.uk").kind).toBe("official");
   });
-  it("finds look-alikes: digit swap, extra words, Cyrillic letters", () => {
+  it("finds look-alikes: digit swap, Cyrillic letters, letter tricks; a name plus words is only a mention", () => {
     expect(compareToOfficial("paypa1.com").kind).toBe("lookalike");
-    expect(compareToOfficial("paypal-secure.example").kind).toBe("lookalike");
+    expect(compareToOfficial("paypal-secure.example").kind).toBe("brand_mention");
     expect(compareToOfficial("xn--pypal-4ve.com").kind).toBe("lookalike"); // pаypal with Cyrillic а
     expect(compareToOfficial("rnicrosoft.com").kind).toBe("lookalike");
   });
@@ -69,10 +69,14 @@ describe("domain check statuses", () => {
     expect(c.status).toBe("cannot_confirm");
     expect(c.summary).toMatch(/12 days ago/);
   });
+  it("real organisations' other addresses are never contradicted (security review, product Phase 1)", () => {
+    for (const d of ["microsoftonline.com", "microsoft365.com", "icicibank.com", "santanderbank.com", "paypalobjects.com", "amazon.co.uk", "hsbc.com"])
+      expect(compareToOfficial(d).kind).not.toBe("lookalike");
+  });
   it("look-alike is contradicted and defanged", () => {
-    const c = domainCheck("paypal-secure.example", null, now);
+    const c = domainCheck("paypa1.com", null, now);
     expect(c.status).toBe("contradicted");
-    expect(c.summary).toContain("paypal-secure[.]example");
+    expect(c.summary).toContain("paypa1[.]com");
   });
 });
 
@@ -146,9 +150,9 @@ describe("no invented screenshot source", async () => {
 });
 
 describe("found by the dev evaluation", () => {
-  it("a brand name in someone else's domain is a lookalike (hmrc-payments)", async () => {
+  it("a brand name in someone else's domain is only a mention (hmrc-payments)", async () => {
     const { compareToOfficial } = await import("@/lib/checks/domain");
-    expect(compareToOfficial("hmrc-payments.example").kind).toBe("lookalike");
+    expect(compareToOfficial("hmrc-payments.example").kind).toBe("brand_mention");
     expect(compareToOfficial("police-auctions.example").kind).toBe("unrelated");
     // Three-letter names are shared by real sites: only "can't confirm" (security review, Phase 4).
     for (const d of ["nhs.net", "nhs.scot", "ssa-architects.co.uk", "irs-recruitment.co.uk", "ftc-logistics.com"]) expect(compareToOfficial(d).kind).toBe("brand_mention");

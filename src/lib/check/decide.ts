@@ -23,6 +23,10 @@ export type Finding =
   | { level: "check_first"; kind: "brand_mention"; quote: string; org: string; official: string }
   | { level: "check_first"; kind: "signal"; quote: string; signal: SignalKind; by: "code" | "ai" }
   | { level: "check_first"; kind: "injection"; quote: string; label: string }
+  /** The AI read a request a rule covers, but code couldn't confirm it in the sentence, so it's only "check first". */
+  | { level: "check_first"; kind: "possible_rule"; quote: string; ruleId: string; reason: string }
+  /** Only a picture was checked: everything came through the AI's reading of it. */
+  | { level: "check_first"; kind: "screenshot_only"; quote: string }
   | { level: "check_first"; kind: "call"; quote: string; signal: CallSignal };
 
 export type CallSignal = "claimed_org_asked_secret_info" | "asked_to_pay" | "asked_install" | "asked_secrecy" | "threatened" | "they_called_first";
@@ -40,7 +44,7 @@ export type Decision = {
 };
 
 /** Plain-language order: the most decisive reasons first. */
-const ORDER: Finding["kind"][] = ["dangerous_link", "lookalike", "rule", "call", "injection", "link_trick", "brand_mention", "new_domain", "signal"];
+const ORDER: Finding["kind"][] = ["dangerous_link", "lookalike", "rule", "call", "screenshot_only", "possible_rule", "injection", "link_trick", "brand_mention", "new_domain", "signal"];
 const SIGNAL_ORDER: SignalKind[] = [
   "secrecy",
   "threat",
@@ -73,7 +77,7 @@ export function decide(findings: Finding[], checks: CheckLog[]): Decision {
   });
   const reasons: Finding[] = [];
   for (const f of sorted) {
-    const key = f.kind === "rule" ? `rule:${f.ruleId}` : f.kind === "signal" ? `signal:${f.signal}` : f.kind === "call" ? `call:${f.signal}` : f.kind;
+    const key = f.kind === "rule" || f.kind === "possible_rule" ? `rule:${f.ruleId}` : f.kind === "signal" ? `signal:${f.signal}` : f.kind === "call" ? `call:${f.signal}` : f.kind;
     if (seen.has(key)) continue;
     seen.add(key);
     reasons.push(f);

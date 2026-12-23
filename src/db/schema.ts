@@ -431,3 +431,157 @@ export const note = pgTable(
   },
   (t) => [index("note_case_idx").on(t.caseId)],
 );
+
+/* ---------- Passkeys (Better Auth passkey plugin) ---------- */
+
+export const passkey = pgTable(
+  "passkey",
+  {
+    id: text("id").primaryKey(),
+    name: text("name"),
+    publicKey: text("public_key").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    credentialID: text("credential_id").notNull(),
+    counter: integer("counter").notNull(),
+    deviceType: text("device_type").notNull(),
+    backedUp: boolean("backed_up").notNull(),
+    transports: text("transports"),
+    createdAt: timestamp("created_at", { withTimezone: true }),
+    aaguid: text("aaguid"),
+  },
+  (t) => [index("passkey_user_idx").on(t.userId), index("passkey_cred_idx").on(t.credentialID)],
+);
+
+/* ---------- My people ---------- */
+
+/**
+ * A trusted person for the account holder. Active only once the holder has accepted
+ * on their own device (`acceptedAt`). The holder can remove anyone at any time.
+ */
+export const trustedContact = pgTable(
+  "trusted_contact",
+  {
+    id: text("id").primaryKey(),
+    holderId: text("holder_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    contactId: text("contact_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** What the holder calls them, e.g. "Anna". */
+    contactName: text("contact_name").notNull(),
+    /** What the contact calls the holder, e.g. "Mum". */
+    holderName: text("holder_name").notNull(),
+    /** Who to ask first: lower goes first. */
+    position: integer("position").notNull().default(0),
+    /** "Tell Anna when a check says Stop". Off by default; only the holder can change it. */
+    alertOnStop: boolean("alert_on_stop").notNull().default(false),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("trusted_holder_idx").on(t.holderId), index("trusted_contact_idx").on(t.contactId)],
+);
+
+/**
+ * Invitation links. `contact_invite`: the holder asks someone to be their trusted person.
+ * `holder_invite`: a relative offers to be someone's trusted person; nothing is active
+ * until that person accepts on their own device. Only the token's hash is stored.
+ */
+export const peopleInvite = pgTable("people_invite", {
+  id: text("id").primaryKey(),
+  kind: text("kind").notNull(), // contact_invite | holder_invite
+  tokenHash: text("token_hash").notNull().unique(),
+  createdBy: text("created_by")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** The inviter's name as they want the other person to see it. */
+  fromName: text("from_name").notNull(),
+  /** What the inviter calls the other person. */
+  toName: text("to_name").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  usedBy: text("used_by"),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * "Ask someone I trust" and "Is it really you?". The checked message and its
+ * reasons are stored encrypted (AES-256-GCM) and deleted after 30 days or on request.
+ */
+export const ask = pgTable(
+  "ask",
+  {
+    id: text("id").primaryKey(),
+    holderId: text("holder_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // check | is_it_you
+    /** check: the result only (stop | check_first | nothing_found), for history and lock-screen-free summaries. */
+    result: text("result"),
+    /** Encrypted JSON: { text, view } for a check. Null for is_it_you. */
+    payload: text("payload"),
+    /** Whether the holder chose to send to everyone at once, or one at a time. */
+    mode: text("mode").notNull().default("one_by_one"), // one_by_one | all
+    /** When the official route was shown because nobody answered. */
+    gaveUpAt: timestamp("gave_up_at", { withTimezone: true }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ask_holder_idx").on(t.holderId)],
+);
+
+export const askTarget = pgTable(
+  "ask_target",
+  {
+    id: text("id").primaryKey(),
+    askId: text("ask_id")
+      .notNull()
+      .references(() => ask.id, { onDelete: "cascade" }),
+    contactRowId: text("contact_row_id")
+      .notNull()
+      .references(() => trustedContact.id, { onDelete: "cascade" }),
+    /** When this person was asked (null = queued, not asked yet). */
+    askedAt: timestamp("asked_at", { withTimezone: true }),
+    /** sent | failed | no_device */
+    pushStatus: text("push_status"),
+    answer: text("answer"), // looks_fine | dont | will_call | yes_me | not_me
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+  },
+  (t) => [index("ask_target_ask_idx").on(t.askId), index("ask_target_contact_idx").on(t.contactRowId)],
+);
+
+/** One row per device that agreed to notifications. Endpoint must be https on a known push service. */
+export const pushSubscription = pgTable(
+  "push_subscription",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+  },
+  (t) => [index("push_user_idx").on(t.userId)],
+);
+
+/** History for signed-in holders: date, type and result only. Never the message. */
+export const checkHistory = pgTable(
+  "check_history",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // message | call | payment
+    result: text("result").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("check_history_user_idx").on(t.userId)],
+);

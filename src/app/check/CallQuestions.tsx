@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { checkCallAction, type CheckReply } from "./actions";
 import { ASK_LABELS, ASKS, CALLER_LABELS, CALLER_TYPES, type CallAnswers } from "@/lib/check/call";
 
@@ -11,6 +11,16 @@ export function CallQuestions({ onCancel, onResult, error }: { onCancel: () => v
   const [step, setStep] = useState<Step>(0);
   const [a, setA] = useState<Partial<CallAnswers>>({ asked: [] });
   const [pending, start] = useTransition();
+  const box = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  // Move focus to each new question, so keyboard and screen-reader users don't start from the top.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    box.current?.querySelector<HTMLElement>("legend")?.focus();
+  }, [step]);
 
   const next = (patch: Partial<CallAnswers>) => {
     const merged = { ...a, ...patch };
@@ -26,19 +36,19 @@ export function CallQuestions({ onCancel, onResult, error }: { onCancel: () => v
   );
 
   return (
-    <div className="large-type grid gap-5">
+    <div ref={box} className="large-type grid gap-5">
       <p className="text-ink-soft">
         Someone called me · Question {step + 1} of 5
       </p>
       {step === 0 && (
         <fieldset className="grid gap-3">
-          <legend className="mb-3 text-[1.75rem] font-bold leading-snug">Who did they say they were?</legend>
+          <legend tabIndex={-1} className="mb-3 text-[1.75rem] font-bold leading-snug outline-none">Who did they say they were?</legend>
           {CALLER_TYPES.map((c) => choice(CALLER_LABELS[c], () => next({ caller: c }), c))}
         </fieldset>
       )}
       {step === 1 && (
         <fieldset className="grid gap-3">
-          <legend className="mb-3 text-[1.75rem] font-bold leading-snug">What did they ask you for? Choose all that apply.</legend>
+          <legend tabIndex={-1} className="mb-3 text-[1.75rem] font-bold leading-snug outline-none">What did they ask you for? Choose all that apply.</legend>
           {ASKS.map((k) => (
             <label key={k} className="choice">
               <input
@@ -65,7 +75,7 @@ export function CallQuestions({ onCancel, onResult, error }: { onCancel: () => v
       )}
       {step === 2 && (
         <fieldset className="grid gap-3">
-          <legend className="mb-3 text-[1.75rem] font-bold leading-snug">Did they ask you to keep it secret, or not to tell your bank or family?</legend>
+          <legend tabIndex={-1} className="mb-3 text-[1.75rem] font-bold leading-snug outline-none">Did they ask you to keep it secret, or not to tell your bank or family?</legend>
           {choice("Yes", () => next({ secret: "yes" }))}
           {choice("No", () => next({ secret: "no" }))}
           {choice("I'm not sure", () => next({ secret: "not_sure" }))}
@@ -73,7 +83,7 @@ export function CallQuestions({ onCancel, onResult, error }: { onCancel: () => v
       )}
       {step === 3 && (
         <fieldset className="grid gap-3">
-          <legend className="mb-3 text-[1.75rem] font-bold leading-snug">Did they warn that something bad would happen if you didn&apos;t act quickly?</legend>
+          <legend tabIndex={-1} className="mb-3 text-[1.75rem] font-bold leading-snug outline-none">Did they warn that something bad would happen if you didn&apos;t act quickly?</legend>
           {choice("Yes", () => next({ threat: "yes" }))}
           {choice("No", () => next({ threat: "no" }))}
           {choice("I'm not sure", () => next({ threat: "not_sure" }))}
@@ -81,7 +91,7 @@ export function CallQuestions({ onCancel, onResult, error }: { onCancel: () => v
       )}
       {step === 4 && (
         <fieldset className="grid gap-3">
-          <legend className="mb-3 text-[1.75rem] font-bold leading-snug">Who made the call?</legend>
+          <legend tabIndex={-1} className="mb-3 text-[1.75rem] font-bold leading-snug outline-none">Who made the call?</legend>
           {choice("They called me", () => next({ whoCalled: "they_called" }))}
           {choice("I called them, on a number I found myself", () => next({ whoCalled: "i_called" }))}
           {choice("I'm not sure", () => next({ whoCalled: "not_sure" }))}

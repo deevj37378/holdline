@@ -9,12 +9,12 @@ test("a look-alike link and a request for a code give Stop, with quotes, and not
   );
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Stop. Don't click, pay or reply." })).toBeVisible();
-  await expect(page.getByText("This link looks like it's from PayPal")).toBeVisible();
+  await expect(page.getByText("This link uses the name PayPal, but it isn't their main address")).toBeVisible();
   await expect(page.getByText(/paypal-secure-help\[\.\]top/).first()).toBeVisible();
   await expect(page.locator("a[href*='paypal-secure-help']")).toHaveCount(0);
   await expect(page.getByText("Santander UK:")).toBeVisible();
   await page.getByText("What we checked and couldn't check").click();
-  await expect(page.getByText("Google's list of dangerous sites")).toBeVisible();
+  await expect(page.getByText("Google's list of dangerous websites")).toBeVisible();
   await page.screenshot({ path: shot("check-stop", info.project.name), fullPage: true });
   await page.getByRole("button", { name: "Check something else" }).click();
   await expect(page.getByRole("textbox", { name: "What do you want to check?" })).toHaveValue("");
@@ -32,7 +32,8 @@ test("a real bank code message isn't Stop, and says what couldn't be checked", a
   // No AI is connected in tests, so it must say so rather than claim nothing was found.
   await expect(h).toHaveText("Check another way first. We couldn't check everything.");
   await page.getByText("What we checked and couldn't check").click();
-  await expect(page.getByText(/Couldn't check: No private AI is connected yet/)).toBeVisible();
+  await expect(page.getByText("Some of our checks aren't switched on today, so this answer is less certain.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Not checked: We didn't check this today/).first()).toBeVisible();
   await page.screenshot({ path: shot("check-partial", info.project.name), fullPage: true });
 });
 
@@ -67,7 +68,7 @@ test("a screenshot without the image AI says it couldn't be read", async ({ page
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.locator("#result-h")).toHaveText(/We couldn't check everything/);
   await page.getByText("What we checked and couldn't check").click();
-  await expect(page.getByText(/the screenshots weren't checked/)).toBeVisible();
+  await expect(page.getByText("We couldn't read your picture. Please type or paste the words from it, then check again.")).toBeVisible();
 });
 
 test("evidence page shows the harmful mistakes first, with the first run", async ({ page }, info) => {
