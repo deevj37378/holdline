@@ -22,6 +22,7 @@ import { CallCheck } from "./CallCheck";
 import { AddAccountForm, AddFactForm } from "./StoryForms";
 import { revokeLinkAction } from "./share-actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { claimMisfits, messageMisfits, type Misfit } from "@/lib/cases/fit";
 
 export const metadata: Metadata = { title: "Case", robots: { index: false } };
 
@@ -63,7 +64,14 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
     },
     c.id,
   );
-  const anyContradicted = v.claims.some((x) => x.status === "contradicted");
+  const misfitsFor = (a: (typeof v.accounts)[number]): Misfit[] => {
+    const all = [...(a.kind === "message" ? messageMisfits(a.text) : []), ...v.claims.filter((c) => c.accountId === a.id).flatMap((c) => claimMisfits(c, a.text))];
+    // One reason per quote: a code rule and the matching pattern often point at the same words.
+    const seen = new Set<string>();
+    const key = (m: Misfit) => `${m.result}|${m.quote.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()}`;
+    return all.filter((m) => !seen.has(m.why) && !seen.has(key(m)) && seen.add(m.why) && seen.add(key(m))).sort((x, y) => (x.result === y.result ? 0 : x.result === "stop" ? -1 : 1));
+  };
+  const anyContradicted = v.claims.some((x) => x.status === "contradicted") || v.accounts.some((a) => misfitsFor(a).some((m) => m.result === "stop"));
   const warnings = [...new Set(v.accounts.flatMap((a) => a.injectionWarnings))];
 
   type Item =
@@ -148,7 +156,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                       <p className="whitespace-pre-line">{it.e.text}</p>
                     </HoldLineItem>
                   ) : (
-                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={laterInDiff.has(it.a.id)} />
+                    <AccountItems key={it.a.id} a={it.a} v={v} caseId={c.id} me={v.access.displayName} broken={laterInDiff.has(it.a.id)} misfits={misfitsFor(it.a)} />
                   ),
                 )}
                 {v.payments
@@ -292,7 +300,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
 type View = Awaited<ReturnType<typeof getCaseView>>;
 
-function AccountItems({ a, v, caseId, me, broken }: { a: View["accounts"][number]; v: View; caseId: string; me: string; broken: boolean }) {
+function AccountItems({ a, v, caseId, me, broken, misfits }: { a: View["accounts"][number]; v: View; caseId: string; me: string; broken: boolean; misfits: Misfit[] }) {
   const claims = v.claims.filter((c) => c.accountId === a.id);
   const payments = v.payments.filter((p) => p.accountId === a.id);
   const kindLabel =
@@ -316,6 +324,31 @@ function AccountItems({ a, v, caseId, me, broken }: { a: View["accounts"][number
           <summary className="cursor-pointer font-semibold">Show the full text</summary>
           <p className="mt-2 whitespace-pre-line rounded-lg bg-sunk p-3 text-[0.95rem]">{defangText(a.text)}</p>
         </details>
+        {misfits.length > 0 && (
+          <div className={`mt-3 grid gap-2 rounded-lg border-2 p-3 ${misfits.some((m) => m.result === "stop") ? "border-danger" : "border-line"}`}>
+            <p className="font-bold">What doesn&apos;t fit, and why</p>
+            <ul className="grid gap-3">
+              {misfits.map((m) => (
+                <li key={m.why}>
+                  <p className={m.result === "stop" ? "font-semibold text-danger" : "font-semibold"}>
+                    {m.result === "stop" ? "■ " : "▲ "}
+                    {m.why}
+                  </p>
+                  <blockquote className="mt-1 break-words rounded bg-sunk p-2 text-[0.95rem] italic">&ldquo;{defangText(m.quote)}&rdquo;</blockquote>
+                  {m.source && (
+                    <p className="mt-1 text-[0.85rem] text-ink-faint">
+                      Source:{" "}
+                      <a href={m.source.url} target="_blank" rel="noopener noreferrer">
+                        {m.source.publisher}: {m.source.title}
+                      </a>{" "}
+                      (checked {m.source.checkedOn})
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {claims.length > 0 && (
           <ul className="mt-3 grid gap-3">
             {claims.map((cl) => (

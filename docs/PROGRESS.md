@@ -68,7 +68,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 
 ## Stage 7. Help someone who won't believe it
 - [x] 7.1 Ask → case only after the older person agrees on their device — contact taps "Ask {name} if I can keep it"; the older person sees "Yes, they can keep it" / "No" on their own ask page (alert: "{name} has a question for you"); only then does /cases/new?ask= fill in what was sent. Otherwise "Start a case from what I know myself". tests/integration/case-consent.test.ts (nothing before yes; the contact or a stranger can't say yes; per person; no undoes; removal ends it; is-it-you can't). Migration 0013 (additive) applied locally and on production before the push.
-- [ ] 7.2 Facts and patterns in cases
+- [x] 7.2 Facts and patterns in cases — src/lib/cases/fit.ts runs each claim through the Check pattern table (claim quote must be in the account; warning direction checked) and each message through the code rules and pressure signs; the timeline shows "What doesn't fit, and why" with the exact words and source, one reason per quote. No AI. tests/unit/case-fit.test.ts (6), e2e phase1 asserts it; ci 240, e2e 58.
 - [ ] 7.3 Whole daughter journey walked on a phone and fixed
 
 ## Stage 8. Finish the whole product

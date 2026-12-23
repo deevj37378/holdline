@@ -78,6 +78,10 @@ test("manual path: write it down, add claims, save, see checks on the timeline",
   await page.getByText("Gave a website to log in to.").click();
   await expect(page.getByText(/paypal-secure\[\.\]example uses the name "PAYPAL"/)).toBeVisible();
   await expect(page.locator("a[href*='paypal-secure']")).toHaveCount(0);
+  // The same code as Check marks what doesn't fit in the message, with its exact words and a source.
+  const misfit = page.locator("#claims").getByText("What doesn't fit, and why").first();
+  await expect(misfit).toBeVisible();
+  await expect(page.locator("#claims blockquote", { hasText: "Move them to a safe account today" }).first()).toBeVisible();
   await page.screenshot({ path: shot("case", info.project.name), fullPage: true });
 
   // Bank told → next step moves on to practising

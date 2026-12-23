@@ -19,7 +19,7 @@ export type CheckView = {
   readAloud: string;
 };
 
-const SIGNAL_WORDS: Record<SignalKind, string> = {
+export const SIGNAL_WORDS: Record<SignalKind, string> = {
   urgency: "It rushes you to act quickly.",
   secrecy: "It asks you to keep it secret.",
   threat: "It warns that something bad will happen if you don't act.",
@@ -34,7 +34,7 @@ const SIGNAL_WORDS: Record<SignalKind, string> = {
   private_details: "It asks for private details.",
 };
 
-const SIGNAL_SOURCE: Partial<Record<SignalKind, Source>> = { secrecy: FTC_SECRET, new_bank_details: TAKE_FIVE_BANK_DETAILS };
+export const SIGNAL_SOURCE: Partial<Record<SignalKind, Source>> = { secrecy: FTC_SECRET, new_bank_details: TAKE_FIVE_BANK_DETAILS };
 
 function reasonFor(f: Finding): ReasonView {
   const base = { quote: f.quote ? defangText(f.quote) : null, source: null, google: null, byAi: false };
