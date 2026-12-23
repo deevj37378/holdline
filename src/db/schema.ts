@@ -616,3 +616,15 @@ export const reminder = pgTable(
   },
   (t) => [index("reminder_user_idx").on(t.userId)],
 );
+
+/** "Protect me" progress for signed-in people: which jobs are done. Shared with their people only if they turn it on. */
+export const protectProgress = pgTable("protect_progress", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  data: text("data").notNull(), // { v, answers, jobs } — job states and phone/email type only
+  shared: boolean("shared").notNull().default(false),
+  checkIn: boolean("check_in").notNull().default(false),
+  lastCheckInAt: timestamp("last_check_in_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

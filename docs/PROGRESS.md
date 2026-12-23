@@ -38,17 +38,17 @@ Tick a line only when its "Done when" is true, with how it was proved. On restar
 - [x] 3.1 "What happened?" with multiple answers and "I'm not sure" — e2e help.spec
 - [x] 3.2 Steps ordered by urgency, merged, one at a time with the full list; country packs kept — unit tests happened.test.ts + emergency.test.ts
 - [x] 3.3 "Done" and "I can't do this" per step; progress saved on the device; "Tell my person" — e2e help.spec (reload keeps the step)
-- [ ] 3.4 Works offline after one visit (service worker stores only /emergency and its files) — built; NEXT: prove on live with `node tests/live/offline.mjs`
+- [x] 3.4 Works offline after one visit (service worker stores only /emergency and its files) — live 23 Dec 17:52 UTC, `tests/live/offline.mjs` at 375 and 1280: whole flow offline to "You've been through every step", record shown; /pay offline → ERR_INTERNET_DISCONNECTED (not stored)
 - [x] 3.5 Steps feed the recovery file; warning about recovery scams — record on the device + case recovery page section; unit test
 
 ## Stage 4. Protect me
 Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 102660, FTC 2FA; updates Apple 118575, Android 7680439; delete apps Apple 101550, Google Play 13627402; unknown callers Apple 111106, Google Phone 3459196, Google Messages 9327903, Apple Messages filter (guide iph203ab0be4, only partly read); screen lock Apple 119586, Android 9079129; SIM PIN Apple 118228 (no Android page confirmed); who's signed in Google 3067630; code word FBI IC3 PSA241203; trusted contact CFPB ask-cfpb 1145 (brokerage accounts only; no source for lowering transfer limits, so leave that out).
-- [ ] 4.1 Questions first; code chooses order
-- [ ] 4.2 Jobs listed in the spec, only those confirmed on an official page
-- [ ] 4.3 Steps per phone, source + checkedOn, Done / Not for me / Ask for help
-- [ ] 4.4 Progress on the device and the account; shared only if the older person chooses; "3 of 8 done"
-- [ ] 4.5 3-month check-in by push
-- [ ] 4.6 Leaked-password "yes" links to the password job
+- [x] 4.1 Questions first; code chooses order — unit test protect-jobs; e2e protect.spec
+- [x] 4.2 Jobs listed in the spec, only those confirmed on an official page — 11 jobs; left out: Android SIM PIN, non-Gmail sign-ins, transfer limits (DECISIONS)
+- [x] 4.3 Steps per phone, source + checkedOn, Done / Not for me / Ask for help — unit test (every job sourced, per-phone steps); e2e
+- [x] 4.4 Progress on the device and the account; shared only if the older person chooses; "3 of 8 done" — integration test protect.test.ts (private until shared, count only); e2e reload
+- [x] 4.5 3-month check-in by push — daily schedule `sendCheckIns`; integration test (sent once when due, not again)
+- [x] 4.6 Leaked-password "yes" links to the password job — e2e protect.spec
 
 ## Stage 5. Send it from anywhere
 - [ ] 5.1 Android share target is POST, caught by the service worker; nothing reaches the server

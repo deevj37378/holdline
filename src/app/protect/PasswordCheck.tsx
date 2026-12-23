@@ -54,6 +54,16 @@ export function PasswordCheck() {
               It appears {state.count.toLocaleString()} time{state.count === 1 ? "" : "s"} in known data breaches. Criminals try these first. Change it everywhere you use it,
               starting with your email, and don&apos;t use it again.
             </p>
+            <a
+              href="#job-change_password"
+              className="btn btn-primary btn-big mt-3"
+              onClick={() => {
+                const d = document.querySelector<HTMLDetailsElement>("#job-change_password details");
+                if (d) d.open = true;
+              }}
+            >
+              Go to the job: change this password
+            </a>
           </div>
         )}
         {state.kind === "clear" && (

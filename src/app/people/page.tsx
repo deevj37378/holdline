@@ -14,6 +14,7 @@ import {
 import { pushPublicKey } from "@/lib/push/send";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { PushSetup } from "@/components/PushSetup";
+import { sharedProtectFor } from "@/lib/protect/repo";
 import {
   AddPerson,
   HelpingPerson,
@@ -45,6 +46,7 @@ export default async function PeoplePage({
   const joined = (await searchParams).joined === "1";
   const s = await getSession();
   const userId = s?.user.id;
+  const checkups = userId ? await sharedProtectFor(userId).catch(() => []) : [];
   const [people, waiting, mine, cases, pk, codes] = userId
     ? await Promise.all([
         myPeople(userId),
@@ -85,6 +87,15 @@ export default async function PeoplePage({
                 confirmed={p.confirmed}
                 confirmBy={p.confirmBy}
               />
+            ))}
+          </ul>
+        )}
+        {checkups.length > 0 && (
+          <ul className="grid gap-1">
+            {checkups.map((c) => (
+              <li key={c.holderName}>
+                {c.holderName}&apos;s check-up: {c.done} of {c.of} done
+              </li>
             ))}
           </ul>
         )}
