@@ -166,7 +166,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
         </fieldset>
       )}
       {step === "amount" && (
-        <form
+        <form method="post"
           className="grid gap-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -213,7 +213,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
         </fieldset>
       )}
       {step === "website" && (
-        <form
+        <form method="post"
           className="grid gap-3"
           onSubmit={(e) => {
             e.preventDefault();

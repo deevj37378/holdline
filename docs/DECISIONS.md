@@ -80,3 +80,6 @@ The stage-6 review found two tasks on one screen and a link that went nowhere. T
 
 ## 24 Dec 2026: personal links get a plain preview
 The home preview shows a real Stop result. Check-it-together, ask and invitation links are sent by WhatsApp or text, and a scammer may be watching the screen, so their preview is only "HoldLine" on a plain background, with "Open it on your own phone."
+
+## 24 Dec 2026: Check works before the page's JavaScript loads
+On Slow 3G the home page took about 6 s to become interactive. Worse, pressing Check before then sent the form as a GET, which would have put the message in the web address. The Check form is now a server-action form (`useActionState`): before the JavaScript loads, the browser posts it and the page comes back with the answer. The proxy allows that one kind of POST (multipart to `/`). Every other client form is `method="post"`, so an early press gets a 404 and never a GET. Root `loading.tsx` was removed, because streamed content needs scripts; loading screens stay only on signed-in pages.

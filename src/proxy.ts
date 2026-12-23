@@ -15,7 +15,10 @@ export function proxy(request: NextRequest) {
   if (request.method === "POST" && path === "/share" && !request.headers.has("next-action"))
     return NextResponse.redirect(new URL("/share?paste=1", request.url), 303);
   // Pages only take POSTs that are server actions. Anything else gets a real 404, not a page.
-  if (request.method === "POST" && !request.headers.has("next-action")) return new NextResponse("Not found", { status: 404 });
+  // The one exception: the home page's Check form, posted by the browser before the page's JavaScript has loaded.
+  // Next.js reads the server action from the form body and checks it (and the Origin) itself.
+  const earlyCheck = path === "/" && (request.headers.get("content-type") ?? "").startsWith("multipart/form-data");
+  if (request.method === "POST" && !request.headers.has("next-action") && !earlyCheck) return new NextResponse("Not found", { status: 404 });
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   const csp = [

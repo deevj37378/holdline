@@ -40,7 +40,7 @@ export function EmailAuthForm({ mode, next = "/cases" }: { mode: "sign-in" | "si
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
-    <form
+    <form method="post"
       className="grid gap-4"
       onSubmit={async (e) => {
         e.preventDefault();

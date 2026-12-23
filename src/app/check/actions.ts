@@ -97,6 +97,14 @@ export async function checkMessageAction(form: FormData): Promise<CheckReply> {
   }
 }
 
+/**
+ * The same check, as a form action, so Check works before the page's JavaScript has loaded
+ * (slow connections). The browser posts the form; the text is in the body, never the address.
+ */
+export async function checkFormAction(_prev: CheckReply | null, form: FormData): Promise<CheckReply | null> {
+  return checkMessageAction(form);
+}
+
 const CallSchema = z.object({
   caller: z.enum(CALLER_TYPES),
   asked: z.array(z.enum(ASKS)).max(ASKS.length),

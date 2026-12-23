@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
-import { checkMessageAction, type CheckReply } from "./actions";
+import { checkFormAction, checkMessageAction, type CheckReply } from "./actions";
 import { CallQuestions } from "./CallQuestions";
 import { ResultView } from "./ResultView";
 import { AskBox, type AskPerson } from "./AskBox";
@@ -28,9 +28,11 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
   const [mode, setMode] = useState<Mode>("message");
   const [text, setText] = useState(initialText);
   const [files, setFiles] = useState<File[]>(initialFiles);
-  const [view, setView] = useState<CheckView | null>(null);
-  const [alerted, setAlerted] = useState<{ name: string; status: string }[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  // Before the JavaScript loads, the form posts to this action and the page comes back with the answer.
+  const [early, formAction] = useActionState(checkFormAction, null);
+  const [view, setView] = useState<CheckView | null>(() => (early?.ok ? early.view : null));
+  const [alerted, setAlerted] = useState<{ name: string; status: string }[]>(() => (early?.ok ? (early.alerted ?? []) : []));
+  const [error, setError] = useState<string | null>(() => (early && !early.ok ? early.error : null));
   const [pending, start] = useTransition();
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   const canPaste = useSyncExternalStore(noopSub, () => typeof navigator.clipboard?.readText === "function", () => false);
@@ -100,7 +102,7 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
     );
 
   return (
-    <form onSubmit={submit} className="grid gap-5" aria-busy={pending}>
+    <form action={formAction} onSubmit={submit} className="grid gap-5" aria-busy={pending}>
       <div className="grid gap-2">
         <h1 id="check-h" className="text-[1.75rem] font-bold leading-tight">What do you want to check?</h1>
         <p id="check-hint" className="text-ink-soft">Before you click, pay or reply: paste the message or link. Nothing is saved.</p>
@@ -146,6 +148,7 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
           {files.length ? "Change pictures" : "Add a screenshot"}
           <input
             ref={fileRef}
+            name="screenshots"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             multiple

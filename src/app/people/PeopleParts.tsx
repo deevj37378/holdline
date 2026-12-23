@@ -49,7 +49,7 @@ export function AddPerson({ kind, startOpen = false }: { kind: "contact_invite" 
     );
 
   return (
-    <form
+    <form method="post"
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault();
@@ -114,7 +114,7 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed, confirmBy, cod
           {shownCode && <CodeDigits code={shownCode} />}
         </div>
       ) : !confirmed ? (
-        <form
+        <form method="post"
           className="grid gap-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -201,7 +201,7 @@ export function HelpingPerson({ id, name, code, confirmed, confirmBy }: { id: st
     <li className="card grid gap-3 p-4">
       <p className="text-[1.3rem] font-bold">{name}</p>
       {!confirmed && confirmBy === "contact" ? (
-        <form
+        <form method="post"
           className="grid gap-3"
           onSubmit={(e) => {
             e.preventDefault();

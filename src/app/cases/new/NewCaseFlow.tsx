@@ -38,7 +38,7 @@ export function NewCaseFlow({ aiState, defaultRelativeName, seed = null }: { aiS
   }
 
   return (
-    <form
+    <form method="post"
       className="grid gap-6"
       onSubmit={(e) => {
         e.preventDefault();

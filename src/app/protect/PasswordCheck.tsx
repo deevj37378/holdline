@@ -21,7 +21,7 @@ export function PasswordCheck() {
   }
 
   return (
-    <form onSubmit={run} className="grid gap-4">
+    <form method="post" onSubmit={run} className="grid gap-4">
       <label className="grid gap-2">
         <span className="font-semibold">Type a password you use</span>
         <input
