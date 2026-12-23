@@ -8,13 +8,13 @@ Tick a line only when its "Done when" is true, with how it was proved. On restar
 - Real-phone tests: push alerts on a real iPhone and Android; sharing from a real Android phone (steps in REVIEW.md).
 
 ## Stage 0. Foundations
-- [ ] 0.0 CLAUDE.md points at FINAL_PROMPT.md, with the two rule changes
-- [ ] 0.1 F8/F16: CI test key, browser tests on their own port and database, build + check:real + browser tests in CI
-- [ ] 0.2 F7: purge job unreachable from outside (401/403/404) and a scheduled run in the logs
-- [ ] 0.3 F6: 1-year sessions renewed with use; passkey offer after joining and later; "I've lost access" via a fresh invitation
-- [ ] 0.4 F13: over the address limit, code checks still run and only the AI is skipped, with a message; a much higher abuse limit
-- [ ] 0.5 F12: Check button on the first screen at 375×812; shorter header and intro; 3-line box; header button "Help now"
-- [ ] 0.6 Section 2: `npm run check:real` in CI; leftover story names removed from schema.ts and globals.css
+- [x] 0.0 CLAUDE.md points at FINAL_PROMPT.md, with the two rule changes — commit "Foundations"
+- [x] 0.1 F8/F16: CI test key, browser tests on their own port and database, build + check:real + browser tests in CI — GitHub run 51350833019 green (ci, build, e2e); e2e ran on :3100 with `holdline_e2e` while the dev server on :3000 kept answering 200
+- [x] 0.2 F7: purge job unreachable — live GET/POST /api/jobs/purge → 404, POST /nope → 404 (23 Dec 14:10 UTC); `vercel schedules invoke` → executions succeeded, log line `{"job":"purge","run":"schx_06D2…","asks":0,…}`
+- [x] 0.3 F6: sessions 365 days, renewed daily; passkey offer on /people?joined=1 with "Not now" (back after 14 days); "lost access" invitation — integration test "I've lost access" (old account unchanged, only the trusted person confirms). Live two-person run is part of 9.3
+- [x] 0.4 F13: over 30/h per connection only the AI is skipped, with a plain reason; hard limit 600/h — unit test "a busy shared connection"
+- [x] 0.5 F12: Check button inside 812px — e2e "the Check button is on the first screen of a phone"; live screenshots screenshots/live--phone.png and live--desktop.png; 200% text test passes
+- [x] 0.6 `npm run check:real` in `npm run ci` (126 files clean); story names removed from schema.ts and globals.css
 
 ## Stage 1. A checker that understands new scams
 - [ ] 1.1 AI returns sender, situation, actions with quote and direction, plus existing fields, in one call
