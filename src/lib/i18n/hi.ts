@@ -2,6 +2,20 @@ import type { Dict } from "./core";
 
 /** Hindi. Machine translated, not yet reviewed by a person. Keys are the English text. */
 export const hi: Dict = {
+  "They'll see your answers about the call and the reasons above.": "वे कॉल के बारे में आपके जवाब और ऊपर के कारण देखेंगे।",
+  "This page needs JavaScript to go one step at a time, and it's off or still loading. If money is moving right now, call your bank on the number on the back of your card. If anyone is in danger, call your local emergency number.": "इस पेज को एक-एक कदम चलने के लिए JavaScript चाहिए, जो बंद है या अभी लोड हो रहा है। अगर अभी पैसा जा रहा है, तो कार्ड के पीछे लिखे नंबर पर अपने बैंक को फ़ोन करें। अगर कोई ख़तरे में है, तो अपने स्थानीय आपातकालीन नंबर पर कॉल करें।",
+  "Stop telling {name}? If someone asked you to turn this off, that's a warning sign: talk to {name} first.": "{name} को बताना बंद करें? अगर किसी ने आपसे इसे बंद करने को कहा है, तो यह चेतावनी का संकेत है: पहले {name} से बात करें।",
+  "Yes, stop telling {name}": "हाँ, {name} को बताना बंद करें",
+  "Keep telling {name}": "{name} को बताते रहें",
+  "How much is it?": "कितने पैसे हैं?",
+  "How will you pay?": "आप कैसे पैसे देंगे?",
+  "No website": "कोई वेबसाइट नहीं",
+  "Were you given a website for this?": "क्या इसके लिए आपको कोई वेबसाइट दी गई?",
+  "What is it for?": "यह किसलिए है?",
+  "Who asked you to pay?": "आपसे पैसे देने को किसने कहा?",
+  "Who is the money going to?": "पैसा किसे जा रहा है?",
+  "To check it's really {name}, call {name} on the number you already have and ask for the 6-digit code on their screen.": "यह जाँचने के लिए कि सच में {name} हैं, {name} को उस नंबर पर फ़ोन करें जो आपके पास पहले से है और उनकी स्क्रीन पर दिखा 6 अंकों का कोड पूछें।",
+  "call them on the number you already have and type the code on their screen below.": "उन्हें उस नंबर पर फ़ोन करें जो आपके पास पहले से है और उनकी स्क्रीन पर दिखा कोड नीचे लिखें।",
   "HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was.": "HoldLine आज का मुफ़्त AI कोटा इस्तेमाल कर चुका है, इसलिए यह हिस्सा जाँचा नहीं गया। बाकी सब जाँचा गया।",
   "Loading…": "लोड हो रहा है…",
   "1 picture added.": "1 तस्वीर जोड़ी गई।",

@@ -53,9 +53,16 @@ try {
   await mum.goto(new URL(sr.replace(/^.*Link:\s*/, "").trim()).pathname);
   const pwdFields = await mum.locator('input[type="password"]').count();
   await mum.getByRole("button", { name: /^Accept/ }).click();
-  // She accepted on her own phone, so she's connected straight away; no code is needed this way round.
-  await mum.getByText("You're connected.").waitFor();
+  // She accepted on her own phone, but anyone can claim to be family: she calls her daughter on the number she
+  // already has, and types the code on her daughter's screen.
+  await mum.getByText("One more step").first().waitFor();
   mumId = await userId(mum);
+  const askBeforeCode = await mum.getByRole("button", { name: "Ask Test A: are you contacting me right now?" }).isVisible();
+  await anna.goto("/people");
+  const code = ((await anna.locator("p[aria-label]").filter({ hasText: /^\d{3} \d{3}$/ }).first().getAttribute("aria-label")) ?? "").replace(/\D/g, "");
+  await mum.goto("/people");
+  await mum.getByLabel("The code Test A reads to you").fill(code);
+  await mum.getByRole("button", { name: "Confirm Test A" }).click();
   await mum.getByRole("button", { name: "Ask Test A: are you contacting me right now?" }).waitFor();
   // Passkey, with a virtual authenticator standing in for the phone's fingerprint.
   const cdp = await mumCtx.newCDPSession(mum);
@@ -66,7 +73,7 @@ try {
   await mum.getByText("Done. On a new phone, choose “Sign in with a passkey”.").waitFor({ timeout: 30_000 });
   const [{ n: passkeys }] = await sql`select count(*)::int as n from passkey where user_id = ${mumId}`;
   await shot(mum, "3-passkey");
-  record(3, pwdFields === 0 && passkeys === 1, `accepted with ${pwdFields} password fields; connected on accepting (no code needed this way round); passkey rows: ${passkeys}`);
+  record(3, pwdFields === 0 && !askBeforeCode && passkeys === 1, `accepted with ${pwdFields} password fields; could ask before the code: ${askBeforeCode}; confirmed with the code on her daughter's screen; passkey rows: ${passkeys}`);
 
   // A second trusted person (Test B), added by the mother, confirmed with a code.
   await mum.getByRole("button", { name: /Add someone/ }).first().click();
@@ -112,7 +119,7 @@ try {
 
   // Part 2: the payment, then "Remind me in 1 hour" and close the app.
   await mum.goto("/pay");
-  const options = ["Another account of my own", "A bank transfer", "To move my money somewhere to keep it safe", "Someone who said they were from my bank, the police or the government", "No website", "Show me what HoldLine found"];
+  const options = ["Another account of my own", "A bank transfer", "To keep my money safe", "Someone who said they were from my bank, the police or the government", "No website", "Show me what HoldLine found"];
   for (let i = 0; i < 18 && !(await mum.locator("#result-h").isVisible()); i++) {
     let done = false;
     for (const name of options) {
@@ -163,7 +170,7 @@ try {
   }
   mum = await mumCtx.newPage();
   await mum.goto(`/asks/${askId}`);
-  const mumSees = await mum.getByText(/Test B.*(will call you|I'll call you)/).first().isVisible({ timeout: 15_000 }).catch(() => false);
+  const mumSees = await mum.getByText(/Test B.*(will call you|I'll call you)/).first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
   await shot(mum, "4-answer");
   await mum.close();
   record(4, !bEarly && Boolean(bAt) && mumSees, `B asked before 10 min: ${bEarly}; B asked at about ${handOnMin} min; B answered "I'll call you"; mother sees it: ${mumSees}`);

@@ -74,7 +74,7 @@ export async function callStructured<S extends z.ZodType>(opts: {
   if (state !== "ok") return fail(state);
   if (!(await allowAiCall(opts.userId, opts.ip))) return fail("rate");
   // Visitors and guests share one hourly ceiling, so nobody can use up the free allowance for everyone.
-  if (!opts.signedIn && !(await hit("ai_guest_global", "all", GUEST_AI_PER_HOUR))) return fail("cap");
+  if (!opts.signedIn && !(await hit("ai_guest_global", "all", GUEST_AI_PER_HOUR))) return fail("rate");
 
   const parts: Part[] = typeof opts.input === "string" ? [{ type: "text", text: opts.input }] : opts.input;
   let worst: FailReason = "unavailable";

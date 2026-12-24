@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { db, schema } from "@/db";
 import { alertStop } from "@/lib/people/asks";
+import { hasConfirmedConnection } from "@/lib/people/repo";
 
 import { z } from "zod";
 import { getSession } from "@/lib/auth";
@@ -30,7 +31,11 @@ const BUSY = "That's a lot of checks in a short time. Please wait a few minutes 
 async function who() {
   const s = await getSession().catch(() => null);
   const ip = (await clientIp()) ?? "unknown";
-  return { userId: s?.user.id ?? null, signedIn: Boolean(s && !(s.user as { isAnonymous?: boolean | null }).isAnonymous), ip };
+  const full = Boolean(s && !(s.user as { isAnonymous?: boolean | null }).isAnonymous);
+  // Someone who joined through an invitation has a guest account. It took two people and a code to make,
+  // so it counts like a full account for the AI: its own hourly limit and the reserved part of the allowance.
+  const connected = !full && s ? await hasConfirmedConnection(s.user.id).catch(() => false) : false;
+  return { userId: s?.user.id ?? null, signedIn: full || connected, ip };
 }
 
 /**

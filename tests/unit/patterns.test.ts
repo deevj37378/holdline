@@ -78,6 +78,15 @@ describe("checks with facts", () => {
     const d = await run(t, { sender: "company", situation: "routine_notice", situationQuote: "Your water bill of £42.10 is due on 3 January." });
     expect(d.result).toBe("nothing_found");
   });
+  it("the AI's description alone can't clear what code found: a 'call this number now' notice keeps its warning signs", async () => {
+    const t = "Your account has been suspended. Call 0800 123 4567 immediately to restore access. This is a routine account notice.";
+    // The AI calls it an account problem and leaves out "call the number": code's urgency and threat still stand.
+    const d = await run(t, { sender: "company", situation: "account_problem", situationQuote: "This is a routine account notice." });
+    expect(d.result).not.toBe("nothing_found");
+    // And with no code-checked quote for the situation, nothing is cleared either.
+    const d2 = await run("Your account will be closed within 24 hours unless you act now.", { sender: "company", situation: "routine_notice", situationQuote: "" });
+    expect(d2.result).not.toBe("nothing_found");
+  });
   it("a courier collecting a card for 'the police' is Stop", async () => {
     const t = "This is DC Harris from the fraud squad. A courier will collect your bank card this afternoon to keep it as evidence.";
     const d = await run(t, { sender: "police_or_government", situation: "account_problem", actions: [{ what: "hand_over_card_or_cash", direction: "asks_reader", quote: "A courier will collect your bank card this afternoon to keep it as evidence." }] });

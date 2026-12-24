@@ -257,3 +257,22 @@ Checked code and live pages at 375×812, normal and 1.5× text. No sideways scro
 | 13 | /pay had no h1 | "Before you pay" h1 |
 | 14 | "Checking…" not announced | role="status" line |
 | 15 | "Change a password" job vague and second | Now "Check whether a password has leaked", with the check and steps, after the two-step jobs |
+
+## Final review: security, privacy and someone aged 74 on a phone (24 Dec 2026, read-only subagent)
+
+The reviewer read the code and fetched live pages (GET only) in English, Spanish and Hindi. 12 findings.
+
+| # | Finding | What was done |
+|---|---|---|
+| 1 (high) | The AI calling a message a routine notice could clear warning signs code found, e.g. "Call 0800… immediately to restore access" → "no warning signs" | Clearing now needs a code-checked quote for the situation, and never happens when code found signs and the text has a phone number (unit test fails without the fix) |
+| 2 (high) | Someone pretending to be family could send a "Set up HoldLine for someone" link; accepting connected them straight away, so they could answer "Is it really you?" | Every connection now waits for a code: the older person calls that relative on the number they already have and types the code on the relative's screen. Until then nothing is sent to them (integration test; live journey 3) |
+| 3 | People who joined through an invite are guests, so they shared the strangers' AI limits; the global guest limit showed the "today's allowance" message | A guest account with a confirmed connection counts as signed in for the AI; the global guest limit gives the generic message, the allowance message only follows a real allowance limit |
+| 4 | Before you pay questions in English on Spanish and Hindi pages; the string collector missed `legend()`/`big()` | Translated; the collector now reads those helpers, so the test catches them |
+| 5 | A pressured person could be talked into cutting their people out quietly | The removed person is told, by name only ("… is no longer connected with you"); turning off the Stop alert has a second step with a warning; account deletion says "If someone asked you to delete your account, that's a warning sign" |
+| 6 | Help now and Before you pay do nothing without JavaScript | A `<noscript>` box on both with the two urgent steps (bank number on the card; local emergency number) |
+| 7 | The offline copy of Help now is always English (fetched without cookies) | Not fixed: listed in REVIEW.md. Fetching with cookies would let a signed-in page into the offline store |
+| 8 | Deleting an account left the person's ID in others' cases and their share links working | Their links in other cases are turned off; their ID is replaced in story accounts, events, rehearsals, tasks and links, and cleared as main talker (integration test scans every text column) |
+| 9 | With a screenshot, the "code finds the quote" check runs against the AI's own transcription | Kept, recorded in DECISIONS: a screenshot-only check is never "nothing found", and the page says the picture was read by AI |
+| 10 | "Sign in" on an ask page forgets the page | Not fixed (low); listed in REVIEW.md |
+| 11 | "They'll see this message" for a phone call; doubled page titles; 48px Protect share buttons | "your answers about the call"; titles fixed; buttons 56px |
+| 12 | Protect, Account and Start are English only in Spanish/Hindi | They say so in the chosen language; listed in REVIEW.md |

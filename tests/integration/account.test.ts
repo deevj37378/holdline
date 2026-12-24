@@ -26,6 +26,10 @@ beforeAll(async () => {
     { caseId: annasCase, userId: mum.id, role: "helper", displayName: "Mum" },
   ]);
   await db.insert(schema.note).values({ id: randomUUID(), caseId: annasCase, authorId: mum.id, authorName: "Mum", text: "Made-up note by Mum" });
+  // Things Mum added to Anna's case, and a link she made there.
+  await db.insert(schema.caseEvent).values({ id: randomUUID(), caseId: annasCase, text: "Made-up event Mum added", createdBy: mum.id });
+  await db.insert(schema.shareLink).values({ id: randomUUID(), caseId: annasCase, purpose: "people_check", tokenHash: randomUUID(), createdBy: mum.id, askerName: "Mum", recipientName: "Ben", expiresAt: new Date(Date.now() + 86_400_000) });
+  await db.update(schema.caseTable).set({ mainTalkerUserId: mum.id }).where(eq(schema.caseTable.id, annasCase));
   // Anna's invitation, which Mum accepted.
   await db.insert(schema.peopleInvite).values({ id: randomUUID(), kind: "holder_invite", tokenHash: randomUUID(), createdBy: anna.id, fromName: "Anna", toName: "Mum", expiresAt: new Date(Date.now() + 86_400_000), usedAt: t, usedBy: mum.id });
 });
@@ -71,5 +75,9 @@ describe("Your account", () => {
       if (n) left.push(`${c.table_name}.${c.column_name}`);
     }
     expect(left).toEqual([]);
+    // Her link in Anna's case stops working; what she added stays in Anna's case without her ID.
+    const links = await db.select({ revokedAt: schema.shareLink.revokedAt }).from(schema.shareLink).where(eq(schema.shareLink.caseId, annasCase));
+    expect(links.every((l) => l.revokedAt)).toBe(true);
+    expect(await db.select().from(schema.caseEvent).where(eq(schema.caseEvent.caseId, annasCase))).toHaveLength(1);
   });
 });

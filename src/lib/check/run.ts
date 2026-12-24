@@ -166,8 +166,13 @@ export async function runCheck(
     const RISKY: Action[] = ["tell_code", "enter_code_on_site", "hand_over_card_or_cash", "buy_gift_cards", "pay_crypto", "send_money", "pay_fee_to_get_money", "move_money_to_protect_it", "install_or_share_screen", "give_personal_details", "call_number_in_message"];
     const risky = actions.some((a) => a.direction === "asks_reader" && RISKY.includes(a.what) && !(official && (a.what === "give_personal_details" || a.what === "pay_fee_to_get_money")));
     const DROPPABLE = new Set<string>(["payment", "urgency", "threat", "private_details", ...(facts.hasLinks ? [] : ["reward"])]);
+    // The AI's description alone can't clear what code found: it needs a code-checked quote showing the situation,
+    // and a phone number in the text keeps code's own signs (a "call this number now" notice is a classic scam).
+    const codeFound = findings.some((f) => f.kind === "signal" && f.by === "code");
     const calm =
       (official ? !NEVER_CALM.includes(r.situation) : !facts.hasLinks && NOTICE.includes(r.situation)) &&
+      facts.situationQuote !== null &&
+      !(codeFound && hasPhone) &&
       !risky &&
       findings.length > 0 &&
       findings.every((f) => f.kind === "signal" && DROPPABLE.has(f.signal));

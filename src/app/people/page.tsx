@@ -180,10 +180,16 @@ export default async function PeoplePage({
             role="status"
             className="card border-2 border-ink p-4 font-semibold"
           >
-            ✓ {t("You're connected.")}{" "}
-            {helping.length > 0 && trusted.length === 0
-              ? t("You'll see here when they ask for your help.")
-              : t("They're on your list below.")}
+            {trusted.some((p) => !p.confirmed) ? (
+              <>
+                {t("One more step")}: {t("call them on the number you already have and type the code on their screen below.")}
+              </>
+            ) : (
+              <>
+                ✓ {t("You're connected.")}{" "}
+                {helping.length > 0 && trusted.length === 0 ? t("You'll see here when they ask for your help.") : t("They're on your list below.")}
+              </>
+            )}
           </p>
         )}
         {joined && userId && isGuest && pk.length === 0 && <PasskeyOffer justJoined />}

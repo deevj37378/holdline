@@ -93,10 +93,11 @@ export async function acceptInvite(token: unknown, userId: string): Promise<{ ok
     if (dup) return { ok: false as const, error: "You're already connected." };
     if ((await activeCount(holderId, tx)) >= MAX_PEOPLE) return { ok: false as const, error: `There are already ${MAX_PEOPLE} trusted people. Someone has to be removed first.` };
     const [last] = await tx.select({ p: sql<number>`coalesce(max(${t.position}), -1)::int` }).from(t).where(and(eq(t.holderId, holderId), active));
-    // The older person accepting on their own phone is the confirmation. A link they sent out
-    // could have been forwarded, so that kind waits for a code read out on a call they make.
-    // A "lost access" link is checked the other way round: the trusted person types the code the older person reads out.
-    const code = kind === "holder_invite" ? null : String(randomInt(0, 1_000_000)).padStart(6, "0");
+    // Every connection waits for a code read out on a call the right person makes. A link the older person
+    // sent could have been forwarded; a "set up HoldLine for me" link could come from someone pretending to be
+    // family, so the older person calls that relative on the number they already had and types the code on
+    // the relative's screen. A "lost access" link is checked the other way round.
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const now = new Date();
     const rowId = randomUUID();
     await tx.insert(t).values({
@@ -154,6 +155,16 @@ export async function pendingCodesFor(userId: string) {
       ),
     );
   return rows.filter((r) => r.box).map((r) => ({ id: r.id, holderId: r.holderId, holderName: r.holderName, code: decrypt(r.box!, codeAad(r.id)) }));
+}
+
+/** A confirmed, active connection either way round. Such a guest account took two people and a code to make. */
+export async function hasConfirmedConnection(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: t.id })
+    .from(t)
+    .where(and(active, isNotNull(t.confirmedAt), or(eq(t.holderId, userId), eq(t.contactId, userId))))
+    .limit(1);
+  return Boolean(row);
 }
 
 export type PersonRow = { id: string; name: string; alertOnStop: boolean; acceptedAt: Date };

@@ -2,6 +2,20 @@ import type { Dict } from "./core";
 
 /** Spanish. Machine translated, not yet reviewed by a person. Keys are the English text. */
 export const es: Dict = {
+  "They'll see your answers about the call and the reasons above.": "Verá sus respuestas sobre la llamada y los motivos de arriba.",
+  "This page needs JavaScript to go one step at a time, and it's off or still loading. If money is moving right now, call your bank on the number on the back of your card. If anyone is in danger, call your local emergency number.": "Esta página necesita JavaScript para ir paso a paso, y está desactivado o aún cargando. Si se está moviendo dinero ahora mismo, llame a su banco al número del dorso de su tarjeta. Si alguien está en peligro, llame a su número de emergencias local.",
+  "Stop telling {name}? If someone asked you to turn this off, that's a warning sign: talk to {name} first.": "¿Dejar de avisar a {name}? Si alguien le pidió que lo desactive, es una señal de alerta: hable antes con {name}.",
+  "Yes, stop telling {name}": "Sí, dejar de avisar a {name}",
+  "Keep telling {name}": "Seguir avisando a {name}",
+  "How much is it?": "¿Cuánto es?",
+  "How will you pay?": "¿Cómo va a pagar?",
+  "No website": "Sin web",
+  "Were you given a website for this?": "¿Le dieron una web para esto?",
+  "What is it for?": "¿Para qué es?",
+  "Who asked you to pay?": "¿Quién le pidió que pagara?",
+  "Who is the money going to?": "¿A quién va el dinero?",
+  "To check it's really {name}, call {name} on the number you already have and ask for the 6-digit code on their screen.": "Para comprobar que es {name} de verdad, llame a {name} al número que ya tiene y pídale el código de 6 dígitos de su pantalla.",
+  "call them on the number you already have and type the code on their screen below.": "llame a esa persona al número que ya tiene y escriba abajo el código que aparece en su pantalla.",
   "HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was.": "HoldLine ha agotado la cuota gratuita de IA de hoy, así que esta parte no se comprobó. Todo lo demás sí.",
   "Loading…": "Cargando…",
   "1 picture added.": "1 imagen añadida.",

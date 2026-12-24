@@ -91,6 +91,7 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed, confirmBy, cod
   const t = useT();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
+  const [confirmOff, setConfirmOff] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -126,7 +127,7 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed, confirmBy, cod
           }}
         >
           <p>
-            {t("{name} accepted. To check it's really them, call {name} on the number you already have and ask for the 6-digit code on their screen.", { name })}
+            {t("To check it's really {name}, call {name} on the number you already have and ask for the 6-digit code on their screen.", { name })}
           </p>
           <label className="grid gap-1">
             <span className="font-semibold">{t("The code {name} reads to you", { name })}</span>
@@ -155,6 +156,8 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed, confirmBy, cod
               disabled={pending}
               onChange={(e) => {
                 const on = e.target.checked;
+                // Turning it off is a second step: someone pressuring you may want your people kept in the dark.
+                if (!on) return setConfirmOff(true);
                 run(() => setAlertAction(id, on), () => {
                   setDone(on ? t("{name} will now be told when a check says Stop.", { name }) : t("{name} won't be told any more.", { name }));
                   router.refresh();
@@ -166,6 +169,30 @@ export function TrustedPerson({ id, name, alertOnStop, confirmed, confirmBy, cod
               <span className="block">{t("They're told the result and whether it was a message or a call, never what it said.")}</span>
             </span>
           </label>
+          {confirmOff && (
+            <div className="grid gap-3 rounded-lg border-2 border-line p-3">
+              <p>{t("Stop telling {name}? If someone asked you to turn this off, that's a warning sign: talk to {name} first.", { name })}</p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  className="btn btn-quiet btn-big"
+                  disabled={pending}
+                  onClick={() =>
+                    run(() => setAlertAction(id, false), () => {
+                      setConfirmOff(false);
+                      setDone(t("{name} won't be told any more.", { name }));
+                      router.refresh();
+                    })
+                  }
+                >
+                  {t("Yes, stop telling {name}", { name })}
+                </button>
+                <button type="button" className="btn btn-primary btn-big" onClick={() => setConfirmOff(false)}>
+                  {t("Keep telling {name}", { name })}
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
       {done && <p role="status">{done}</p>}

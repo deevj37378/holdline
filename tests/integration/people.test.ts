@@ -49,10 +49,18 @@ describe("invitations", () => {
     // The relative can't accept it for them.
     expect((await acceptInvite(inv.token, anna.id)).ok).toBe(false);
     const r = await acceptInvite(inv.token, mum.id);
-    // Accepted by the older person themselves: confirmed straight away.
+    // Accepted by the older person, but not trusted yet: someone pretending to be family could have sent it.
     expect(r).toEqual({ ok: true, role: "holder", code: null });
-    const mine = await myPeople(mum.id);
-    expect(mine.trusted.map((p) => p.name)).toEqual(["Anna"]);
+    let mine = await myPeople(mum.id);
+    expect(mine.trusted.map((p) => [p.name, p.confirmed])).toEqual([["Anna", false]]);
+    // Mum calls Anna on the number she already has; Anna reads the code on her screen; Mum types it.
+    const [shown] = await pendingCodesFor(anna.id);
+    expect(shown.code).toMatch(/^\d{6}$/);
+    expect(await pendingCodesFor(mum.id)).toEqual([]);
+    expect((await confirmContact(shown.id, anna.id, shown.code)).ok).toBe(false); // only Mum can confirm
+    expect((await confirmContact(shown.id, mum.id, shown.code)).ok).toBe(true);
+    mine = await myPeople(mum.id);
+    expect(mine.trusted.map((p) => [p.name, p.confirmed])).toEqual([["Anna", true]]);
     expect((await myPeople(anna.id)).helping.map((p) => p.name)).toEqual(["Mum"]);
     // Used once.
     expect((await acceptInvite(inv.token, mallory.id)).ok).toBe(false);

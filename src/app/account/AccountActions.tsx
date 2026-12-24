@@ -72,6 +72,7 @@ export function DeleteAccount({ cases, people }: { cases: number; people: number
           ends your connection with {people === 1 ? "the 1 person" : `the ${people} people`} you&apos;re connected with. They&apos;ll get an alert saying only that you&apos;re no longer connected.
         </li>
       </ul>
+      <p className="font-semibold">If someone asked you to delete your account, that&apos;s a warning sign. Talk to someone you trust first.</p>
       <label htmlFor="del-confirm" className="font-semibold">
         Type DELETE to confirm
       </label>

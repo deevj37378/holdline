@@ -92,3 +92,15 @@ The evaluation used to wait as long as the AI took. The live site stops waiting 
 
 ## 24 Dec 2026: a Cloudflare 429 ends AI checks for the day
 Two AI evaluation runs on 24 Dec used up the Cloudflare account's free daily allowance. The live site counts only its own use, so it kept calling, got 429 every time and said "This part didn't work just now". Now a 429 from Cloudflare marks the rest of the UTC day as used, later checks skip the call straight away, and the result says "HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was." The AI evaluation must be asked for with `--use-live-allowance`. The code-only answer, every quote and the next step still show.
+
+## 24 Dec 2026: every connection waits for a code
+A relative's "Set up HoldLine for someone" link used to connect as soon as the older person accepted it on their own phone. Anyone can claim to be a grandson on the phone and send such a link, and the connection would then answer "Is it really you?". Now the older person calls that relative on the number they already have and types the 6-digit code shown on the relative's screen, as for every other connection. Until then the relative isn't asked or told anything.
+
+## 24 Dec 2026: the AI can't clear what code found on its word alone
+A notice that only mentions everyday things used to have its warning signs cleared when the AI called it routine. That let the AI's description override code. Clearing now needs a quote for the situation that code finds in the text, and never happens when code found signs and the text has a phone number.
+
+## 24 Dec 2026: a screenshot's words are the AI's reading
+When only a picture is sent, quotes are checked against the AI's transcription of it, because there's no other text. That's a deliberate exception to "code finds the quote in the original": such a check is never "nothing found", and the result says the picture was read by AI and to paste the words if possible.
+
+## 24 Dec 2026: guests with a confirmed connection count as signed in for the AI
+An older person who joined through an invitation has a guest account. It took two people and a code to make, so it gets its own hourly AI limit and the reserved part of the free allowance, rather than sharing strangers' limits.

@@ -55,7 +55,7 @@ export function AskBox({ people, view, text, kind }: { people: AskPerson[]; view
           ? t("They'll see your answers about the payment and the reasons above.")
           : kind === "message"
             ? t("They'll see this message and the reasons above, not any picture you added.")
-            : t("They'll see this message and the reasons above.")}
+            : t("They'll see your answers about the call and the reasons above.")}
       </p>
       <div className="grid gap-3">
         {people.map((p) => (

@@ -269,10 +269,10 @@ function AskForHelp({ title }: { title: string }) {
     <div className="grid gap-2">
       <p className="font-semibold">Ask for help</p>
       <div className="flex flex-wrap gap-3">
-        <a className="btn btn-quiet" href={`sms:?&body=${body}`}>
+        <a className="btn btn-quiet btn-big" href={`sms:?&body=${body}`}>
           Send a text
         </a>
-        <a className="btn btn-quiet" href={`https://wa.me/?text=${body}`} target="_blank" rel="noopener noreferrer">
+        <a className="btn btn-quiet btn-big" href={`https://wa.me/?text=${body}`} target="_blank" rel="noopener noreferrer">
           Send on WhatsApp
         </a>
       </div>

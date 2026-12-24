@@ -9,7 +9,7 @@ import { getCaseView } from "@/lib/cases/repo";
 import type { PaymentMethod } from "@/lib/emergency/plan";
 import { OfflineReady } from "./OfflineReady";
 
-export const metadata: Metadata = { title: "Help now · HoldLine" };
+export const metadata: Metadata = { title: "Help now" };
 
 const FROM_CLAIM_METHOD: Record<string, PaymentMethod> = {
   bank_transfer: "bank_transfer",
@@ -58,6 +58,11 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
         <p className="mt-2 max-w-prose text-ink-soft">
           {t("Tell us what happened, then we'll go through what to do, one step at a time, most urgent first. No sign-in, no AI. Your progress stays on this phone.")}
         </p>
+        <noscript>
+          <p className="card mt-4 border-2 border-danger p-4">
+            {t("This page needs JavaScript to go one step at a time, and it's off or still loading. If money is moving right now, call your bank on the number on the back of your card. If anyone is in danger, call your local emergency number.")}
+          </p>
+        </noscript>
         <EmergencyFlow countries={countries} initial={initial} />
         {!caseId && <OfflineReady />}
       </main>

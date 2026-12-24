@@ -9,6 +9,7 @@ import { hit } from "@/lib/ai/guard";
 import { clientIp, siteOrigin } from "@/lib/request";
 import { acceptInvite, cleanName, confirmContact, createInvite, createLostAccessInvite, removeConnection, revokeInvite, setAlertOnStop, type InviteKind } from "@/lib/people/repo";
 import { createReminder } from "@/lib/jobs/reminders";
+import { pushToUser } from "@/lib/push/send";
 import { savePushSub } from "@/lib/push/save";
 import { answerAsk, answerCaseRequest, AskPayload, callMe, createCheckAsk, createIsItYou, deleteAsk, requestCase } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
@@ -92,6 +93,8 @@ export async function removeConnectionAction(rowId: string): Promise<Reply> {
   const userId = await me();
   if (!userId || typeof rowId !== "string") return { ok: false, error: "Please sign in again." };
   const ok = await removeConnection(rowId, userId);
+  // Tell the other person, by name only, as account deletion does: being cut off quietly is how a scammer would want it.
+  if (ok) await tellRemoved(rowId, userId).catch(() => null);
   revalidatePath("/people");
   return ok ? { ok: true } : { ok: false, error: "That connection was already removed." };
 }
@@ -232,4 +235,15 @@ export async function answerCaseRequestAction(askId: string, targetId: string, a
   if (!userId || typeof askId !== "string" || typeof targetId !== "string") return { ok: false, error: "Please sign in again." };
   const ok = await answerCaseRequest(askId, userId, targetId, answer);
   return ok ? { ok: true } : { ok: false, error: "That didn't work. Please try again." };
+}
+
+async function tellRemoved(rowId: string, userId: string) {
+  const [c] = await db
+    .select({ holderId: schema.trustedContact.holderId, contactId: schema.trustedContact.contactId, holderName: schema.trustedContact.holderName, contactName: schema.trustedContact.contactName })
+    .from(schema.trustedContact)
+    .where(eq(schema.trustedContact.id, rowId));
+  if (!c) return;
+  const other = c.holderId === userId ? c.contactId : c.holderId;
+  const leaverName = c.holderId === userId ? c.holderName : c.contactName;
+  await pushToUser(other, { title: "HoldLine", body: `${leaverName} is no longer connected with you on HoldLine`, url: "/people", tag: "connection-ended" });
 }

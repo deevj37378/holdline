@@ -94,6 +94,15 @@ export async function deleteAccount(userId: string) {
     await tx.delete(s.note).where(eq(s.note.authorId, userId));
     await tx.update(s.activity).set({ actorId: null, actorName: "Someone who has left" }).where(eq(s.activity.actorId, userId));
     await tx.update(s.task).set({ assigneeUserId: null }).where(eq(s.task.assigneeUserId, userId));
+    // What they added to someone else's case stays there, but not their ID; links they made stop working.
+    const LEFT = "left";
+    await tx.update(s.shareLink).set({ revokedAt: new Date() }).where(and(eq(s.shareLink.createdBy, userId), isNull(s.shareLink.revokedAt)));
+    await tx.update(s.shareLink).set({ createdBy: LEFT }).where(eq(s.shareLink.createdBy, userId));
+    await tx.update(s.storyAccount).set({ createdBy: LEFT }).where(eq(s.storyAccount.createdBy, userId));
+    await tx.update(s.caseEvent).set({ createdBy: LEFT }).where(eq(s.caseEvent.createdBy, userId));
+    await tx.update(s.rehearsal).set({ createdBy: LEFT }).where(eq(s.rehearsal.createdBy, userId));
+    await tx.update(s.task).set({ createdBy: LEFT }).where(eq(s.task.createdBy, userId));
+    await tx.update(s.caseTable).set({ mainTalkerUserId: null }).where(eq(s.caseTable.mainTalkerUserId, userId));
     await tx.delete(s.peopleInvite).where(eq(s.peopleInvite.createdBy, userId));
     // An invitation someone else sent, that this person accepted: it stays the sender's, without this person's ID.
     await tx.update(s.peopleInvite).set({ usedBy: null }).where(eq(s.peopleInvite.usedBy, userId));
