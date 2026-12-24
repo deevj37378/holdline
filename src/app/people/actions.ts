@@ -174,7 +174,7 @@ export async function passkeyAddedAction(): Promise<Reply> {
   const [pk] = await db.select({ id: schema.passkey.id }).from(schema.passkey).where(eq(schema.passkey.userId, userId)).limit(1);
   if (!pk) return { ok: false, error: "The passkey wasn't saved. Please try again." };
   await db.update(schema.user).set({ isAnonymous: false }).where(eq(schema.user.id, userId));
-  revalidatePath("/people");
+  // No revalidatePath: the page would drop the passkey box (there's a passkey now) and its "Done" message with it.
   return { ok: true };
 }
 

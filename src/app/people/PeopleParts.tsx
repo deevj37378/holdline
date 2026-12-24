@@ -369,7 +369,6 @@ function deferredRecently() {
 
 export function PasskeyOffer({ justJoined = false }: { justJoined?: boolean }) {
   const t = useT();
-  const router = useRouter();
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -396,9 +395,9 @@ export function PasskeyOffer({ justJoined = false }: { justJoined?: boolean }) {
             return;
           }
           const done = await passkeyAddedAction();
+          // No refresh here: the page would drop this box (there's a passkey now) and the "Done" with it.
           setMsg(done.ok ? t("Done. On a new phone, choose “Sign in with a passkey”.") : t(done.error));
           setBusy(false);
-          router.refresh();
         }}
       >
         {busy ? t("One moment…") : t("Make a passkey")}

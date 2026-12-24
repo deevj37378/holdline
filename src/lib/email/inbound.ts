@@ -152,7 +152,8 @@ export async function handleReceived(webhookId: string, ev: ReceivedEvent): Prom
     id: randomUUID(),
     userId,
     result: d.result,
-    reasons: [...v.reasons.map((r) => r.text), ...v.notes].slice(0, 6),
+    // The notes point to a list of checks that this page doesn't show, so that pointer is left off.
+    reasons: [...v.reasons.map((r) => r.text), ...v.notes.map((n) => n.replace(/ The list below (?:shows which|says more)\.$/, ""))].slice(0, 6),
     paymentAlert: looksLikePaymentAlert(text),
   });
   await db.insert(schema.checkHistory).values({ id: randomUUID(), userId, kind: "email", result: d.result });

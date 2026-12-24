@@ -153,3 +153,18 @@ test("a relative can start it, but nothing is active until the older person acce
   await expect(older.getByRole("heading", { name: "Alerts on this phone" })).toBeVisible();
   await older.screenshot({ path: shot("people-holder", info.project.name), fullPage: true });
 });
+
+test("making a passkey after joining says it's done, and the message stays", async ({ page, context }) => {
+  await page.goto("/start");
+  await page.getByRole("button", { name: "Continue without an account" }).click();
+  await page.waitForURL(/\/cases\/new/);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
+  await page.goto("/people?joined=1");
+  await page.getByRole("button", { name: "Make a passkey" }).click();
+  const done = page.getByText("Done. On a new phone, choose “Sign in with a passkey”.");
+  await expect(done).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(done).toBeVisible();
+});
