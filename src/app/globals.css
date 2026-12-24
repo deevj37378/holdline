@@ -201,6 +201,10 @@ body {
   .fold[open] > summary::after {
     content: "Hide";
   }
+  :lang(es) .fold > summary::after { content: "Mostrar"; }
+  :lang(es) .fold[open] > summary::after { content: "Ocultar"; }
+  :lang(hi) .fold > summary::after { content: "दिखाएँ"; }
+  :lang(hi) .fold[open] > summary::after { content: "छिपाएँ"; }
   .eyebrow {
     font-size: 0.85rem;
     font-weight: 700;
