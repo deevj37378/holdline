@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "./LangProvider";
 
 const ITEMS = [
   { href: "/", label: "Check", match: (p: string) => p === "/" || p.startsWith("/check"), icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5.5 12.5L21 21" },
@@ -18,9 +19,10 @@ const ITEMS = [
 /** Four words, always at the bottom, so the main jobs are one tap away. Hidden on links sent to other people. */
 export function BottomNav() {
   const path = usePathname() ?? "/";
+  const t = useT();
   if (path.startsWith("/s/")) return null;
   return (
-    <nav aria-label="Main" className="bottom-nav no-print">
+    <nav aria-label={t("Main")} className="bottom-nav no-print">
       <ul className="mx-auto grid max-w-3xl grid-cols-4">
         {ITEMS.map((it) => {
           const on = it.match(path);
@@ -30,7 +32,7 @@ export function BottomNav() {
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth={on ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round">
                   <path d={it.icon} />
                 </svg>
-                <span>{it.label}</span>
+                <span>{t(it.label)}</span>
               </Link>
             </li>
           );

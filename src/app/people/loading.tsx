@@ -1,10 +1,13 @@
-/** Shown while a page loads. */
-export default function Loading() {
+import { getT } from "@/lib/i18n/server";
+
+/** Shown while a page loads. Not a <main>: the page's own main replaces it, and two would clash. */
+export default async function Loading() {
+  const { t } = await getT();
   return (
-    <main id="main" className="large-type mx-auto grid max-w-2xl gap-3 px-4 pt-8">
+    <div className="large-type mx-auto grid max-w-2xl gap-3 px-4 pt-8">
       <p role="status" className="text-ink-soft">
-        Loading…
+        {t("Loading…")}
       </p>
-    </main>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { ResultView } from "@/app/check/ResultView";
 import { AskBox, type AskPerson } from "@/app/check/AskBox";
 import { ReportIt } from "@/app/check/ReportIt";
 import { RemindMe } from "./RemindMe";
+import { useT } from "@/components/LangProvider";
 import type { CheckView } from "@/lib/check/present";
 import {
   ASKER,
@@ -42,6 +43,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
   const [pending, start] = useTransition();
   const box = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  const t = useT();
   const step = steps[steps.length - 1];
 
   useEffect(() => {
@@ -95,12 +97,12 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
 
   const big = (label: string, onClick: () => void, key?: string) => (
     <button key={key ?? label} type="button" className="btn btn-quiet btn-big justify-start text-left" onClick={onClick} disabled={pending}>
-      {label}
+      {t(label)}
     </button>
   );
   const legend = (text: string) => (
     <legend tabIndex={-1} className="mb-3 text-[1.75rem] font-bold leading-snug outline-none">
-      {text}
+      {t(text)}
     </legend>
   );
   const ynu = (k: FollowUp) => (
@@ -114,14 +116,14 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
     return (
       <div ref={box} className="large-type grid gap-5">
         <h1 tabIndex={-1} className="text-[2rem] font-bold leading-tight outline-none">
-          You don&apos;t have to decide now.
+          {t("You don't have to decide now.")}
         </h1>
-        <p>It&apos;s fine to say: &ldquo;I&apos;ll call you back once I&apos;ve spoken to my family.&rdquo; Then end the call.</p>
+        <p>{t("It's fine to say: “I'll call you back once I've spoken to my family.” Then end the call.")}</p>
         <CallMe people={people} />
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => setShown(true)}>
-          Show me what HoldLine found
+          {t("Show me what HoldLine found")}
         </button>
-        <p className="text-ink-soft">{CANT_STOP}</p>
+        <p className="text-ink-soft">{t(CANT_STOP)}</p>
       </div>
     );
 
@@ -129,16 +131,16 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
     return (
       <div ref={box} className="grid gap-6">
         <ResultView view={view} />
-        <p className="card border-line bg-sunk p-4 font-semibold">{CANT_STOP} If you&apos;ve already paid, call your bank now on the number on the back of your card.</p>
-        <AskBox people={people} view={view} text={paySummary(a as PayAnswers)} kind="payment" />
+        <p className="card border-line bg-sunk p-4 font-semibold">{t(CANT_STOP)} {t("If you've already paid, call your bank now on the number on the back of your card.")}</p>
+        <AskBox people={people} view={view} text={paySummary(a as PayAnswers, t)} kind="payment" />
         <RemindMe vapidKey={vapidKey} />
         {view.result === "stop" && <ReportIt />}
         <div className="flex flex-wrap gap-3">
           <button type="button" className="btn btn-quiet btn-big" onClick={restart}>
-            Check another payment
+            {t("Check another payment")}
           </button>
           <Link href="/emergency?paid=1" className="btn btn-quiet btn-big">
-            I&apos;ve already paid
+            {t("I've already paid")}
           </Link>
         </div>
       </div>
@@ -147,17 +149,17 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
   const main = MAIN.indexOf(step);
   return (
     <div ref={box} className="large-type grid gap-5">
-      <h1 className="text-[1.5rem] font-bold">Before you pay</h1>
+      <h1 className="text-[1.5rem] font-bold">{t("Before you pay")}</h1>
       {!quiet ? (
         <button type="button" className="btn btn-quiet btn-big justify-start text-left" onClick={() => setQuiet(true)}>
-          Someone is on the phone with me, or can see my screen
+          {t("Someone is on the phone with me, or can see my screen")}
         </button>
       ) : (
         <p className="card p-3" role="status">
-          We&apos;ll show a calm screen first, so you can end the call. You can carry on answering.
+          {t("We'll show a calm screen first, so you can end the call. You can carry on answering.")}
         </p>
       )}
-      <p className="text-ink-soft">{main >= 0 ? `Question ${main + 1} of ${MAIN.length}` : "A few more questions"}</p>
+      <p className="text-ink-soft">{main >= 0 ? t("Question {n} of {of}", { n: main + 1, of: MAIN.length }) : t("A few more questions")}</p>
 
       {step === "payee" && (
         <fieldset className="grid min-w-0 gap-3">
@@ -176,7 +178,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
           <fieldset className="grid min-w-0 gap-3">
             {legend("How much is it?")}
             <label htmlFor="pay-amount" className="text-ink-soft">
-              Type it the way you would say it, for example 250 or £1,500. This only goes to people you choose to ask.
+              {t("Type it the way you would say it, for example 250 or £1,500. This only goes to people you choose to ask.")}
             </label>
             <input
               id="pay-amount"
@@ -188,7 +190,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
               onChange={(e) => setA({ ...a, amount: e.target.value })}
             />
             <button type="submit" className="btn btn-primary btn-big justify-self-start" disabled={pending}>
-              Next
+              {t("Next")}
             </button>
             {big("I'm not sure", () => go({ amount: "" }), "amount-unsure")}
           </fieldset>
@@ -223,7 +225,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
           <fieldset className="grid min-w-0 gap-3">
             {legend("Were you given a website for this?")}
             <label htmlFor="pay-site" className="text-ink-soft">
-              Type or paste it, and we&apos;ll check it without opening it.
+              {t("Type or paste it, and we'll check it without opening it.")}
             </label>
             <input
               id="pay-site"
@@ -236,7 +238,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
               onChange={(e) => setA({ ...a, website: e.target.value })}
             />
             <button type="submit" className="btn btn-primary btn-big justify-self-start" disabled={pending || !a.website?.trim()}>
-              Next
+              {t("Next")}
             </button>
             {big("No website", () => go({ website: "" }), "no-site")}
             {big("I'm not sure", () => go({ website: "" }), "site-unsure")}
@@ -245,20 +247,20 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
       )}
       {(["contactedFirst", "gaveDetails", "detailsChanged", "secret", "onPhone", "metInPerson"] as FollowUp[]).includes(step as FollowUp) && ynu(step as FollowUp)}
 
-      {pending && <p role="status">Checking your answers…</p>}
+      {pending && <p role="status">{t("Checking your answers…")}</p>}
       {error && (
         <p role="alert" className="card border-danger bg-danger-bg p-4 text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="flex flex-wrap gap-3">
         {steps.length > 1 && (
           <button type="button" className="btn btn-quiet" onClick={back} disabled={pending}>
-            Back
+            {t("Back")}
           </button>
         )}
         <Link href="/" className="btn btn-quiet">
-          Cancel
+          {t("Cancel")}
         </Link>
       </div>
     </div>
@@ -267,16 +269,16 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
 
 /** "Call me, please": tells their people to ring, without saying why. */
 function CallMe({ people }: { people: AskPerson[] }) {
+  const t = useT();
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
   if (!people.length)
     return (
       <p>
-        You can also call someone you trust yourself.{" "}
+        {t("You can also call someone you trust yourself.")}{" "}
         <Link href="/people" className="font-semibold">
-          Add someone to HoldLine
-        </Link>{" "}
-        so one tap asks them to ring you.
+          {t("Add someone to HoldLine so one tap asks them to ring you.")}
+        </Link>
       </p>
     );
   return (
@@ -288,13 +290,13 @@ function CallMe({ people }: { people: AskPerson[] }) {
         onClick={() =>
           start(async () => {
             const r = await callMeAction().catch(() => ({ ok: false as const, error: "It couldn't be sent. Check your connection and try again." }));
-            if (!r.ok) return setMsg(r.error);
-            const sent = r.told.filter((t) => t.status === "sent").map((t) => t.name);
-            setMsg(sent.length ? `${sent.join(" and ")} ${sent.length === 1 ? "has" : "have"} been asked to call you.` : "The alert couldn't reach anyone. Please call someone you trust yourself.");
+            if (!r.ok) return setMsg(t(r.error));
+            const sent = r.told.filter((x) => x.status === "sent").map((x) => x.name);
+            setMsg(sent.length ? t("Asked to call you: {names}.", { names: sent.join(", ") }) : t("The alert couldn't reach anyone. Please call someone you trust yourself."));
           })
         }
       >
-        Call me, please
+        {t("Call me, please")}
       </button>
       {msg && <p role="status">{msg}</p>}
     </div>

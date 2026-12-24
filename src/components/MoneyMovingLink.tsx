@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
 /** Always-visible route to Help now. Works without AI or sign-in. */
-export function MoneyMovingLink({ caseId }: { caseId?: string }) {
+export async function MoneyMovingLink({ caseId }: { caseId?: string }) {
+  const { t } = await getT();
   const href = caseId ? `/emergency?case=${encodeURIComponent(caseId)}` : "/emergency";
   return (
     <Link
@@ -13,7 +15,7 @@ export function MoneyMovingLink({ caseId }: { caseId?: string }) {
         <path d="M10 8 V12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         <circle cx="10" cy="15" r="1.2" fill="currentColor" />
       </svg>
-      Help now
+      {t("Help now")}
     </Link>
   );
 }

@@ -1,4 +1,5 @@
 import type { CountryCode } from "./packs";
+import { en, type T } from "@/lib/i18n/core";
 
 export const PAYMENT_METHODS = [
   "bank_transfer",
@@ -50,47 +51,48 @@ const SPOKEN: Record<PaymentMethod, string | null> = {
   not_sure: null,
 };
 
-export function bankScript(input: EmergencyInput & { accessOnly?: boolean }): string {
-  if (input.caller === "relative") return relativeBankScript(input);
-  const how = SPOKEN[input.method];
+export function bankScript(input: EmergencyInput & { accessOnly?: boolean }, t: T = en): string {
+  if (input.caller === "relative") return relativeBankScript(input, t);
+  const how = SPOKEN[input.method] ? t(SPOKEN[input.method]!) : null;
   if (input.accessOnly)
     return [
-      "Hello. I need your fraud team, please.",
-      "I haven't made a payment, but I think someone may be able to get into my account because of a scam.",
-      input.method === "card" ? "I gave my card details to someone I don't trust. Please stop the card." : "I gave someone a code, or let them use my device.",
-      "Please check my account, block anything that isn't me, and put a fraud marker on it.",
-      "Can you give me a reference number for this call?",
+      t("Hello. I need your fraud team, please."),
+      t("I haven't made a payment, but I think someone may be able to get into my account because of a scam."),
+      input.method === "card" ? t("I gave my card details to someone I don't trust. Please stop the card.") : t("I gave someone a code, or let them use my device."),
+      t("Please check my account, block anything that isn't me, and put a fraud marker on it."),
+      t("Can you give me a reference number for this call?"),
     ].join("\n");
   const about = input.when === "about_to_pay";
   return [
-    "Hello. I need your fraud team, please.",
-    about ? "I think I'm being asked to make a payment as part of a scam, and I want to stop it." : "I think I've made a payment because of a scam.",
-    how ? `${about ? "It would be" : "It was"} ${how}.` : null,
-    about ? "I can tell you the amount and where it's meant to go." : "I can give you the date, amount and where it went.",
-    "Please stop or recall the payment if you can, and put a fraud marker on my account.",
-    input.remoteAccess !== "no" ? "Someone may have had remote access to my device, so please check my online banking too." : null,
-    "Can you give me a reference number for this call?",
+    t("Hello. I need your fraud team, please."),
+    about ? t("I think I'm being asked to make a payment as part of a scam, and I want to stop it.") : t("I think I've made a payment because of a scam."),
+    how ? (about ? t("It would be {how}.", { how }) : t("It was {how}.", { how })) : null,
+    about ? t("I can tell you the amount and where it's meant to go.") : t("I can give you the date, amount and where it went."),
+    t("Please stop or recall the payment if you can, and put a fraud marker on my account."),
+    input.remoteAccess !== "no" ? t("Someone may have had remote access to my device, so please check my online banking too.") : null,
+    t("Can you give me a reference number for this call?"),
   ]
     .filter(Boolean)
     .join("\n");
 }
 
 /** For a relative. Banks usually need the account holder, so the script brings them onto the call. */
-function relativeBankScript(input: EmergencyInput & { accessOnly?: boolean }): string {
-  const how = SPOKEN[input.method]?.replace("my ", "their ");
+function relativeBankScript(input: EmergencyInput & { accessOnly?: boolean }, t: T): string {
+  const raw = SPOKEN[input.method]?.replace("my ", "their ");
+  const how = raw ? t(raw) : null;
   const about = input.when === "about_to_pay";
   return [
-    "Hello. I need your fraud team, please. I'm calling with a family member who holds an account with you.",
+    t("Hello. I need your fraud team, please. I'm calling with a family member who holds an account with you."),
     input.accessOnly
-      ? "They haven't made a payment, but we think someone may be able to get into their account because of a scam."
+      ? t("They haven't made a payment, but we think someone may be able to get into their account because of a scam.")
       : about
-        ? "We think they're being asked to make a payment as part of a scam, and we want to stop it."
-        : "We think they've made a payment because of a scam.",
-    !input.accessOnly && how ? `${about ? "It would be" : "It was"} ${how}.` : null,
-    "They're here with me and can confirm who they are.",
-    input.accessOnly ? "Please check the account, block anything that isn't them, and put a fraud marker on it." : "Please stop or recall the payment if you can, and put a fraud marker on the account.",
-    input.remoteAccess !== "no" ? "Someone may have had remote access to their device, so please check their online banking too." : null,
-    "Can you give us a reference number for this call?",
+        ? t("We think they're being asked to make a payment as part of a scam, and we want to stop it.")
+        : t("We think they've made a payment because of a scam."),
+    !input.accessOnly && how ? (about ? t("It would be {how}.", { how }) : t("It was {how}.", { how })) : null,
+    t("They're here with me and can confirm who they are."),
+    input.accessOnly ? t("Please check the account, block anything that isn't them, and put a fraud marker on it.") : t("Please stop or recall the payment if you can, and put a fraud marker on the account."),
+    input.remoteAccess !== "no" ? t("Someone may have had remote access to their device, so please check their online banking too.") : null,
+    t("Can you give us a reference number for this call?"),
   ]
     .filter(Boolean)
     .join("\n");

@@ -16,6 +16,8 @@ import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { PushSetup } from "@/components/PushSetup";
 import { sharedProtectFor } from "@/lib/protect/repo";
 import { stopAlertsFor } from "@/lib/people/asks";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/core";
 import {
   AddPerson,
   HelpingPerson,
@@ -31,8 +33,8 @@ const RESULT: Record<string, string> = {
   check_first: "Check first",
   nothing_found: "No warning signs",
 };
-const day = (d: Date) =>
-  d.toLocaleDateString("en-GB", {
+const day = (d: Date, lang = "en-GB") =>
+  d.toLocaleDateString(lang === "en" ? "en-GB" : lang, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -45,6 +47,8 @@ export default async function PeoplePage({
   searchParams: Promise<{ joined?: string }>;
 }) {
   const joined = (await searchParams).joined === "1";
+  const { t, lang } = await getT();
+  const when = (d: Date) => day(d, lang);
   const s = await getSession();
   const userId = s?.user.id;
   const checkups = userId ? await sharedProtectFor(userId).catch(() => []) : [];
@@ -76,7 +80,7 @@ export default async function PeoplePage({
     <>
       <section aria-labelledby="help-h" className="grid gap-4">
         <h2 id="help-h" className="text-[1.5rem] font-bold">
-          People I help
+          {t("People I help")}
         </h2>
         {helping.length > 0 && (
           <ul className="grid gap-3">
@@ -96,7 +100,7 @@ export default async function PeoplePage({
           <ul className="grid gap-2">
             {stops.map((x, i) => (
               <li key={i} className="card border-danger bg-danger-bg p-4">
-                {x.holderName} checked {x.kind === "call" ? "a phone call" : x.kind === "payment" ? "a payment" : "a message"} on {day(x.at)} and HoldLine said Stop. Give them a call.
+                {t(x.kind === "call" ? "{name} checked a phone call on {date} and HoldLine said Stop. Give them a call." : x.kind === "payment" ? "{name} checked a payment on {date} and HoldLine said Stop. Give them a call." : "{name} checked a message on {date} and HoldLine said Stop. Give them a call.", { name: x.holderName, date: when(x.at) })}
               </li>
             ))}
           </ul>
@@ -105,7 +109,7 @@ export default async function PeoplePage({
           <ul className="grid gap-1">
             {checkups.map((c) => (
               <li key={c.id}>
-                {c.holderName}&apos;s check-up: {c.done} of {c.of} done
+                {t("{name}'s check-up: {done} of {of} done", { name: c.holderName, done: c.done, of: c.of })}
               </li>
             ))}
           </ul>
@@ -117,29 +121,24 @@ export default async function PeoplePage({
               .map((w) => (
                 <li key={w.id}>
                   <Link href={`/asks/${w.id}`}>
-                    {w.holderName}, {day(w.createdAt)}: you said &ldquo;
-                    {ANSWER_WORDS[w.answer as Answer]}&rdquo;
+                    {t("{name}, {date}: you said “{answer}”", { name: w.holderName, date: when(w.createdAt), answer: t(ANSWER_WORDS[w.answer as Answer]) })}
                   </Link>
                 </li>
               ))}
           </ul>
         )}
         <p className="text-ink-soft">
-          Helping someone? Send them a link. They choose whether to accept, on
-          their own phone, and can remove you at any time. You only see what
-          they send you.
+          {t("Helping someone? Send them a link. They choose whether to accept, on their own phone, and can remove you at any time. You only see what they send you.")}
         </p>
         <AddPerson kind="holder_invite" />
       </section>
 
       <section aria-labelledby="case-h" className="card grid gap-3 p-5">
         <h2 id="case-h" className="text-[1.4rem] font-bold">
-          Helping someone who won&apos;t believe it
+          {t("Helping someone who won't believe it")}
         </h2>
         <p className="text-ink-soft">
-          Put what they&apos;ve been told in one place, check what can be
-          checked, ask the people named in the story, and plan one calm
-          conversation.
+          {t("Put what they've been told in one place, check what can be checked, ask the people named in the story, and plan one calm conversation.")}
         </p>
         {cases.length > 0 && (
           <ul className="grid gap-2">
@@ -151,7 +150,7 @@ export default async function PeoplePage({
                 >
                   <span className="font-bold">{c.title}</span>
                   <span className="block text-[1rem] text-ink-soft">
-                    {c.role === "owner" ? "You started this" : "You're helping"}
+                    {c.role === "owner" ? t("You started this") : t("You're helping")}
                   </span>
                 </Link>
               </li>
@@ -162,7 +161,7 @@ export default async function PeoplePage({
           href={s ? "/cases/new" : "/start"}
           className="btn btn-quiet btn-big justify-self-start"
         >
-          {cases.length ? "Start another" : "Start"}
+          {cases.length ? t("Start another") : t("Start")}
         </Link>
       </section>
     </>
@@ -170,21 +169,21 @@ export default async function PeoplePage({
 
   return (
     <>
-      <SiteHeader />
+      <SiteHeader translated />
       <main
         id="main"
         className="large-type mx-auto grid max-w-2xl gap-6 px-4 pt-8"
       >
-        <h1 className="text-[2rem] font-bold leading-tight">My people</h1>
+        <h1 className="text-[2rem] font-bold leading-tight">{t("My people")}</h1>
         {joined && (
           <p
             role="status"
             className="card border-2 border-ink p-4 font-semibold"
           >
-            ✓ You&apos;re connected.{" "}
+            ✓ {t("You're connected.")}{" "}
             {helping.length > 0 && trusted.length === 0
-              ? "You'll see here when they ask for your help."
-              : "They're on your list below."}
+              ? t("You'll see here when they ask for your help.")
+              : t("They're on your list below.")}
           </p>
         )}
         {joined && userId && isGuest && pk.length === 0 && <PasskeyOffer justJoined />}
@@ -195,7 +194,7 @@ export default async function PeoplePage({
             className="card grid gap-3 border-2 border-accent p-5"
           >
             <h2 id="wait-h" className="text-[1.5rem] font-bold">
-              Waiting for your answer
+              {t("Waiting for your answer")}
             </h2>
             <ul className="grid gap-2">
               {unanswered.map((w) => (
@@ -205,8 +204,8 @@ export default async function PeoplePage({
                     className="btn btn-accent btn-big w-full justify-start text-left"
                   >
                     {w.kind === "is_it_you"
-                      ? `${w.holderName}: is it really you?`
-                      : `${w.holderName} would like your help`}
+                      ? t("{name}: is it really you?", { name: w.holderName })
+                      : t("{name} would like your help", { name: w.holderName })}
                   </Link>
                 </li>
               ))}
@@ -216,15 +215,14 @@ export default async function PeoplePage({
 
         <section aria-labelledby="trust-h" className="grid gap-4">
           <h2 id="trust-h" className="text-[1.5rem] font-bold">
-            People I trust
+            {t("People I trust")}
           </h2>
           {trusted.length === 0 ? (
             <div className="card grid gap-3 p-5">
               <p>
-                Choose up to {MAX_PEOPLE} people you trust. When you&apos;re not
-                sure about a message, a call or a payment, one tap asks them.
+                {t("Choose up to {n} people you trust. When you're not sure about a message, a call or a payment, one tap asks them.", { n: MAX_PEOPLE })}
               </p>
-              <WhatTheySee />
+              <WhatTheySee t={t} />
             </div>
           ) : (
             <ul className="grid gap-3">
@@ -245,30 +243,29 @@ export default async function PeoplePage({
             <AddPerson kind="contact_invite" />
           ) : (
             <p className="text-ink-soft">
-              You have {MAX_PEOPLE} people, the most HoldLine allows. Remove
-              someone to add another.
+              {t("You have {n} people, the most HoldLine allows. Remove someone to add another.", { n: MAX_PEOPLE })}
             </p>
           )}
           {trusted.length > 0 && (
             <details className="card p-4">
               <summary className="cursor-pointer font-semibold">
-                What they see and don&apos;t see
+                {t("What they see and don't see")}
               </summary>
               <div className="mt-3">
-                <WhatTheySee />
+                <WhatTheySee t={t} />
               </div>
             </details>
           )}
           {people && people.invites.length > 0 && (
             <div className="grid gap-1">
-              <h3 className="font-bold">Links you&apos;ve sent</h3>
+              <h3 className="font-bold">{t("Links you've sent")}</h3>
               <ul>
                 {people.invites.map((i) => (
                   <PendingInvite
                     key={i.id}
                     id={i.id}
                     toName={i.toName}
-                    expires={i.expiresAt.toLocaleDateString("en-GB", {
+                    expires={i.expiresAt.toLocaleDateString(lang === "en" ? "en-GB" : lang, {
                       day: "numeric",
                       month: "long",
                     })}
@@ -282,7 +279,7 @@ export default async function PeoplePage({
         {mine.length > 0 && (
           <section aria-labelledby="asked-h" className="grid gap-2">
             <h2 id="asked-h" className="text-[1.4rem] font-bold">
-              What I&apos;ve asked
+              {t("What I've asked")}
             </h2>
             <ul className="grid gap-2">
               {mine.map((m) => (
@@ -292,10 +289,10 @@ export default async function PeoplePage({
                     className="card block p-4 no-underline"
                   >
                     {m.kind === "is_it_you"
-                      ? "Is it really you?"
-                      : `A check (${RESULT[m.result ?? ""] ?? "result"})`}
+                      ? t("Is it really you?")
+                      : t("A check ({result})", { result: t(RESULT[m.result ?? ""] ?? "result") })}
                     <span className="block text-ink-soft">
-                      {day(m.createdAt)}
+                      {when(m.createdAt)}
                     </span>
                   </Link>
                 </li>
@@ -321,7 +318,7 @@ export default async function PeoplePage({
         {trusted.length > 0 && helping.length === 0 ? (
           <details className="card p-4">
             <summary className="cursor-pointer font-semibold">
-              Helping someone else?
+              {t("Helping someone else?")}
             </summary>
             <div className="mt-4 grid gap-6">{helpSections}</div>
           </details>
@@ -334,29 +331,29 @@ export default async function PeoplePage({
   );
 }
 
-function WhatTheySee() {
+function WhatTheySee({ t }: { t: T }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>
-        <p className="font-bold">They see</p>
+        <p className="font-bold">{t("They see")}</p>
         <ul className="grid list-disc gap-1 pl-6">
-          <li>A check you choose to send them, and the reasons</li>
-          <li>&ldquo;Is it really you?&rdquo; when you ask it</li>
+          <li>{t("A check you choose to send them, and the reasons")}</li>
+          <li>{t("“Is it really you?” when you ask it")}</li>
           <li>
-            Only if you turn it on: that a check said Stop, not what it said
+            {t("Only if you turn it on: that a check said Stop, not what it said")}
           </li>
         </ul>
       </div>
       <div>
-        <p className="font-bold">They never see</p>
+        <p className="font-bold">{t("They never see")}</p>
         <ul className="grid list-disc gap-1 pl-6">
-          <li>Your other checks or your messages</li>
-          <li>Where you are</li>
-          <li>Your bank, money or accounts</li>
-          <li>Whether you&apos;ve read anything</li>
+          <li>{t("Your other checks or your messages")}</li>
+          <li>{t("Where you are")}</li>
+          <li>{t("Your bank, money or accounts")}</li>
+          <li>{t("Whether you've read anything")}</li>
         </ul>
       </div>
-      <p className="sm:col-span-2">You can remove anyone at any time.</p>
+      <p className="sm:col-span-2">{t("You can remove anyone at any time.")}</p>
     </div>
   );
 }

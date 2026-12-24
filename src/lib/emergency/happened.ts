@@ -8,6 +8,7 @@
  */
 import { FTC_SCAMMED, getPack, type Contact, type CountryCode, type Source } from "./packs";
 import { bankScript, METHOD_LABELS, PAYMENT_METHODS, type PaymentMethod } from "./plan";
+import { en, type T } from "@/lib/i18n/core";
 
 export const HAPPENED = [
   "paid",
@@ -140,7 +141,7 @@ const BANK_ROUTE = "Use a number you know is genuine: the one on the back of you
  * The steps, in order, with duplicates merged: a card given and a card payment are one call;
  * a password and a code given are one "change your email password" step.
  */
-export function buildHelp(input: HappenedInput): HelpStep[] {
+export function buildHelp(input: HappenedInput, t: T = en): HelpStep[] {
   const h = new Set(input.happened.length ? input.happened : (["not_sure"] as Happened[]));
   const unsure = h.has("not_sure");
   const pack = getPack(input.country);
@@ -176,7 +177,7 @@ export function buildHelp(input: HappenedInput): HelpStep[] {
       contacts: bankLike && pack?.bankHelp ? [pack.bankHelp] : [],
       sources: [FTC_SCAMMED_23, TAKE_FIVE, ...(bankLike && pack?.bankHelp ? [pack.bankHelp.source] : [])],
       script: bankLike
-        ? bankScript({ country: input.country, method, when: "last_24_hours", accessOnly: !h.has("paid"), remoteAccess: h.has("remote_access") || h.has("installed_app") ? "yes" : "no", caller: input.caller })
+        ? bankScript({ country: input.country, method, when: "last_24_hours", accessOnly: !h.has("paid"), remoteAccess: h.has("remote_access") || h.has("installed_app") ? "yes" : "no", caller: input.caller }, t)
         : undefined,
     });
   }
@@ -303,7 +304,16 @@ export function buildHelp(input: HappenedInput): HelpStep[] {
     sources: [FTC_RECOVERY, ...(pack?.support.map((c) => c.source) ?? [])],
   });
 
-  return ORDER.filter((id) => steps.has(id)).map((id) => steps.get(id)!);
+  // Everything shown is HoldLine's own wording of the official advice, so it's translated; names, numbers and addresses aren't.
+  return ORDER.filter((id) => steps.has(id))
+    .map((id) => steps.get(id)!)
+    .map((x) => ({
+      ...x,
+      title: t(x.title),
+      detail: x.detail.map((d) => t(d)),
+      otherWay: x.otherWay.map((d) => t(d)),
+      contacts: x.contacts.map((c) => ({ ...c, label: t(c.label), note: c.note ? t(c.note) : c.note })),
+    }));
 }
 
 /* ---------- Progress, kept on this device only ---------- */

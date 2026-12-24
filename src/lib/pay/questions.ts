@@ -1,4 +1,5 @@
 import { decide, type CheckLog, type Decision, type Finding } from "@/lib/check/decide";
+import { en, type T } from "@/lib/i18n/core";
 import { RULES, type RuleId } from "@/lib/check/rules";
 import { matchPatterns, type Action, type CheckedAction, type Sender, type Situation } from "@/lib/check/patterns";
 
@@ -217,17 +218,17 @@ export function decidePayment(a: PayAnswers, links: { findings: Finding[]; check
 }
 
 /** A short summary for "Ask my person". Their own answers, in plain words; the amount only if they typed one. */
-export function paySummary(a: PayAnswers): string {
-  const yn = (v: Ynu | undefined) => (v === "yes" ? "Yes" : v === "no" ? "No" : "Not sure");
+export function paySummary(a: PayAnswers, t: T = en): string {
+  const yn = (v: Ynu | undefined) => t(v === "yes" ? "Yes" : v === "no" ? "No" : "Not sure");
   const lines = [
-    `Paying: ${PAYEE_LABELS[a.payee]}`,
-    `How much: ${a.amount.trim() || "Not sure"}`,
-    `How: ${METHOD_LABELS[a.method]}`,
-    `What for: ${PURPOSE_LABELS[a.purpose]}`,
-    `Who asked: ${ASKER_LABELS[a.asker]}`,
+    `${t("Paying:")} ${t(PAYEE_LABELS[a.payee])}`,
+    `${t("How much:")} ${a.amount.trim() || t("Not sure")}`,
+    `${t("How:")} ${t(METHOD_LABELS[a.method])}`,
+    `${t("What for:")} ${t(PURPOSE_LABELS[a.purpose])}`,
+    `${t("Who asked:")} ${t(ASKER_LABELS[a.asker])}`,
   ];
-  if (a.website.trim()) lines.push(`Website: ${a.website.trim()}`);
-  for (const k of FOLLOW_UPS) if (a[k]) lines.push(`${FOLLOW_UP_QUESTIONS[k]} ${yn(a[k])}`);
+  if (a.website.trim()) lines.push(`${t("Website:")} ${a.website.trim()}`);
+  for (const k of FOLLOW_UPS) if (a[k]) lines.push(`${t(FOLLOW_UP_QUESTIONS[k])} ${yn(a[k])}`);
   return lines.join("\n");
 }
 

@@ -46,7 +46,7 @@
   --color-focus: var(--focus);
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
   --radius-card: 14px;
 }
 

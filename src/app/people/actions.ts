@@ -12,6 +12,7 @@ import { createReminder } from "@/lib/jobs/reminders";
 import { savePushSub } from "@/lib/push/save";
 import { answerAsk, answerCaseRequest, AskPayload, callMe, createCheckAsk, createIsItYou, deleteAsk, requestCase } from "@/lib/people/asks";
 import { validKeys, validPushEndpoint } from "@/lib/push/endpoint";
+import { getT } from "@/lib/i18n/server";
 
 type Reply<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 const BUSY = "That's a lot in a short time. Please wait a few minutes and try again.";
@@ -43,10 +44,12 @@ export async function createInviteAction(input: { kind: InviteKind; fromName: st
   const r = await createInvite(userId, input.kind, fromName, toName);
   if (!r.ok) return r;
   const url = `${await siteOrigin()}/join/${r.token}`;
-  const message =
+  const { t } = await getT();
+  const message = `${
     input.kind === "contact_invite"
-      ? `Hi ${toName}, I'm using HoldLine to check messages and calls before I reply. Would you be one of the people I can ask? ${url}`
-      : `Hi ${toName}, this sets up HoldLine so you can ask me about a message or call before you reply or pay. Nothing happens until you open it and say yes. ${url}`;
+      ? t("Hi {name}, I'm using HoldLine to check messages and calls before I reply. Would you be one of the people I can ask?", { name: toName })
+      : t("Hi {name}, this sets up HoldLine so you can ask me about a message or call before you reply or pay. Nothing happens until you open it and say yes.", { name: toName })
+  } ${url}`;
   revalidatePath("/people");
   return { ok: true, url, message };
 }
@@ -63,7 +66,7 @@ export async function lostAccessAction(rowId: string): Promise<Reply<{ url: stri
   return {
     ok: true,
     url,
-    message: `This link gets you back into HoldLine on your phone. It starts fresh: your old account isn't opened or deleted. After you press Accept, I'll call you and ask for the code on your screen. ${url}`,
+    message: `${(await getT()).t("This link gets you back into HoldLine on your phone. It starts fresh: your old account isn't opened or deleted. After you press Accept, I'll call you and ask for the code on your screen.")} ${url}`,
   };
 }
 

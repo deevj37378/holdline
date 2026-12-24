@@ -10,6 +10,7 @@ import { hit } from "@/lib/ai/guard";
 import { clientIp } from "@/lib/request";
 import { checkScreenshots } from "@/lib/uploads";
 import { readForCheck } from "@/lib/ai/check";
+import { getT } from "@/lib/i18n/server";
 import { AI_DEADLINE_IMAGES_MS, AI_DEADLINE_MS, checkLinks, runCheck, withDeadline, type AiOutcome } from "@/lib/check/run";
 import { ASKER, decidePayment, METHOD, PAYEE, PURPOSE, websiteForCheck, YNU as PAY_YNU } from "@/lib/pay/questions";
 import { safeBrowsingLookup } from "@/lib/check/safebrowsing";
@@ -90,7 +91,7 @@ export async function checkMessageAction(form: FormData): Promise<CheckReply> {
       { ai, safeBrowsing: (urls) => safeBrowsingLookup(urls), rdap: (domain) => rdapLookup(domain) },
     );
     console.info(JSON.stringify({ check: "message", result: d.result, partial: d.couldntCheckAll, ms: Date.now() - started }));
-    return { ok: true, view: present(d), alerted: await afterCheck(userId, "message", d.result) };
+    return { ok: true, view: present(d, (await getT()).t), alerted: await afterCheck(userId, "message", d.result) };
   } catch {
     console.error(JSON.stringify({ check: "message", failed: true, ms: Date.now() - started }));
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
@@ -121,7 +122,7 @@ export async function checkCallAction(answers: unknown): Promise<CheckReply> {
     if (!a.success) return { ok: false, error: "Some answers were missing. Please go back and try again." };
     const d = decideCall(a.data);
     console.info(JSON.stringify({ check: "call", result: d.result }));
-    return { ok: true, view: present(d), alerted: await afterCheck(userId, "call", d.result) };
+    return { ok: true, view: present(d, (await getT()).t, true), alerted: await afterCheck(userId, "call", d.result) };
   } catch {
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
   }
@@ -154,7 +155,7 @@ export async function checkPaymentAction(answers: unknown): Promise<CheckReply> 
     const links = site ? await checkLinks(site, { safeBrowsing: (urls) => safeBrowsingLookup(urls), rdap: (domain) => rdapLookup(domain) }, new Date()) : undefined;
     const d = decidePayment(a.data, links);
     console.info(JSON.stringify({ check: "payment", result: d.result }));
-    return { ok: true, view: present(d), alerted: await afterCheck(userId, "payment", d.result) };
+    return { ok: true, view: present(d, (await getT()).t, true), alerted: await afterCheck(userId, "payment", d.result) };
   } catch {
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
   }

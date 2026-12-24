@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { EmergencyFlow } from "./EmergencyFlow";
 import { PACKS, COUNTRY_CODES, type CountryCode } from "@/lib/emergency/packs";
@@ -43,18 +44,19 @@ export default async function EmergencyPage({ searchParams }: { searchParams: Pr
     }
   }
   if (paid === "1") initial.paid = true;
+  const { t } = await getT();
   return (
     <>
-      <SiteHeader />
+      <SiteHeader translated />
       <main id="main" className="large-type mx-auto min-w-0 max-w-3xl px-4 pb-10 pt-6 [overflow-wrap:anywhere]">
         {back && (
           <Link href={back.href} className="mb-3 inline-flex min-h-12 items-center font-semibold">
-            ← Back to {back.name}&apos;s case
+            ← {t("Back to {name}'s case", { name: back.name })}
           </Link>
         )}
-        <h1 className="text-[1.9rem] font-bold leading-tight">Something has already happened</h1>
+        <h1 className="text-[1.9rem] font-bold leading-tight">{t("Something has already happened")}</h1>
         <p className="mt-2 max-w-prose text-ink-soft">
-          Tell us what happened, then we&apos;ll go through what to do, one step at a time, most urgent first. No sign-in, no AI. Your progress stays on this phone.
+          {t("Tell us what happened, then we'll go through what to do, one step at a time, most urgent first. No sign-in, no AI. Your progress stays on this phone.")}
         </p>
         <EmergencyFlow countries={countries} initial={initial} />
         {!caseId && <OfflineReady />}

@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import type { CheckView } from "@/lib/check/present";
 import { SB_ADVISORY_URL } from "@/lib/check/google-words";
+import { useT } from "@/components/LangProvider";
 
 const noop = () => () => {};
 
@@ -42,6 +43,7 @@ const STATUS_WORD = { found: "Found something", nothing: "Nothing found", failed
 
 export function ResultView({ view, headingRef }: { view: CheckView; headingRef?: React.Ref<HTMLHeadingElement> }) {
   const look = LOOK[view.result];
+  const t = useT();
   const canSpeak = useSyncExternalStore(noop, () => "speechSynthesis" in window, () => false);
   const [speaking, setSpeaking] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
@@ -79,7 +81,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
         <div className={`flex flex-wrap items-start gap-4 ${look.ink}`}>
           <Shape kind={look.shape} />
           <div className="min-w-0 flex-1 basis-48">
-            <p className="text-[1.1rem] font-bold uppercase tracking-wide">{look.word}</p>
+            <p className="text-[1.1rem] font-bold uppercase tracking-wide">{t(look.word)}</p>
             <h2 id="result-h" ref={headingRef} tabIndex={-1} className="text-[1.75rem] font-bold leading-tight outline-none">
               {view.heading}
             </h2>
@@ -106,7 +108,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
                 {r.google && (
                   <p className="text-[1rem] text-ink-soft">
                     <a href={r.google.learnMore} target="_blank" rel="noopener noreferrer">
-                      Learn more about this kind of site
+                      {t("Learn more about this kind of site")}
                     </a>
                   </p>
                 )}
@@ -114,7 +116,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
             ))}
           </ul>
         )}
-        {view.fromScreenshot && <p className="mt-3 text-ink-soft">We read the words in your picture automatically, so a quote may differ slightly from it.</p>}
+        {view.fromScreenshot && <p className="mt-3 text-ink-soft">{t("We read the words in your picture automatically, so a quote may differ slightly from it.")}</p>}
       </div>
 
       <div className="card border-2 border-ink p-5">
@@ -124,37 +126,37 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
 
       {canSpeak && (
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={speak} aria-pressed={speaking}>
-          {speaking ? "Stop reading" : "Read this aloud"}
+          {speaking ? t("Stop reading") : t("Read this aloud")}
         </button>
       )}
       {noVoice && (
         <p role="status" className="text-ink-soft">
-          This phone has no built-in voice for reading aloud, and we won&apos;t use one that sends the words online. Your phone&apos;s own screen reader can read this page.
+          {t("This phone has no built-in voice for reading aloud, and we won't use one that sends the words online. Your phone's own screen reader can read this page.")}
         </p>
       )}
 
       <details className="fold card p-5">
-        <summary className="text-[1.2rem] font-bold">What we checked and couldn&apos;t check</summary>
+        <summary className="text-[1.2rem] font-bold">{t("What we checked and couldn't check")}</summary>
         <ul className="mt-3 grid gap-2">
           {view.checks.map((c) => (
             <li key={c.id} className="flex flex-wrap justify-between gap-x-4 [overflow-wrap:anywhere]">
               <span className="min-w-0">{c.label}</span>
               <span className={c.status === "failed" ? "font-semibold text-differ" : "text-ink-soft"}>
-                {STATUS_WORD[c.status]}
+                {t(STATUS_WORD[c.status])}
                 {c.note ? `: ${c.note}` : ""}
               </span>
             </li>
           ))}
         </ul>
         <p className="mt-3 text-[1rem] text-ink-soft">
-          We never open links in what you check. What you checked wasn&apos;t saved; if you&apos;re signed in, your history keeps only the date, the kind of check and the result. This isn&apos;t legal or financial advice, and no check can prove a message is genuine.
+          {t("We never open links in what you check. What you checked wasn't saved; if you're signed in, your history keeps only the date, the kind of check and the result. This isn't legal or financial advice, and no check can prove a message is genuine.")}
         </p>
         {google && (
           <p className="mt-2 text-[1rem] text-ink-soft">
             <a href={SB_ADVISORY_URL} target="_blank" rel="noopener noreferrer">
-              Advisory provided by Google
+              {t("Advisory provided by Google")}
             </a>
-            . Google works to provide the most accurate and up-to-date information about unsafe web resources, but can&apos;t guarantee it is comprehensive or error-free.
+            . {t("Google works to provide the most accurate and up-to-date information about unsafe web resources, but can't guarantee it is comprehensive or error-free.")}
           </p>
         )}
       </details>

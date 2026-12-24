@@ -1,5 +1,9 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Languages
+
+English, Spanish and Hindi on Check, results, My people, Before you pay and Help now. **The Spanish and Hindi are machine translated, not yet reviewed by a person**; the language menu says the same. Other pages are English only and say so in the chosen language. Quotes from a message and official names stay in the original.
+
 ## Getting Started
 
 First, run the development server:

@@ -51,7 +51,7 @@ export type CheckDeps = {
 const DAY = 86_400_000;
 const NEW_DOMAIN_DAYS = 30;
 
-const TRICK_WORDS: Record<string, string> = {
+export const TRICK_WORDS: Record<string, string> = {
   shortener: "It uses a short link, which hides where it really goes.",
   punycode: "The web address uses letters from another alphabet, a trick to copy a real address.",
   at_sign: "The web address has an “@” in it. Everything before the “@” is ignored, so it doesn't go where it seems to.",

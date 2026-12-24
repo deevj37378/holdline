@@ -1,7 +1,11 @@
 "use client";
-import { useState } from "react";
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+import { useState } from "react";
+import { useT } from "./LangProvider";
+
+export function CopyButton({ text, label }: { text: string; label?: string }) {
+  const t = useT();
+  label ??= t("Copy");
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   return (
     <button
@@ -17,7 +21,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         setTimeout(() => setState("idle"), 2500);
       }}
     >
-      <span aria-live="polite">{state === "done" ? "Copied" : state === "failed" ? "Couldn't copy. Select the text instead." : label}</span>
+      <span aria-live="polite">{state === "done" ? t("Copied") : state === "failed" ? t("Couldn't copy. Select the text instead.") : label}</span>
     </button>
   );
 }

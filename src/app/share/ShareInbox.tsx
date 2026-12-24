@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { Checker } from "../check/Checker";
 import type { AskPerson } from "../check/AskBox";
+import { useT } from "@/components/LangProvider";
 
 /** Reads what Android shared from the phone's own store (put there by the service worker), then deletes it. */
 export function ShareInbox({ people, paste }: { people: AskPerson[]; paste: boolean }) {
   const [got, setGot] = useState<{ text: string; files: File[] } | null>(null);
+  const t = useT();
 
   useEffect(() => {
     let live = true;
@@ -34,16 +36,16 @@ export function ShareInbox({ people, paste }: { people: AskPerson[]; paste: bool
     };
   }, []);
 
-  if (!got) return <p role="status">Opening what you shared…</p>;
+  if (!got) return <p role="status">{t("Opening what you shared…")}</p>;
   const nothing = !got.text && !got.files.length;
   return (
     <>
       <p className="mb-4 text-[1.1rem] text-ink-soft">
         {nothing
           ? paste
-            ? "HoldLine couldn't receive that share on this phone. Copy the message, then paste it below."
-            : "Nothing was shared. Paste the message below, or add a screenshot."
-          : "You shared this with HoldLine. Nothing has been sent anywhere yet. Press Check when you're ready."}
+            ? t("HoldLine couldn't receive that share on this phone. Copy the message, then paste it below.")
+            : t("Nothing was shared. Paste the message below, or add a screenshot.")
+          : t("You shared this with HoldLine. Nothing has been sent anywhere yet. Press Check when you're ready.")}
       </p>
       <Checker initialText={got.text} initialFiles={got.files} people={people} />
     </>

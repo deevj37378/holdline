@@ -15,7 +15,7 @@ export default async function SharePage({ searchParams }: { searchParams: Promis
   const people = await askPeopleFor((await getSession().catch(() => null))?.user.id);
   return (
     <>
-      <SiteHeader />
+      <SiteHeader translated />
       <main id="main" className="large-type mx-auto max-w-2xl px-4 pt-6">
         <ShareInbox people={people} paste={paste} />
       </main>

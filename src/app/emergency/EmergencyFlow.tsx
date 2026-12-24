@@ -5,6 +5,7 @@ import { buildHelp, HAPPENED, HAPPENED_LABELS, METHOD_LABELS, parseProgress, PAY
 import type { CountryCode } from "@/lib/emergency/packs";
 import { setCountry, useCountry } from "@/lib/country";
 import { CopyButton } from "@/components/CopyButton";
+import { useLang, useT } from "@/components/LangProvider";
 
 /** Progress is kept on this device only, never sent anywhere. */
 const KEY = "holdline.help";
@@ -37,6 +38,8 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);
   const saved = useMemo(() => parseProgress(raw), [raw]);
   const remembered = useCountry();
+  const t = useT();
+  const lang = useLang();
   const country = initial.country ?? saved?.country ?? remembered ?? undefined;
   const [picked, setPicked] = useState<Set<Happened>>(new Set(initial.paid ? ["paid"] : []));
   const [method, setMethod] = useState<PaymentMethod | undefined>(initial.method);
@@ -75,13 +78,13 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
   return (
     <div className="mt-4 grid gap-6">
       <div className="card border-danger bg-danger-bg p-4">
-        <p className="font-semibold text-danger">If anyone is in danger, or someone is on their way to collect money, call your local emergency number now.</p>
+        <p className="font-semibold text-danger">{t("If anyone is in danger, or someone is on their way to collect money, call your local emergency number now.")}</p>
         {chosen?.emergencyPhone ? (
           <a className="btn mt-2 border-danger bg-white font-bold text-danger" href={`tel:${chosen.emergencyPhone}`}>
-            Call {chosen.emergencyPhone}
+            {t("Call {phone}", { phone: chosen.emergencyPhone })}
           </a>
         ) : chosen?.emergencyNote ? (
-          <p className="mt-1 text-danger">{chosen.emergencyNote}</p>
+          <p className="mt-1 text-danger">{t(chosen.emergencyNote)}</p>
         ) : null}
       </div>
 
@@ -89,7 +92,7 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
         <fieldset className="grid min-w-0 gap-3">
           <legend className="mb-2">
             <h2 ref={focusRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
-              What happened? Choose all that apply.
+              {t("What happened? Choose all that apply.")}
             </h2>
           </legend>
           {HAPPENED.map((k) => (
@@ -105,11 +108,11 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
                   setPicked(s);
                 }}
               />
-              {HAPPENED_LABELS[k]}
+              {t(HAPPENED_LABELS[k])}
             </label>
           ))}
           <button type="button" className="btn btn-primary btn-big justify-self-start" disabled={!picked.size} onClick={() => next("what")}>
-            Show me what to do
+            {t("Show me what to do")}
           </button>
         </fieldset>
       )}
@@ -118,7 +121,7 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
         <fieldset className="grid min-w-0 gap-3">
           <legend className="mb-2">
             <h2 ref={focusRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
-              How was the money sent?
+              {t("How was the money sent?")}
             </h2>
           </legend>
           {PAYMENT_METHODS.map((m) => (
@@ -132,11 +135,11 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
                 else setScreen("country");
               }}
             >
-              {m === "not_sure" ? "I'm not sure" : METHOD_LABELS[m]}
+              {m === "not_sure" ? t("I'm not sure") : t(METHOD_LABELS[m])}
             </button>
           ))}
           <button type="button" className="btn btn-quiet justify-self-start" onClick={() => setScreen("what")}>
-            Back
+            {t("Back")}
           </button>
         </fieldset>
       )}
@@ -145,7 +148,7 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
         <fieldset className="grid min-w-0 gap-3">
           <legend className="mb-2">
             <h2 ref={focusRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
-              Which country are you in?
+              {t("Which country are you in?")}
             </h2>
           </legend>
           {[...countries.map((c) => ({ code: c.code, name: c.name })), { code: "OTHER" as CountryCode, name: "Somewhere else" }].map((c) => (
@@ -158,11 +161,11 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
                 start(c.code);
               }}
             >
-              {c.name}
+              {t(c.name)}
             </button>
           ))}
           <button type="button" className="btn btn-quiet justify-self-start" onClick={() => setScreen(picked.has("paid") ? "method" : "what")}>
-            Back
+            {t("Back")}
           </button>
         </fieldset>
       )}
@@ -171,13 +174,13 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
         <section aria-labelledby="resume-h" className="card grid gap-3 border-2 border-ink p-5">
           <h2 id="resume-h" className="text-[1.6rem] font-bold leading-snug">
             {progress.startedAt
-              ? `Your list from ${new Date(progress.startedAt).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}`
-              : "You have a list saved on this phone"}
+              ? t("Your list from {date}", { date: new Date(progress.startedAt).toLocaleDateString(lang === "en" ? undefined : lang, { day: "numeric", month: "long", year: "numeric" }) })
+              : t("You have a list saved on this phone")}
           </h2>
-          <p>Is this about the same thing, or has something new happened?</p>
+          <p>{t("Is this about the same thing, or has something new happened?")}</p>
           <div className="flex flex-wrap gap-3">
             <button type="button" className="btn btn-primary btn-big" onClick={() => setResumeAnswered(true)}>
-              Carry on with this
+              {t("Carry on with this")}
             </button>
             <button
               type="button"
@@ -189,7 +192,7 @@ export function EmergencyFlow({ countries, initial = {} }: { countries: Country[
                 setResumeAnswered(true);
               }}
             >
-              Something new has happened
+              {t("Something new has happened")}
             </button>
           </div>
         </section>
@@ -236,7 +239,8 @@ function Steps({
   setShowRecord: (b: boolean) => void;
   restart: () => void;
 }) {
-  const steps = useMemo(() => buildHelp({ country: progress.country ?? "OTHER", happened: progress.happened, method: progress.method, caller }), [progress, caller]);
+  const t = useT();
+  const steps = useMemo(() => buildHelp({ country: progress.country ?? "OTHER", happened: progress.happened, method: progress.method, caller }, t), [progress, caller, t]);
   const [cant, setCant] = useState<string | null>(null);
   const now = steps.find((s) => !progress.steps[s.id]);
   const done = steps.filter((s) => progress.steps[s.id]).length;
@@ -249,19 +253,19 @@ function Steps({
   return (
     <div className="grid gap-6">
       <p className="text-ink-soft" role="status">
-        {done} of {steps.length} steps done. This is saved on this phone only.
+        {t("{done} of {of} steps done. This is saved on this phone only.", { done, of: steps.length })}
       </p>
 
       {now ? (
         <section aria-labelledby="now-h" className="card grid gap-3 border-2 border-ink p-5">
-          <p className="text-ink-soft">Step {steps.indexOf(now) + 1} of {steps.length}</p>
+          <p className="text-ink-soft">{t("Step {n} of {of}", { n: steps.indexOf(now) + 1, of: steps.length })}</p>
           <h2 id="now-h" ref={focusRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
             {now.title}
           </h2>
           <StepBody s={now} caller={caller} setCaller={setCaller} showCaller={showCaller} />
           {cant === now.id ? (
             <div className="grid gap-3 rounded-lg bg-sunk p-4" role="status">
-              <h3 className="font-bold">Another way</h3>
+              <h3 className="font-bold">{t("Another way")}</h3>
               <ul className="grid list-disc gap-1 pl-6">
                 {now.otherWay.map((o) => (
                   <li key={o}>{o}</li>
@@ -269,16 +273,16 @@ function Steps({
               </ul>
               <TellMyPerson />
               <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => mark(now, "cant")}>
-                Skip this step for now
+                {t("Skip this step for now")}
               </button>
             </div>
           ) : (
             <div className="flex flex-wrap gap-3">
               <button type="button" className="btn btn-primary btn-big" onClick={() => mark(now, "done")}>
-                Done
+                {t("Done")}
               </button>
               <button type="button" className="btn btn-quiet btn-big" onClick={() => setCant(now.id)}>
-                I can&apos;t do this
+                {t("I can't do this")}
               </button>
             </div>
           )}
@@ -286,9 +290,9 @@ function Steps({
       ) : (
         <section aria-labelledby="now-h" className="card grid gap-3 p-5">
           <h2 id="now-h" ref={focusRef} tabIndex={-1} className="text-[1.6rem] font-bold leading-snug outline-none">
-            You&apos;ve been through every step.
+            {t("You've been through every step.")}
           </h2>
-          <p>Anything you skipped is marked below. You can come back to it at any time on this phone.</p>
+          <p>{t("Anything you skipped is marked below. You can come back to it at any time on this phone.")}</p>
         </section>
       )}
 
@@ -296,7 +300,7 @@ function Steps({
 
       <section aria-labelledby="all-h" className="grid gap-3">
         <h2 id="all-h" className="text-[1.3rem] font-bold">
-          The whole list
+          {t("The whole list")}
         </h2>
         <ol className="grid gap-3">
           {steps.map((s, i) => {
@@ -306,7 +310,7 @@ function Steps({
                 <details open={s === now}>
                   <summary className="cursor-pointer font-semibold">
                     {i + 1}. {s.title}
-                    <span className="ml-2 font-normal text-ink-soft">{st?.state === "done" ? "— ✓ Done" : st?.state === "cant" ? "— Skipped for now" : s === now ? "— Now" : ""}</span>
+                    <span className="ml-2 font-normal text-ink-soft">{st?.state === "done" ? `— ✓ ${t("Done")}` : st?.state === "cant" ? `— ${t("Skipped for now")}` : s === now ? `— ${t("Now")}` : ""}</span>
                   </summary>
                   <div className="mt-2 grid gap-2">
                     <StepBody s={s} caller={caller} setCaller={setCaller} showCaller={showCaller} />
@@ -320,7 +324,7 @@ function Steps({
                           save({ ...progress, steps: copy });
                         }}
                       >
-                        Mark as not done
+                        {t("Mark as not done")}
                       </button>
                     )}
                   </div>
@@ -333,24 +337,25 @@ function Steps({
 
       <section aria-labelledby="rec-h" className="card grid gap-3 p-5">
         <h2 id="rec-h" className="text-[1.3rem] font-bold">
-          A record for your bank and the police
+          {t("A record for your bank and the police")}
         </h2>
-        <p className="text-ink-soft">It lists what happened and the steps you&apos;ve taken, with times. It&apos;s made on this phone; nothing is sent.</p>
+        <p className="text-ink-soft">{t("It lists what happened and the steps you've taken, with times. It's made on this phone; nothing is sent.")}</p>
         <button type="button" className="btn btn-quiet btn-big justify-self-start" onClick={() => setShowRecord(!showRecord)} aria-expanded={showRecord}>
-          {showRecord ? "Hide my record" : "Show my record"}
+          {showRecord ? t("Hide my record") : t("Show my record")}
         </button>
         {showRecord && <Record progress={progress} steps={steps} />}
       </section>
 
       <button type="button" className="btn btn-quiet justify-self-start" onClick={restart}>
-        Start again (clears this phone&apos;s list)
+        {t("Start again (clears this phone's list)")}
       </button>
-      <p className="text-[0.9rem] text-ink-soft">This is general guidance, not legal or financial advice. Your bank and the police can tell you what applies to you.</p>
+      <p className="text-[0.9rem] text-ink-soft">{t("This is general guidance, not legal or financial advice. Your bank and the police can tell you what applies to you.")}</p>
     </div>
   );
 }
 
 function StepBody({ s, caller, setCaller, showCaller }: { s: HelpStep; caller: "self" | "relative"; setCaller: (c: "self" | "relative") => void; showCaller: boolean }) {
+  const t = useT();
   return (
     <div className="grid gap-3">
       <ul className="grid list-disc gap-1 pl-6">
@@ -364,8 +369,8 @@ function StepBody({ s, caller, setCaller, showCaller }: { s: HelpStep; caller: "
             <li key={c.id} className="rounded-lg bg-sunk p-3">
               <div className="font-semibold">{c.label}</div>
               {c.phone && (
-                <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="btn btn-primary mt-2 w-full text-[1.15rem] sm:w-auto" aria-label={`Call ${c.phone}: ${c.label}`}>
-                  Call {c.phone}
+                <a href={`tel:${c.phone.replace(/\s/g, "")}`} className="btn btn-primary mt-2 w-full text-[1.15rem] sm:w-auto" aria-label={`${t("Call {phone}", { phone: c.phone })}: ${c.label}`}>
+                  {t("Call {phone}", { phone: c.phone })}
                 </a>
               )}
               {c.url && !c.url.startsWith("mailto:") && (
@@ -383,17 +388,17 @@ function StepBody({ s, caller, setCaller, showCaller }: { s: HelpStep; caller: "
       {s.script && (
         <div className="rounded-lg border-2 border-dashed border-line p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-bold">What to say on the call</h3>
-            <CopyButton text={s.script} label="Copy the script" />
+            <h3 className="font-bold">{t("What to say on the call")}</h3>
+            <CopyButton text={s.script} label={t("Copy the script")} />
           </div>
           {showCaller && (
           <fieldset className="mt-2">
-            <legend className="text-[0.95rem] font-semibold">Who is calling the bank?</legend>
+            <legend className="text-[0.95rem] font-semibold">{t("Who is calling the bank?")}</legend>
             <div className="mt-1 flex flex-wrap gap-2">
               {(["self", "relative"] as const).map((v) => (
                 <label key={v} className="choice">
                   <input type="radio" name={`caller-${s.id}`} className="h-5 w-5 shrink-0" checked={caller === v} onChange={() => setCaller(v)} />
-                  {v === "self" ? "They are: it's their account" : "I am, with them on the call"}
+                  {v === "self" ? t("They are: it's their account") : t("I am, with them on the call")}
                 </label>
               ))}
             </div>
@@ -422,62 +427,66 @@ function StepBody({ s, caller, setCaller, showCaller }: { s: HelpStep; caller: "
 
 /** One tap to a person they trust, by text or WhatsApp. Works without an account, and offline it still opens the messages app. */
 function TellMyPerson() {
-  const body = encodeURIComponent(TELL_TEXT);
+  const t = useT();
+  const text = t(TELL_TEXT);
+  const body = encodeURIComponent(text);
   return (
     <div className="grid gap-2">
-      <p className="font-semibold">Tell someone you trust</p>
+      <p className="font-semibold">{t("Tell someone you trust")}</p>
       <div className="flex flex-wrap gap-3">
         <a className="btn btn-quiet btn-big" href={`sms:?&body=${body}`}>
-          Send a text
+          {t("Send a text")}
         </a>
         <a className="btn btn-quiet btn-big" href={`https://wa.me/?text=${body}`} rel="noopener noreferrer" target="_blank">
-          Send on WhatsApp
+          {t("Send on WhatsApp")}
         </a>
       </div>
-      <p className="text-[0.95rem] text-ink-soft">It says: &ldquo;{TELL_TEXT}&rdquo; You choose who it goes to.</p>
+      <p className="text-[0.95rem] text-ink-soft">{t("It says: “{text}” You choose who it goes to.", { text })}</p>
     </div>
   );
 }
 
 function Record({ progress, steps }: { progress: Progress; steps: HelpStep[] }) {
+  const t = useT();
+  const lang = useLang();
   const taken = stepsTaken(steps, progress);
-  const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const when = (iso: string) => new Date(iso).toLocaleString(lang === "en" ? undefined : lang, { dateStyle: "medium", timeStyle: "short" });
   return (
     <div className="grid gap-3 rounded-lg border-2 border-line p-4">
-      <h3 className="font-bold">What happened</h3>
+      <h3 className="font-bold">{t("What happened")}</h3>
       <ul className="grid list-disc gap-1 pl-6">
         {progress.happened.map((h) => (
-          <li key={h}>{HAPPENED_LABELS[h]}</li>
+          <li key={h}>{t(HAPPENED_LABELS[h])}</li>
         ))}
-        {progress.method && <li>Paid by: {METHOD_LABELS[progress.method]}</li>}
+        {progress.method && <li>{t("Paid by: {method}", { method: t(METHOD_LABELS[progress.method]) })}</li>}
       </ul>
-      <h3 className="font-bold">Steps taken</h3>
+      <h3 className="font-bold">{t("Steps taken")}</h3>
       {taken.length ? (
         <ul className="grid list-disc gap-1 pl-6">
-          {taken.map((t) => (
-            <li key={t.title}>
-              {when(t.at)}: {t.title} — {t.state === "done" ? "done" : "couldn't do yet"}
+          {taken.map((x) => (
+            <li key={x.title}>
+              {when(x.at)}: {x.title} — {x.state === "done" ? t("done") : t("couldn't do yet")}
             </li>
           ))}
         </ul>
       ) : (
-        <p>None marked yet.</p>
+        <p>{t("None marked yet.")}</p>
       )}
-      <p className="text-ink-soft">Add the amounts, dates and names yourself when you talk to the bank. HoldLine doesn&apos;t keep them.</p>
+      <p className="text-ink-soft">{t("Add the amounts, dates and names yourself when you talk to the bank. HoldLine doesn't keep them.")}</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" className="btn btn-quiet" onClick={() => window.print()}>
-          Print
+          {t("Print")}
         </button>
         <CopyButton
           text={[
-            "What happened:",
-            ...progress.happened.map((h) => `- ${HAPPENED_LABELS[h]}`),
-            ...(progress.method ? [`- Paid by: ${METHOD_LABELS[progress.method]}`] : []),
+            `${t("What happened")}:`,
+            ...progress.happened.map((h) => `- ${t(HAPPENED_LABELS[h])}`),
+            ...(progress.method ? [`- ${t("Paid by: {method}", { method: t(METHOD_LABELS[progress.method]) })}`] : []),
             "",
-            "Steps taken:",
-            ...taken.map((t) => `- ${when(t.at)}: ${t.title} (${t.state === "done" ? "done" : "couldn't do yet"})`),
+            `${t("Steps taken")}:`,
+            ...taken.map((x) => `- ${when(x.at)}: ${x.title} (${x.state === "done" ? t("done") : t("couldn't do yet")})`),
           ].join("\n")}
-          label="Copy my record"
+          label={t("Copy my record")}
         />
       </div>
     </div>

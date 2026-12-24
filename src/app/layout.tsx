@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Noto_Sans_Devanagari } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { RegisterWorker } from "@/components/RegisterWorker";
 import { BottomNav } from "@/components/BottomNav";
+import { LangProvider } from "@/components/LangProvider";
+import { dictFor, getLang } from "@/lib/i18n/server";
+import { LANG_TAGS } from "@/lib/i18n/core";
 
 // next/font downloads the font at build time and serves it from our own origin.
 const atkinson = Atkinson_Hyperlegible_Next({
@@ -11,6 +14,9 @@ const atkinson = Atkinson_Hyperlegible_Next({
   variable: "--font-atkinson",
   display: "swap",
 });
+
+// Hindi: Atkinson has no Devanagari letters. Only downloaded when Hindi text is on the page (unicode-range).
+const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-deva", display: "swap", weight: ["400", "700"] });
 
 export const metadata: Metadata = {
   title: { default: "HoldLine", template: "%s · HoldLine" },
@@ -39,17 +45,20 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Reading headers makes every page dynamic so the per-request CSP nonce applies.
   await headers();
+  const lang = await getLang();
   return (
-    <html lang="en" className={atkinson.variable}>
+    <html lang={LANG_TAGS[lang]} className={`${atkinson.variable} ${devanagari.variable}`}>
       <body className="min-h-dvh antialiased">
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-3"
         >
-          Skip to main content
+          {lang === "es" ? "Ir al contenido principal" : lang === "hi" ? "मुख्य सामग्री पर जाएँ" : "Skip to main content"}
         </a>
-        {children}
-        <BottomNav />
+        <LangProvider lang={lang} dict={dictFor(lang)}>
+          {children}
+          <BottomNav />
+        </LangProvider>
         <RegisterWorker />
       </body>
     </html>

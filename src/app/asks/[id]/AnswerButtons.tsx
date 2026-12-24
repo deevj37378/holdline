@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { answerAction } from "@/app/people/actions";
+import { useT } from "@/components/LangProvider";
 
 const CHECK = [
   { v: "looks_fine", label: "Looks fine to me" },
@@ -15,6 +16,7 @@ const YOU = [
 
 export function AnswerButtons({ askId, kind, current, holderName }: { askId: string; kind: "check" | "is_it_you"; current: string | null; holderName: string }) {
   const [answer, setAnswer] = useState(current);
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const opts = kind === "check" ? CHECK : YOU;
@@ -22,13 +24,13 @@ export function AnswerButtons({ askId, kind, current, holderName }: { askId: str
   return (
     <section aria-labelledby="ans-h" className="grid gap-3">
       <h2 id="ans-h" className="text-[1.4rem] font-bold">
-        {chosen ? "Your answer" : kind === "check" ? "What do you think?" : "Your answer"}
+        {chosen ? t("Your answer") : kind === "check" ? t("What do you think?") : t("Your answer")}
       </h2>
       {chosen && (
         <p role="status" className="card border-2 border-ok p-4 font-semibold">
-          ✓ Sent: &ldquo;{chosen.label}&rdquo;. {holderName} can see it now.
-          {answer === "will_call" && " Call them as soon as you can, on the number you already have."}
-          {answer === "not_me" && ` If you can, call ${holderName} now on the number you already have.`}
+          ✓ {t("Sent: “{answer}”. {name} can see it now.", { answer: t(chosen.label), name: holderName })}
+          {answer === "will_call" && ` ${t("Call them as soon as you can, on the number you already have.")}`}
+          {answer === "not_me" && ` ${t("If you can, call {name} now on the number you already have.", { name: holderName })}`}
         </p>
       )}
       <div className="grid gap-3">
@@ -48,14 +50,14 @@ export function AnswerButtons({ askId, kind, current, holderName }: { askId: str
               })
             }
           >
-            {o.label}
+            {t(o.label)}
           </button>
         ))}
       </div>
-      {chosen && <p className="text-ink-soft">You can change your answer.</p>}
+      {chosen && <p className="text-ink-soft">{t("You can change your answer.")}</p>}
       {error && (
         <p role="alert" className="text-danger">
-          {error}
+          {t(error)}
         </p>
       )}
     </section>

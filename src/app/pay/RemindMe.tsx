@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang, useT } from "@/components/LangProvider";
 import { useState } from "react";
 import { remindAction } from "@/app/people/actions";
 
@@ -50,6 +51,8 @@ type State = { kind: "idle" } | { kind: "working" } | { kind: "set"; at: number 
 
 /** "Remind me in 1 hour / tomorrow morning": a real alert, sent even when HoldLine is closed. */
 export function RemindMe({ vapidKey }: { vapidKey: string | null }) {
+  const t = useT();
+  const lang = useLang();
   const [state, setState] = useState<State>({ kind: "idle" });
 
   async function remind(at: number) {
@@ -72,34 +75,36 @@ export function RemindMe({ vapidKey }: { vapidKey: string | null }) {
     }
   }
 
-  const when = (at: number) => new Date(at).toLocaleString(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" });
+  const when = (at: number) => new Date(at).toLocaleString(lang === "en" ? undefined : lang, { weekday: "long", hour: "numeric", minute: "2-digit" });
 
   return (
     <section aria-labelledby="remind-h" className="card grid gap-3 p-5">
       <h2 id="remind-h" className="text-[1.3rem] font-bold">
-        Not ready to decide?
+        {t("Not ready to decide?")}
       </h2>
-      <p className="text-ink-soft">It&apos;s fine to wait. Real payments can almost always wait an hour.</p>
+      <p className="text-ink-soft">{t("It's fine to wait. Real payments can almost always wait an hour.")}</p>
       {state.kind === "set" ? (
         <p role="status" className="font-semibold">
-          ✓ We&apos;ll remind you on {when(state.at)}. The alert won&apos;t say anything about the payment.
+          ✓ {t("We'll remind you on {when}. The alert won't say anything about the payment.", { when: when(state.at) })}
         </p>
       ) : (
         <div className="grid gap-3 sm:flex sm:flex-wrap">
           <button type="button" className="btn btn-quiet btn-big" disabled={state.kind === "working"} onClick={() => remind(inOneHour())}>
-            Remind me in 1 hour
+            {t("Remind me in 1 hour")}
           </button>
           <button type="button" className="btn btn-quiet btn-big" disabled={state.kind === "working"} onClick={() => remind(tomorrowMorning())}>
-            Remind me tomorrow morning
+            {t("Remind me tomorrow morning")}
           </button>
         </div>
       )}
-      {state.kind === "working" && <p role="status">One moment…</p>}
+      {state.kind === "working" && <p role="status">{t("One moment…")}</p>}
       {state.kind === "no_alerts" && (
         <div role="status" className="grid gap-2">
-          <p>{state.why} You can add the reminder to your calendar instead.</p>
+          <p>
+            {t(state.why)} {t("You can add the reminder to your calendar instead.")}
+          </p>
           <button type="button" className="btn btn-primary btn-big justify-self-start" onClick={() => calendarFile(state.at)}>
-            Add to my calendar
+            {t("Add to my calendar")}
           </button>
         </div>
       )}
