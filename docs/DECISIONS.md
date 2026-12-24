@@ -86,3 +86,6 @@ On Slow 3G the home page took about 6 s to become interactive. Worse, pressing C
 
 ## 24 Dec 2026: languages keyed by the English text
 English text is the key; Spanish and Hindi dictionaries hold only translations, chosen by a `holdline-lang` cookie (no URL prefix, so share links and the offline page stay the same). Lib code takes a `t` argument, so code still decides and only the words change. A test collects every string the translated screens can show (by scanning `t("…")` and running the checker, payment, call and Help now code with a recording `t`) and fails if a language misses one. Quotes, official names, numbers and addresses are never translated. Both languages are machine translated and say so until a person reviews them. Lock-screen alert text stays English for now.
+
+## 24 Dec 2026: the evaluation uses the live AI time limit
+The evaluation used to wait as long as the AI took. The live site stops waiting after 10 seconds and shows the code-only answer. The evaluation now does the same (two calls at a time), so its AI numbers are what people get. This exposed that Cloudflare Workers AI misses the limit on about 3 in 10 messages; it's the first thing the evidence page and README say, rather than raising the limit past the 10-second promise.

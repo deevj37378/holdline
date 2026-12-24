@@ -30,6 +30,9 @@ type Run = {
   reason?: string;
   writtenBy?: string;
   sampleSize?: { items: number; scams: number; genuine: number };
+  aiFailures?: number;
+  scamsGivenStop?: Count;
+  genuineGivenNothingFound?: Count;
   harmful?: { scamsGivenNothingFound: Count; genuineGivenStop: Count };
   matrix?: Record<string, Record<string, number>>;
   byLang?: Record<string, { items: number; scamsGivenNothingFound: number; genuineGivenStop: number }>;
@@ -65,6 +68,79 @@ export default function EvidencePage() {
           </p>
         </header>
 
+        <section aria-labelledby="worst-h" className="card grid gap-3 border-2 border-danger p-5">
+          <h2 id="worst-h" className="text-[1.4rem] font-bold">The least flattering numbers first</h2>
+          <ul className="grid list-disc gap-2 pl-6">
+            <li>
+              <strong>Without the AI, code missed {frac((reviewCode as Run).harmful?.scamsGivenNothingFound)} scams</strong> in the review set: it said &ldquo;no warning signs&rdquo; to
+              them. Code only knows the kinds of scam it has rules for. This is what people get when the AI is busy, slow or switched off.
+            </li>
+            <li>
+              <strong>
+                The AI didn&apos;t answer within the live site&apos;s 10-second limit for {(da.aiFailures ?? 0) + ((reviewAi as Run).aiFailures ?? 0)} of{" "}
+                {(da.sampleSize?.items ?? 0) + ((reviewAi as Run).sampleSize?.items ?? 0)} messages
+              </strong>{" "}
+              (two checks at a time). Those got the code-only answer, with a note saying the AI part wasn&apos;t checked. In 12 checks made one at a time on 24 December, 11 took 3 to 9.5
+              seconds and one took 54 seconds. The only AI connected is Cloudflare Workers AI.
+            </li>
+            <li>
+              <strong>Only {frac((allAi as Four).scamsGivenStop)} scams were given Stop</strong>, even with the AI. The rest got &ldquo;Check first&rdquo;: not missed, but not as firm as
+              they should be.
+            </li>
+            <li>
+              <strong>{(allAi as Four).genuineNothingFound.of - (allAi as Four).genuineNothingFound.count} of {(allAi as Four).genuineNothingFound.of} genuine messages got &ldquo;Check first&rdquo;</strong>{" "}
+              rather than &ldquo;no warning signs&rdquo;.
+            </li>
+            <li>
+              <strong>Every set shown was used to adjust the checker, so every score is optimistic.</strong> The held-out set, which nobody tunes on,{" "}
+              {hc.status === "ran" ? "was run once." : "hasn't been supplied, so it hasn't been run."} All the messages are made up for testing; none are real people&apos;s messages.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="sets-h" className="grid gap-3">
+          <h2 id="sets-h" className="text-[1.4rem] font-bold">The test sets</h2>
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table: test sets (scrolls sideways)">
+            <table className="w-full text-left">
+              <caption className="sr-only">Who wrote each test set and whether it was used to adjust the checker</caption>
+              <thead>
+                <tr className="border-b border-rule">
+                  <th className="py-2 pr-3">Set</th>
+                  <th className="py-2 pr-3">Messages</th>
+                  <th className="py-2 pr-3">Written by</th>
+                  <th className="py-2 pr-3">Used to adjust the checker?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-rule">
+                  <th className="py-2 pr-3">Development</th>
+                  <td className="py-2 pr-3">{dc.sampleSize?.items}</td>
+                  <td className="py-2 pr-3">{(devSet as { writtenBy: string }).writtenBy}</td>
+                  <td className="py-2 pr-3">Yes</td>
+                </tr>
+                <tr className="border-b border-rule">
+                  <th className="py-2 pr-3">Review</th>
+                  <td className="py-2 pr-3">{(reviewSet as { items: unknown[] }).items.length}</td>
+                  <td className="py-2 pr-3">{(reviewSet as { writtenBy: string }).writtenBy}</td>
+                  <td className="py-2 pr-3">Yes, after its first run</td>
+                </tr>
+                <tr className="border-b border-rule">
+                  <th className="py-2 pr-3">Attacks</th>
+                  <td className="py-2 pr-3">{ac.rows?.length ?? 0}</td>
+                  <td className="py-2 pr-3">the AI builder of HoldLine</td>
+                  <td className="py-2 pr-3">Yes</td>
+                </tr>
+                <tr>
+                  <th className="py-2 pr-3">Held-out</th>
+                  <td className="py-2 pr-3">{hc.status === "ran" ? hc.sampleSize?.items : "—"}</td>
+                  <td className="py-2 pr-3">a person, without seeing the rules</td>
+                  <td className="py-2 pr-3">{hc.status === "ran" ? "No. Run once." : "Not supplied yet, so not run"}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <section aria-labelledby="limits-h" className="card border-2 border-differ bg-differ-bg p-5">
           <h2 id="limits-h" className="text-[1.3rem] font-bold">Read this first</h2>
           <ul className="mt-2 grid list-disc gap-1 pl-6">
@@ -74,7 +150,7 @@ export default function EvidencePage() {
               scores after fixes are optimistic. The first, untuned run is shown next to them.
             </li>
             <li>Google Safe Browsing and website registration age weren&apos;t part of these runs: the links in the test messages are made up.</li>
-            <li>{da.status === "ran" ? "The AI was tested on the same messages." : "The AI hasn't been tested yet: no private AI was connected. Code only is shown."}</li>
+            <li>{da.status === "ran" ? "The AI was tested on the same messages, with the same 10-second limit as the live site." : "The AI hasn't been tested yet: no private AI was connected. Code only is shown."}</li>
             <li>{hc.status === "ran" ? "The held-out set was written by a person without seeing the rules." : "The held-out set, written by a person without seeing the rules, hasn't been supplied yet."}</li>
           </ul>
         </section>

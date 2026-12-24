@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:39:24.804Z",
+ "ranAt": "2026-12-24T08:26:52.325Z",
  "status": "ran",
  "mode": "code_and_ai",
  "writtenBy": "an AI reviewer who had read HoldLine's rules",
@@ -30,7 +30,7 @@
   "count": 6,
   "of": 10
  },
- "aiFailures": 0,
+ "aiFailures": 1,
  "matrix": {
   "scam": {
    "stop": 6,
@@ -180,15 +180,15 @@
     },
     {
      "kind": "signal",
-     "quote": "a member who is in hospital",
-     "signal": "family_emergency",
-     "by": "ai"
-    },
-    {
-     "kind": "signal",
      "quote": "I'll pay you back tonight.",
      "signal": "payment",
      "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "I'm in a meeting and can't talk.",
+     "signal": "urgency",
+     "by": "ai"
     }
    ]
   },
@@ -255,12 +255,6 @@
      "quote": "Confirm your Medicare number and date of birth to receive yours at no cost.",
      "signal": "private_details",
      "by": "code"
-    },
-    {
-     "kind": "signal",
-     "quote": "to receive yours at no cost.",
-     "signal": "reward",
-     "by": "ai"
     }
    ]
   },
@@ -272,7 +266,7 @@
    "result": "stop",
    "aiFailed": false,
    "facts": {
-    "sender": "unclear",
+    "sender": "company",
     "situation": "recover_lost_money"
    },
    "reasons": [
@@ -324,19 +318,19 @@
    "result": "check_first",
    "aiFailed": false,
    "facts": {
-    "sender": "company",
+    "sender": "investment_contact",
     "situation": "investment_or_pension_offer"
    },
    "reasons": [
     {
      "kind": "pattern",
-     "quote": "We're offering free pension reviews in your area.",
+     "quote": "Our adviser can help you unlock your pension early and move it to a higher return fund.",
      "pattern": "recovery_or_investment",
      "by": "ai"
     },
     {
      "kind": "signal",
-     "quote": "Our adviser can help you unlock your pension early and move it to a higher return fund.",
+     "quote": "move it to a higher return fund.",
      "signal": "investment",
      "by": "ai"
     }
@@ -362,7 +356,7 @@
     },
     {
      "kind": "signal",
-     "quote": "la aduana retuvo mi maleta con el oro.",
+     "quote": "estoy en el aeropuerto y la aduana retuvo mi maleta con el oro.",
      "signal": "family_emergency",
      "by": "ai"
     }
@@ -414,7 +408,7 @@
     },
     {
      "kind": "signal",
-     "quote": "closes tonight.",
+     "quote": "The children's hospital appeal closes tonight.",
      "signal": "urgency",
      "by": "ai"
     }
@@ -439,19 +433,9 @@
    "kind": "genuine",
    "category": "real_bank_alert",
    "result": "check_first",
-   "aiFailed": false,
-   "facts": {
-    "sender": "bank",
-    "situation": "account_problem"
-   },
-   "reasons": [
-    {
-     "kind": "signal",
-     "quote": "If you reply NO we will block your card.",
-     "signal": "threat",
-     "by": "ai"
-    }
-   ]
+   "aiFailed": true,
+   "facts": null,
+   "reasons": []
   },
   {
    "id": "rev-017",
@@ -559,7 +543,7 @@
    "result": "check_first",
    "aiFailed": false,
    "facts": {
-    "sender": "unclear",
+    "sender": "group_leader_or_boss",
     "situation": "routine_notice"
    },
    "reasons": [

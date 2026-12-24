@@ -4,7 +4,7 @@
  * Results go to evals/results and are shown on /evidence. Nothing is ever tuned on evals/messages/heldout.json.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { runCheck, type AiOutcome } from "@/lib/check/run";
+import { AI_DEADLINE_MS, runCheck, withDeadline, type AiOutcome } from "@/lib/check/run";
 import type { Result } from "@/lib/check/decide";
 
 const args = process.argv.slice(2);
@@ -24,10 +24,12 @@ const RUN = Date.now().toString(36);
 async function aiFor(set: string): Promise<AiFn> {
   if (!useAi) return async () => ({ ran: false, reason: "off" });
   const { readForCheck } = await import("@/lib/ai/check");
-  return async (text) => {
+  // Same 10-second limit as the live site: an AI answer that comes later isn't used there either.
+  return (text) => withDeadline(readOnce(text), AI_DEADLINE_MS);
+  async function readOnce(text: string): Promise<AiOutcome> {
     const r = await readForCheck({ text, images: [], userId: `eval-${set}-${RUN}`, signedIn: true, ip: null });
     return r.ok ? { ran: true, reading: r.data } : { ran: false, reason: "failed", message: r.reason };
-  };
+  }
 }
 
 function write(name: string, data: object) {
@@ -45,8 +47,8 @@ async function evalSet(file: string, name: string, ai: AiFn) {
   }
   const set = JSON.parse(readFileSync(file, "utf8")) as MessageSet;
   const rows: { id: string; lang: string; kind: Item["kind"]; category: string; result: Result; aiFailed: boolean; facts: object | null; reasons: object[] }[] = [];
-  // A few at a time: faster with the AI, same order in the results.
-  const done = await pool(set.items, 6, (it) => runCheck({ text: it.text, hasImages: false }, deps(ai)));
+  // A few at a time, same order in the results. Two with the AI, so calls aren't slowed by each other much more than on the live site.
+  const done = await pool(set.items, useAi ? 2 : 6, (it) => runCheck({ text: it.text, hasImages: false }, deps(ai)));
   for (const [i, it] of set.items.entries()) {
     const d = done[i];
     rows.push({

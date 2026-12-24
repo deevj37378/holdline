@@ -80,7 +80,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [x] 8.6 Link preview title, description and image — image is a real screenshot of a Stop result (made-up message), with title and description; personal links (/s, /asks, /join) preview only "HoldLine" with a plain image, so a watching scammer sees nothing alarming; e2e preview.spec checks both
 
 ## Stage 9. Prove it and hand it over
-- [ ] 9.1 Evidence page: least flattering numbers first; dev, review, held-out separately
-- [ ] 9.2 README
+- [x] 9.1 Evidence page: least flattering numbers first; dev, review, held-out separately — first section "The least flattering numbers first" (code alone missed 11/14 review scams; AI missed the live 10 s limit on 13/44; only 20/44 scams given Stop; 11/40 genuine given Check first; every set used for tuning), then a table of the sets with who wrote each and whether it was used to adjust the checker. Held-out: not supplied, not run. Evaluation now uses the live 10 s AI limit (it didn't before). Re-run 24 Dec, code and AI. e2e asserts the order
+- [x] 9.2 README — what, who for, mermaid diagram, AI/code split, privacy, languages, how to run (setup checked against the local DB; `.env.example` refreshed), test results with the worst numbers, limits, credit to Second Look, CrossCheck, Scam Interrupt, Wcall
 - [ ] 9.3 Every journey in section 6 run on the live site
 - [ ] 9.4 REVIEW.md written

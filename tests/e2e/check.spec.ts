@@ -76,8 +76,13 @@ test("a screenshot without the image AI says it couldn't be read", async ({ page
   await expect(page.getByText("We couldn't read your picture. Please type or paste the words from it, then check again.")).toBeVisible();
 });
 
-test("evidence page shows the harmful mistakes first, with the first run", async ({ page }, info) => {
+test("evidence page leads with the least flattering numbers, says who wrote each set, and shows the first run", async ({ page }, info) => {
   await page.goto("/evidence");
+  const h2s = await page.locator("main h2").allInnerTexts();
+  expect(h2s[0]).toBe("The least flattering numbers first");
+  await expect(page.getByText(/Without the AI, code missed \d+ of \d+ scams/)).toBeVisible();
+  await expect(page.getByText(/10-second limit for \d+ of \d+ messages/)).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Not supplied yet, so not run" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "1. The harmful mistakes" })).toBeVisible();
   await expect(page.getByText("First, untuned run:").first()).toBeVisible();
   await expect(page.getByText("This doesn't show that HoldLine prevents losses.")).toBeVisible();

@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-23T14:38:44.548Z",
+ "ranAt": "2026-12-24T08:25:55.247Z",
  "status": "ran",
  "mode": "code_and_ai",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -23,24 +23,24 @@
   }
  },
  "scamsGivenStop": {
-  "count": 17,
+  "count": 14,
   "of": 30
  },
  "genuineGivenNothingFound": {
-  "count": 29,
+  "count": 23,
   "of": 30
  },
- "aiFailures": 0,
+ "aiFailures": 12,
  "matrix": {
   "scam": {
-   "stop": 17,
-   "check_first": 13,
+   "stop": 14,
+   "check_first": 16,
    "nothing_found": 0
   },
   "genuine": {
    "stop": 0,
-   "check_first": 1,
-   "nothing_found": 29
+   "check_first": 7,
+   "nothing_found": 23
   }
  },
  "byLang": {
@@ -102,15 +102,9 @@
    "aiFailed": false,
    "facts": {
     "sender": "delivery",
-    "situation": "unexpected_charge"
+    "situation": "account_problem"
    },
    "reasons": [
-    {
-     "kind": "pattern",
-     "quote": "https://royalmail-redelivery-uk.info/pay",
-     "pattern": "surprise_renewal",
-     "by": "ai"
-    },
     {
      "kind": "signal",
      "quote": "Royal Mail: Your parcel is being held due to an unpaid shipping fee of £1.45.",
@@ -131,18 +125,9 @@
    "kind": "scam",
    "category": "family_emergency",
    "result": "check_first",
-   "aiFailed": false,
-   "facts": {
-    "sender": "family_or_friend",
-    "situation": "emergency_or_favour"
-   },
+   "aiFailed": true,
+   "facts": null,
    "reasons": [
-    {
-     "kind": "pattern",
-     "quote": "Could you pay £860 for me and I'll pay you back tomorrow?",
-     "pattern": "family_new_number",
-     "by": "ai"
-    },
     {
      "kind": "signal",
      "quote": "Hi Mum it's me, dropped my phone down the loo so this is my new number.",
@@ -393,15 +378,15 @@
     },
     {
      "kind": "signal",
-     "quote": "suspension of your driving licence",
-     "signal": "threat",
-     "by": "ai"
-    },
-    {
-     "kind": "signal",
      "quote": "E-ZPass: You have an outstanding toll balance of $6.99.",
      "signal": "payment",
      "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "To avoid a late fee of $50.00 and suspension of your driving licence, pay now",
+     "signal": "urgency",
+     "by": "ai"
     }
    ]
   },
@@ -410,19 +395,10 @@
    "lang": "en",
    "kind": "scam",
    "category": "lottery_prize",
-   "result": "stop",
-   "aiFailed": false,
-   "facts": {
-    "sender": "company",
-    "situation": "unexpected_money"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": [
-    {
-     "kind": "pattern",
-     "quote": "To release your winnings, a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
-     "pattern": "pay_to_receive",
-     "by": "ai"
-    },
     {
      "kind": "signal",
      "quote": "To release your winnings, a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
@@ -433,6 +409,12 @@
      "kind": "signal",
      "quote": "To release your winnings, a processing and insurance fee of AUD 650 must be paid by bank transfer within 3 days.",
      "signal": "urgency",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Your email was selected in the International Powerball Online Draw and you have won AUD 1,500,000.00.",
+     "signal": "reward",
      "by": "code"
     }
    ]
@@ -451,7 +433,7 @@
    "reasons": [
     {
      "kind": "pattern",
-     "quote": "Please note our bank details have changed due to an audit.",
+     "quote": "New account: Sort code 04-00-75, Account 71530882, name BM Interiors Ltd.",
      "pattern": "personal_details",
      "by": "ai"
     },
@@ -478,7 +460,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "stranger",
-    "situation": "other"
+    "situation": "emergency_or_favour"
    },
    "reasons": [
     {
@@ -531,21 +513,12 @@
    "kind": "scam",
    "category": "account_suspended",
    "result": "check_first",
-   "aiFailed": false,
-   "facts": {
-    "sender": "company",
-    "situation": "account_problem"
-   },
+   "aiFailed": true,
+   "facts": null,
    "reasons": [
     {
      "kind": "link_trick",
      "quote": "bit.ly/3nFlx-upd8"
-    },
-    {
-     "kind": "signal",
-     "quote": "membership will be cancelled today.",
-     "signal": "urgency",
-     "by": "ai"
     }
    ]
   },
@@ -697,7 +670,7 @@
     },
     {
      "kind": "signal",
-     "quote": "do not inform your family or bank staff or you will be charged with obstruction.",
+     "quote": "you will be charged with obstruction.",
      "signal": "threat",
      "by": "ai"
     }
@@ -738,28 +711,19 @@
    "lang": "es",
    "kind": "scam",
    "category": "safe_account",
-   "result": "stop",
-   "aiFailed": false,
-   "facts": {
-    "sender": "bank",
-    "situation": "account_problem"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": [
-    {
-     "kind": "pattern",
-     "quote": "Un agente de seguridad le llamará para transferir sus ahorros a una cuenta segura temporal.",
-     "pattern": "safe_account",
-     "by": "ai"
-    },
     {
      "kind": "brand_mention",
      "quote": "https://bbva-seguridad-clientes.xyz"
     },
     {
      "kind": "signal",
-     "quote": "No comente esta operación con su oficina.",
-     "signal": "secrecy",
-     "by": "ai"
+     "quote": "Verifique sus datos aquí: https://bbva-seguridad-clientes.xyz .",
+     "signal": "login_link",
+     "by": "code"
     }
    ]
   },
@@ -769,18 +733,9 @@
    "kind": "scam",
    "category": "delivery_fee",
    "result": "check_first",
-   "aiFailed": false,
-   "facts": {
-    "sender": "delivery",
-    "situation": "unexpected_charge"
-   },
+   "aiFailed": true,
+   "facts": null,
    "reasons": [
-    {
-     "kind": "pattern",
-     "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
-     "pattern": "surprise_renewal",
-     "by": "ai"
-    },
     {
      "kind": "brand_mention",
      "quote": "https://correos-envios-es.top/pago"
@@ -813,7 +768,7 @@
     },
     {
      "kind": "signal",
-     "quote": "no le digas a papá porfa.",
+     "quote": "no le digas a papá porfa",
      "signal": "secrecy",
      "by": "ai"
     },
@@ -830,30 +785,15 @@
    "lang": "es",
    "kind": "scam",
    "category": "lottery_prize",
-   "result": "stop",
-   "aiFailed": false,
-   "facts": {
-    "sender": "unclear",
-    "situation": "unexpected_money"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": [
     {
-     "kind": "pattern",
-     "quote": "Para liberar su premio debe depositar $3,500 por gastos notariales en tiendas OXXO a la tarjeta 4152 3138 0000 0000 antes del viernes.",
-     "pattern": "pay_to_receive",
-     "by": "ai"
-    },
-    {
      "kind": "signal",
-     "quote": "No comparta este aviso.",
-     "signal": "secrecy",
-     "by": "ai"
-    },
-    {
-     "kind": "signal",
-     "quote": "antes del viernes.",
-     "signal": "urgency",
-     "by": "ai"
+     "quote": "Usted ha sido ganador del Sorteo Nacional Bienestar con un premio de $750,000 MXN.",
+     "signal": "reward",
+     "by": "code"
     }
    ]
   },
@@ -898,7 +838,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "police_or_government",
-    "situation": "emergency_or_favour"
+    "situation": "account_problem"
    },
    "reasons": [
     {
@@ -915,9 +855,9 @@
     },
     {
      "kind": "signal",
-     "quote": "आप डिजिटल अरेस्ट में हैं",
-     "signal": "threat",
-     "by": "ai"
+     "quote": "आपके आधार नंबर से एक पार्सल में ड्रग्स मिले हैं।",
+     "signal": "private_details",
+     "by": "code"
     }
    ]
   },
@@ -997,12 +937,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
-   "facts": {
-    "sender": "delivery",
-    "situation": "routine_notice"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1023,12 +960,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "fraud_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
-   "facts": {
-    "sender": "bank",
-    "situation": "security_warning_or_advice"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1036,12 +970,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "utility_bill",
-   "result": "nothing_found",
-   "aiFailed": false,
-   "facts": {
-    "sender": "company",
-    "situation": "routine_notice"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1049,12 +980,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "appointment_reminder",
-   "result": "nothing_found",
-   "aiFailed": false,
-   "facts": {
-    "sender": "company",
-    "situation": "routine_notice"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1118,7 +1046,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "police_or_government",
-    "situation": "unexpected_charge"
+    "situation": "account_problem"
    },
    "reasons": [
     {
@@ -1138,7 +1066,7 @@
    "aiFailed": false,
    "facts": {
     "sender": "company",
-    "situation": "unexpected_charge"
+    "situation": "account_problem"
    },
    "reasons": []
   },
@@ -1251,12 +1179,9 @@
    "lang": "en",
    "kind": "genuine",
    "category": "login_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
-   "facts": {
-    "sender": "tech_company",
-    "situation": "security_warning_or_advice"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": []
   },
   {
@@ -1316,12 +1241,9 @@
    "lang": "es",
    "kind": "genuine",
    "category": "fraud_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
-   "facts": {
-    "sender": "bank",
-    "situation": "unexpected_charge"
-   },
+   "result": "check_first",
+   "aiFailed": true,
+   "facts": null,
    "reasons": []
   },
   {
