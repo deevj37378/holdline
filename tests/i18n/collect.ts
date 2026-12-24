@@ -93,7 +93,7 @@ export function staticKeys(): Set<string> {
     for (const block of src.matchAll(/(?:STATUS_WORD|WORDS|NAMES|PROBLEM|RESULT|SHAPE|LOOK)\b[^=]*=\s*\{([\s\S]*?)\n?\}\s*(?:as const)?;/g))
       for (const m of block[1].matchAll(new RegExp(STR, "g"))) {
         const v = unescape(m[1]);
-        if (/[A-Za-z]{2}/.test(v) && !/^(border|text|octagon|triangle|circle)/.test(v)) keys.add(v);
+        if (/[A-Za-z]{2}/.test(v) && !/^(border|text|octagon|triangle|circle|gap$)/.test(v)) keys.add(v);
       }
   }
   return keys;

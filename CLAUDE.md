@@ -6,7 +6,7 @@ Live: https://holdline-pi.vercel.app (GitHub deevj37378/holdline, public; a push
 
 ## Rules that always apply
 1. **AI reads. Code decides.** The AI reports facts (sender, situation, actions with a direction) and pressure signs, with exact quotes. Tested TypeScript (`src/lib/check/patterns.ts`, `decide.ts`) chooses every result, alert and next step. "Stop" from an AI-reported request needs both: code finds the exact quote in the message, **and** either the sender/situation matches the pattern or code finds the request's own words in that quote, in each supported language.
-2. **Never say "safe" and never show a scam percentage.** Exactly three results: `stop`, `check_first`, `nothing_found` ("We found no warning signs. That doesn't mean it's genuine.").
+2. **Never say "safe" and never show a scam percentage.** Exactly three results: `stop`, `check_first`, `nothing_found` ("We found no warning signs. That doesn't mean it's genuine."). One approved exception (Deev, 24 Dec): when part of a check didn't run and code found nothing, the answer is `incomplete` ("We couldn't finish this check."): neutral, no reasons, says what was and wasn't checked, offers "Try again" and "Ask someone I trust". Never "safe", never "no warning signs", never a warning without a reason.
 3. **Every signal shown needs an exact quote** that code finds in the original text. Otherwise drop it.
 4. **Everything submitted is untrusted.** AI calls get no tools and no secrets; output validated with zod. Text that tries to instruct the AI is itself a warning sign.
 5. **Never open a suspicious link.** RDAP for the domain and hashed Safe Browsing lookups only.

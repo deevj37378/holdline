@@ -92,11 +92,12 @@ export async function runCheck(
   // 3. Requests real organisations never make, found by code.
   // Rules read a folded copy, so invisible characters, look-alike letters and line breaks can't hide the words.
   const folded = foldForRules(all);
-  const broken = brokenRules(folded);
+  const unofficialLink = links.some((l) => linkLook(l).kind !== "official");
+  const broken = brokenRules(folded, unofficialLink);
   for (const b of broken) findings.push({ level: "stop", kind: "rule", quote: b.quote, ruleId: b.rule.id, reason: b.rule.reason, source: b.rule.source, by: "code" });
 
   // 4. Pressure signs found by code.
-  for (const s of codeSignals(folded, links.some((l) => linkLook(l).kind !== "official"))) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "code" });
+  for (const s of codeSignals(folded, unofficialLink)) findings.push({ level: "check_first", kind: "signal", quote: s.quote, signal: s.kind, by: "code" });
 
   // 5. Text that tries to instruct an AI.
   const inj = findInjection(all);

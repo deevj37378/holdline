@@ -198,9 +198,14 @@ const FTC_SECRET: Source = {
 
 /* ---------- Advice ---------- */
 
-export type Advice = "code" | "courier" | "pay_to_receive" | "safe_account" | "gift_or_crypto" | "remote" | "family_old_number" | "statement" | "new_friend" | "recovery" | "job" | "face_to_face" | "details";
+export type Advice = "code" | "courier" | "pay_to_receive" | "safe_account" | "gift_or_crypto" | "remote" | "family_old_number" | "statement" | "new_friend" | "recovery" | "job" | "face_to_face" | "details" | "delivery";
 
-export const ADVICE: Record<Advice, { title: string; detail: string }> = {
+/** `spoken`: the same advice for a call or a payment, where there is no message. */
+export const ADVICE: Record<Advice, { title: string; detail: string; spoken?: string }> = {
+  delivery: {
+    title: "Don't use the link to pay.",
+    detail: "Go to the delivery firm's own website or app yourself and type in your tracking number. If something is really owed, it will show there.",
+  },
   code: {
     title: "Don't give or type in the code.",
     detail: "Nobody genuine needs it, not even your bank. If you're worried about your account, open your bank's app or call the number on the back of your card.",
@@ -212,6 +217,7 @@ export const ADVICE: Record<Advice, { title: string; detail: string }> = {
   pay_to_receive: {
     title: "Don't pay anything to receive money.",
     detail: "Real prizes, refunds and payments don't ask you to pay a fee first. Don't reply or use the links in the message.",
+    spoken: "Real prizes, refunds and payments don't ask you to pay a fee first. Don't pay, and don't use any number or website they gave you.",
   },
   safe_account: {
     title: "Don't move your money.",
@@ -220,6 +226,7 @@ export const ADVICE: Record<Advice, { title: string; detail: string }> = {
   gift_or_crypto: {
     title: "Don't pay this way.",
     detail: "Real organisations don't ask to be paid in gift cards, crypto or money transfer services. Don't reply or use any link or number in the message.",
+    spoken: "Real organisations don't ask to be paid in gift cards, crypto or money transfer services. Don't pay, and don't use any number or website they gave you.",
   },
   remote: {
     title: "Don't install anything or let them see your screen.",
@@ -232,6 +239,7 @@ export const ADVICE: Record<Advice, { title: string; detail: string }> = {
   statement: {
     title: "Look at your real statement first.",
     detail: "Don't call the number or use the link in the message. Check your bank or card statement, or sign in to the company's own app or website yourself.",
+    spoken: "Don't use any number or website they gave you. Check your bank or card statement, or sign in to the company's own app or website yourself.",
   },
   new_friend: {
     title: "Be careful with new friends you've never met.",
@@ -252,6 +260,7 @@ export const ADVICE: Record<Advice, { title: string; detail: string }> = {
   details: {
     title: "Don't send personal details.",
     detail: "Contact the organisation using a number or website you found yourself, not the one in the message.",
+    spoken: "Contact the organisation using a number or website you found yourself, not one they gave you.",
   },
 };
 

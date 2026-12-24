@@ -5,7 +5,11 @@ import { randomUUID } from "node:crypto";
 test("a signed-out visitor sees nothing", async ({ page, request }) => {
   const id = randomUUID();
   await page.goto("/account");
-  await expect(page).toHaveURL(/\/start/);
+  await expect(page.getByText("You're not signed in on this device.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/Your checks|Who can see what|Delete my account/);
+  // Email forwarding is hidden when Resend isn't set up (it isn't in tests).
+  expect((await request.get("/email")).status()).toBe(404);
+  expect((await request.post("/api/email/inbound", { data: {} })).status()).toBe(404);
 
   expect((await request.get("/account/download")).status()).toBe(404);
 

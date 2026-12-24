@@ -91,7 +91,7 @@ test("two people: invite, accept, ask, answer without a refresh, and Is it reall
   await tap("To help someone who is in trouble");
   await tap("The person or company I'm paying");
   await tap("No website");
-  for (const ans of ["No", "No", "Yes", "Yes"]) {
+  for (const ans of ["No", "No", "No", "Yes", "Yes"]) {
     await expect(mum.locator("legend")).toBeVisible();
     await tap(ans);
   }

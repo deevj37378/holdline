@@ -120,7 +120,8 @@ try {
   // Part 2: the payment, then "Remind me in 1 hour" and close the app.
   await mum.goto("/pay");
   const options = ["Another account of my own", "A bank transfer", "To keep my money safe", "Someone who said they were from my bank, the police or the government", "No website", "Show me what HoldLine found"];
-  for (let i = 0; i < 18 && !(await mum.locator("#result-h").isVisible()); i++) {
+  const shown = () => mum.locator("#result-h").waitFor({ timeout: 800 }).then(() => true, () => false);
+  for (let i = 0; i < 18 && !(await shown()); i++) {
     let done = false;
     for (const name of options) {
       const btn = mum.getByRole("button", { name, exact: true }).first();

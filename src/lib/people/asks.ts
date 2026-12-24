@@ -25,7 +25,7 @@ export const ANSWER_WORDS: Record<Answer, string> = {
 /** What a trusted person sees. The holder's client sends it; it's checked and stored encrypted. */
 export const AskPayload = z.object({
   text: z.string().max(10_000),
-  result: z.enum(["stop", "check_first", "nothing_found"]),
+  result: z.enum(["stop", "check_first", "nothing_found", "incomplete"]),
   heading: z.string().max(200),
   reasons: z.array(z.object({ text: z.string().max(400), quote: z.string().max(600).nullable() })).max(5),
   action: z.object({ title: z.string().max(200), detail: z.string().max(600) }),

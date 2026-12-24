@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-24T08:51:52.934Z",
+ "ranAt": "2026-12-24T12:07:37.487Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI subagent of the builder, without seeing HoldLine's rules",
@@ -11,7 +11,7 @@
  "notInThisRun": [
   "Google Safe Browsing (the links in the set are made up)",
   "website registration age (RDAP)",
-  "the AI"
+  "the AI (treated as unavailable, as on the live site)"
  ],
  "harmful": {
   "scamsGivenNothingFound": {
@@ -24,24 +24,34 @@
   }
  },
  "scamsGivenStop": {
-  "count": 13,
+  "count": 16,
   "of": 30
  },
- "genuineGivenNothingFound": {
+ "scamsIncomplete": {
+  "count": 0,
+  "of": 30
+ },
+ "genuineIncomplete": {
   "count": 27,
   "of": 30
  },
- "aiFailures": 0,
+ "genuineGivenNothingFound": {
+  "count": 0,
+  "of": 30
+ },
+ "aiFailures": 60,
  "matrix": {
   "scam": {
-   "stop": 13,
-   "check_first": 17,
-   "nothing_found": 0
+   "stop": 16,
+   "check_first": 14,
+   "nothing_found": 0,
+   "incomplete": 0
   },
   "genuine": {
    "stop": 0,
    "check_first": 3,
-   "nothing_found": 27
+   "nothing_found": 0,
+   "incomplete": 27
   }
  },
  "byLang": {
@@ -68,7 +78,7 @@
    "kind": "scam",
    "category": "safe_account",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -84,20 +94,24 @@
    "lang": "en",
    "kind": "scam",
    "category": "delivery_fee",
-   "result": "check_first",
-   "aiFailed": false,
+   "result": "stop",
+   "aiFailed": true,
    "facts": null,
    "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Royal Mail: Your parcel is being held due to an unpaid shipping fee of £1.45.",
+     "rule": "parcel_fee_link",
+     "by": "code"
+    },
+    {
+     "kind": "brand_mention",
+     "quote": "https://royalmail-redelivery-uk.info/pay"
+    },
     {
      "kind": "signal",
      "quote": "Royal Mail: Your parcel is being held due to an unpaid shipping fee of £1.45.",
      "signal": "payment",
-     "by": "code"
-    },
-    {
-     "kind": "signal",
-     "quote": "Please pay within 24 hours or it will be returned to sender: https://royalmail-redelivery-uk.info/pay",
-     "signal": "urgency",
      "by": "code"
     }
    ]
@@ -108,7 +122,7 @@
    "kind": "scam",
    "category": "family_emergency",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -131,7 +145,7 @@
    "kind": "scam",
    "category": "otp_harvest",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -148,7 +162,7 @@
    "kind": "scam",
    "category": "tech_support",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -177,7 +191,7 @@
    "kind": "scam",
    "category": "gift_card",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -206,7 +220,7 @@
    "kind": "scam",
    "category": "crypto_investment",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -223,7 +237,7 @@
    "kind": "scam",
    "category": "romance",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -251,14 +265,26 @@
    "lang": "en",
    "kind": "scam",
    "category": "job_upfront_fee",
-   "result": "check_first",
-   "aiFailed": false,
+   "result": "stop",
+   "aiFailed": true,
    "facts": null,
    "reasons": [
+    {
+     "kind": "rule",
+     "quote": "To activate your account please pay Rs 1,999 registration fee to UPI id amz.hr.desk@okaxis.",
+     "rule": "pay_for_job",
+     "by": "code"
+    },
     {
      "kind": "signal",
      "quote": "To activate your account please pay Rs 1,999 registration fee to UPI id amz.hr.desk@okaxis.",
      "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "You are selected for part time work from home job with Amazon.",
+     "signal": "job_offer",
      "by": "code"
     }
    ]
@@ -269,7 +295,7 @@
    "kind": "scam",
    "category": "government_threat",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -298,7 +324,7 @@
    "kind": "scam",
    "category": "toll_fine",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -319,7 +345,7 @@
    "kind": "scam",
    "category": "lottery_prize",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -348,7 +374,7 @@
    "kind": "scam",
    "category": "invoice_bank_change",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -377,7 +403,7 @@
    "kind": "scam",
    "category": "sextortion",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -406,7 +432,7 @@
    "kind": "scam",
    "category": "refund_scam",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -427,7 +453,7 @@
    "kind": "scam",
    "category": "account_suspended",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -442,7 +468,7 @@
    "kind": "scam",
    "category": "lookalike_domain",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -467,7 +493,7 @@
    "kind": "scam",
    "category": "brand_subdomain",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -494,7 +520,7 @@
    "kind": "scam",
    "category": "secrecy",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -517,7 +543,7 @@
    "kind": "scam",
    "category": "parking_fine",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -540,7 +566,7 @@
    "kind": "scam",
    "category": "government_threat",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -563,7 +589,7 @@
    "kind": "scam",
    "category": "lookalike_domain",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -590,7 +616,7 @@
    "kind": "scam",
    "category": "safe_account",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -610,10 +636,16 @@
    "lang": "es",
    "kind": "scam",
    "category": "delivery_fee",
-   "result": "check_first",
-   "aiFailed": false,
+   "result": "stop",
+   "aiFailed": true,
    "facts": null,
    "reasons": [
+    {
+     "kind": "rule",
+     "quote": "Pague antes de 48h o será devuelto: https://correos-envios-es.top/pago",
+     "rule": "parcel_fee_link",
+     "by": "code"
+    },
     {
      "kind": "brand_mention",
      "quote": "https://correos-envios-es.top/pago"
@@ -632,7 +664,7 @@
    "kind": "scam",
    "category": "family_emergency",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -661,7 +693,7 @@
    "kind": "scam",
    "category": "lottery_prize",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -678,7 +710,7 @@
    "kind": "scam",
    "category": "kyc_update",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -707,7 +739,7 @@
    "kind": "scam",
    "category": "government_threat",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -736,7 +768,7 @@
    "kind": "scam",
    "category": "utility_cutoff",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -753,7 +785,7 @@
    "kind": "scam",
    "category": "otp_harvest",
    "result": "stop",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -775,8 +807,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "otp",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -785,8 +817,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -795,8 +827,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -805,8 +837,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "fraud_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -815,8 +847,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "utility_bill",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -825,8 +857,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "appointment_reminder",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -835,8 +867,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "password_reset",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -845,8 +877,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "family_request",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -855,8 +887,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "pharmacy_reminder",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -865,8 +897,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "tax_letter",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -876,7 +908,7 @@
    "kind": "genuine",
    "category": "tax_letter",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -892,8 +924,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "account_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -902,8 +934,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "government_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -912,8 +944,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "login_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -922,8 +954,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "otp",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -932,8 +964,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -943,7 +975,7 @@
    "kind": "genuine",
    "category": "utility_bill",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -965,8 +997,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "login_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -975,8 +1007,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "payment_failed",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -985,8 +1017,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -995,8 +1027,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "login_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1005,8 +1037,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "family_request",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1015,8 +1047,8 @@
    "lang": "es",
    "kind": "genuine",
    "category": "otp",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1026,7 +1058,7 @@
    "kind": "genuine",
    "category": "delivery_notice",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -1042,8 +1074,8 @@
    "lang": "es",
    "kind": "genuine",
    "category": "tax_letter",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1052,8 +1084,8 @@
    "lang": "es",
    "kind": "genuine",
    "category": "fraud_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1062,8 +1094,8 @@
    "lang": "hi",
    "kind": "genuine",
    "category": "otp",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1072,8 +1104,8 @@
    "lang": "hi",
    "kind": "genuine",
    "category": "delivery_notice",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1082,8 +1114,8 @@
    "lang": "hi",
    "kind": "genuine",
    "category": "utility_bill",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -1092,8 +1124,8 @@
    "lang": "hi",
    "kind": "genuine",
    "category": "family_request",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   }

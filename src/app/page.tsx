@@ -1,3 +1,4 @@
+import { emailForwardingOn } from "@/lib/email/inbound";
 import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 import { getSession } from "@/lib/auth";
 import { askPeopleFor } from "@/lib/people/repo";
@@ -16,7 +17,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             Your account and everything in it has been deleted.
           </p>
         )}
-        <Checker people={people} />
+        <Checker people={people} emailOn={emailForwardingOn()} />
       </main>
       <SiteFooter />
     </>

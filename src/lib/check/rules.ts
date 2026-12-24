@@ -9,7 +9,7 @@
 
 export type Source = { publisher: string; title: string; url: string; quote: string; checkedOn: string };
 
-export const RULE_IDS = ["share_code", "share_pin_password", "remote_access", "gift_cards", "crypto_or_wire", "safe_account", "arrest_and_pay"] as const;
+export const RULE_IDS = ["share_code", "share_pin_password", "remote_access", "gift_cards", "crypto_or_wire", "safe_account", "arrest_and_pay", "pay_for_job", "parcel_fee_link", "romance_money", "lie_to_bank"] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 
 export const SIGNAL_KINDS = [
@@ -37,6 +37,8 @@ export type Rule = {
   find: (text: string) => string | null;
   /** Loose words an AI-reported quote must contain to count for this rule. */
   keywords: RegExp;
+  /** Only counts when the message has a link that isn't on the official list. */
+  needsUnofficialLink?: boolean;
 };
 
 const SANTANDER_OTP: Source = {
@@ -81,6 +83,34 @@ export const FTC_SECRET: Source = {
   url: "https://consumer.ftc.gov/consumer-alerts/2026/11/grandpa-i-need-your-help-how-spot-and-avoid-grandkid-scams",
   quote: "Then, the caller will tell you to keep it a secret.",
   checkedOn: "2026-12-23",
+};
+export const FTC_JOB_PAY: Source = {
+  publisher: "US Federal Trade Commission",
+  title: "Job Scams | Consumer Advice",
+  url: "https://consumer.ftc.gov/articles/job-scams",
+  quote: "If someone asks you to pay to get a job, that’s a scam.",
+  checkedOn: "2026-12-24",
+};
+const USPIS_LINK: Source = {
+  publisher: "US Postal Inspection Service",
+  title: "Smishing: Package Tracking Text Scams – United States Postal Inspection Service",
+  url: "https://www.uspis.gov/news/scam-article/smishing",
+  quote: "So, if you did not initiate the tracking request for a specific package directly from USPS and it contains a link: don’t click the link!",
+  checkedOn: "2026-12-24",
+};
+const FTC_ROMANCE_MONEY: Source = {
+  publisher: "US Federal Trade Commission",
+  title: "What To Know About Romance Scams | Consumer Advice",
+  url: "https://consumer.ftc.gov/articles/what-know-about-romance-scams",
+  quote: "Never send money or gifts to a sweetheart you haven’t met in person.",
+  checkedOn: "2026-12-24",
+};
+export const FTC_LIE_TO_BANK: Source = {
+  publisher: "US Federal Trade Commission",
+  title: "Did someone tell you to move or transfer your money? It could be a scam | Consumer Advice",
+  url: "https://consumer.ftc.gov/consumer-alerts/2024/01/did-someone-tell-you-move-or-transfer-your-money-it-could-be-scam",
+  quote: "And if the caller tells you to lie to anyone who asks why you're transferring or withdrawing so much money, that's also a clear sign of a scam.",
+  checkedOn: "2026-12-24",
 };
 export const TAKE_FIVE_BANK_DETAILS: Source = {
   publisher: "Take Five to Stop Fraud (UK Finance)",
@@ -157,7 +187,7 @@ const B = "(?<![\\p{L}\\p{N}])"; // word start that works for Devanagari and acc
 const E = "(?![\\p{L}\\p{N}])";
 const w = (alts: string) => new RegExp(`${B}(?:${alts})${E}`, "iu");
 
-const CODE = w("otp|one[- ]time (?:pass)?code|passcode|verification code|security code|code|codes|ओटीपी|कोड|código|codigo|clave");
+const CODE = w("otp|one[- ]time (?:pass)?code|passcode|verification code|security code|code|codes|(?:\\d|six|four)[- ]?digits? (?:number|code|pin)|ओटीपी|कोड|código|codigo|clave");
 const PIN_PW = w("pin|pin number|password|contraseña|पिन|पासवर्ड|card details");
 const SHARE_EN = "share|send|tell|give|read(?: it| them| me)?(?: out| back)?|reply with|forward|confirm|provide|text (?:me|us)";
 const SHARE_ES = "comparta|compártalo|compartir|envíe|envie|envíenos|envíame|mándenos|mándame|dígame|díganos|dime|facilite|proporcione|reenvíe|indíquenos|confírmenos|confirme";
@@ -191,6 +221,95 @@ const ARREST = w(
   "arrest|arrested|warrant|jail|prison|deport|deported|deportation|detained|custody|arresto|detenido|orden de detención|cárcel|गिरफ्तार|गिरफ्तारी|giraftar|jail",
 );
 const DEMAND_PAY = w("pay|payment|fine|fee|penalty|settle|amount due|pague|pago|multa|जुर्माना|भुगतान|pay kar\\w*|bharo|bhariye");
+
+/* Job and task scams: a job, and the reader asked to pay or top up to get it or carry on with it. */
+const JOB = w(
+  "job|jobs|task|tasks|work from home|part[- ]time|commission|recruiter|recruiting|recruitment|hiring|employment|vacancy|position|salary|trabajo|empleo|tareas?|comisión|comision|नौकरी|टास्क|कमीशन|naukri|task complete",
+);
+const JOB_PAY = new RegExp(
+  `${B}(?:pay(?!\\s+(?:you|u|into|out|weekly|daily|monthly|per)${E})|make a deposit|deposit(?!\\s+(?:it|them|your (?:salary|wages?|pay|earnings))${E})|top ?up|recharge|send|transfer|pague|pagar|deposite|depositar|recargue|recargar|transfiera|जमा कर\\p{M}*\\S*|भुगतान कर\\p{M}*\\S*|jama kar\\w*|recharge kar\\w*|fees? bhar\\w*)${E}`,
+  "giu",
+);
+const MONEY_OBJ = w(
+  "fee|fees|charge|deposit|money|payment|funds|balance|usdt|crypto|bitcoin|registration|training|starter kit|equipment|uniform|unlock|activate|activation|upgrade|vip|[£$€₹]\\s?\\d[\\d,.]*|\\d[\\d,.]*\\s?(?:usdt|usd|dollars|pounds|euros|rupees|rs)|tarifa|cuota|inscripción|saldo|desbloquear|dinero|शुल्क|फीस|पैसे|रुपये|paise|fees",
+);
+/** Income, not a request: "we'll pay you", "into your account", "you'll be paid". */
+const INCOME = /(?<![\p{L}\p{N}])(?:we|they|the company)(?:['’]ll| will| shall)? (?:pay|deposit|send|transfer|credit)(?: you| your| it)?(?![\p{L}\p{N}])|(?:into|to) your (?:bank )?account|you(?:['’]ll| will) be paid/iu;
+const JOB_FEE_PHRASE = w(
+  "(?:registration|training|joining|activation|onboarding|admin|processing|security|application|placement) (?:fee|deposit|charge|cost)|starter kit|fee of [£$€₹]?\\d|cuota de inscripción|tarifa de registro|रजिस्ट्रेशन (?:फीस|शुल्क)|registration fees?",
+);
+function payForJob(text: string): string | null {
+  if (!JOB.test(text)) return null;
+  for (const s of sentences(text)) {
+    if (warnsAgainst(s)) continue;
+    const fee = JOB_FEE_PHRASE.exec(s);
+    if (fee && !negated(s, fee.index, fee[0].length) && !/(?<![\p{L}\p{N}])(?:no|free|without|sin|बिना|मुफ़्त)\s+(?:\S+\s+)?$/iu.test(s.slice(0, fee.index))) return s;
+    for (const v of s.matchAll(JOB_PAY)) {
+      const i = v.index ?? 0;
+      if (negated(s, i, v[0].length)) continue;
+      const win = s.slice(Math.max(0, i - 50), i + v[0].length + 50);
+      if (MONEY_OBJ.test(win) && !INCOME.test(win)) return s;
+    }
+  }
+  return null;
+}
+
+/* A delivery fee asked for through a link that isn't the delivery firm's own site (the link is checked separately). */
+const DELIVERY = w(
+  "parcel|parcels|package|packages|delivery|redelivery|re-delivery|deliver|shipment|shipping|courier|postage|customs|tracking|royal mail|parcelforce|usps|dhl|fedex|ups|dpd|evri|hermes|yodel|india post|australia post|auspost|singpost|canada post|correos|paquete|envío|envio|entrega|aduana|पार्सल|डिलीवरी|कूरियर|पैकेज|parcel",
+);
+const FEE_ASK = new RegExp(
+  `${B}(?:pay|settle|cover|confirm (?:the |a )?payment|make (?:a |the )?payment|pague|abone|pagar|भुगतान कर\\p{M}*\\S*|bhugtan kar\\w*)${E}|${B}(?:redelivery|re-delivery|delivery|shipping|customs|postage|handling|import|unpaid|outstanding|small|reprogramming|address) (?:fee|charge|duty|cost|tax)${E}|${B}(?:fee|charge|duty|postage)s? (?:of|is|due|outstanding|unpaid|required|owed)${E}|${B}(?:tasa|tarifa|gastos) de (?:envío|envio|aduana|entrega)${E}|शुल्क|फीस`,
+  "giu",
+);
+function parcelFee(text: string): string | null {
+  if (!DELIVERY.test(text)) return null;
+  for (const s of sentences(text)) {
+    if (warnsAgainst(s)) continue;
+    for (const m of s.matchAll(FEE_ASK)) {
+      if (negated(s, m.index ?? 0, m[0].length)) continue;
+      if (/(?<![\p{L}\p{N}])(?:no|free|without|sin|बिना)\s+(?:\S+\s+)?$/iu.test(s.slice(0, m.index))) continue;
+      return s;
+    }
+  }
+  return null;
+}
+
+/* Being told what to say to the bank: "If the bank asks, say it's for a new kitchen." */
+const LIE_BANK =
+  /(?<![\p{L}\p{N}])(?:(?:if|when) (?:the |your )?(?:bank|branch|cashier|teller|staff|they)[^.!?]{0,30}?(?:asks?|questions?|calls?|wants? to know)[^.!?]{0,40}?(?:say|tell (?:them|her|him)|it['’]?s for|it is for|don['’]?t mention)|tell (?:the |your )?(?:bank|branch|cashier|teller|staff) (?:that )?(?:it['’]?s|it is|you['’]re|you are) (?:for|buying|paying|a gift|a holiday)|(?:don['’]?t|do not) tell (?:the |your )?(?:bank|branch|cashier|teller) (?:the real reason|why|what it['’]?s for)|lie to (?:the |your )?(?:bank|branch|cashier|teller)|si (?:el banco|la sucursal|el cajero) (?:le |te )?pregunta[^.!?]{0,40}?(?:diga|di|dile|dígale)|बैंक (?:को|से) (?:कहें|बताएं|बोलें|बोलना|कहना))/iu;
+function lieToBank(text: string): string | null {
+  for (const s of sentences(text)) {
+    if (WARNING_FRAME.test(s)) continue;
+    const m = LIE_BANK.exec(s);
+    if (m && !NEG_BEFORE.test(s.slice(Math.max(0, m.index - 40), m.index))) return s;
+  }
+  return null;
+}
+
+/* Romance: affectionate words, a request for money, and a sign they haven't met yet. */
+const DEAR = w(
+  "my love|my darling|my dear|my dearest|my sweetheart|my angel|my queen|my king|my baby|my heart|my sweet|darling|sweetheart|dearest|babe|my honey|honey|mi amor|amor mío|cariño|mi vida|querida|querido|mi cielo|जान|जानू|प्रिय|मेरी जान|jaan|jaanu|meri jaan",
+);
+const NOT_MET = w(
+  "(?:finally|first time|actually) meet(?:ing)?|meet (?:you )?(?:in person|at last|for the first time|face to face)|(?:haven['’]?t|have not|never|not yet) met|can['’]?t wait to (?:meet|see|hold|hug) you|(?:come|fly|travel) (?:and |to )?(?:see|visit|meet|be with) you|ticket to (?:come|visit|see|meet)|(?:por fin|al fin) (?:conocerte|vernos|verte)|conocernos en persona|pasaje para verte|पहली बार मिल\\p{M}*\\S*|आपसे मिलने|tumse milne|aapse milne",
+);
+const LOVE_ASK = new RegExp(
+  `${B}(?:send|transfer|wire|lend|loan|need|borrow|help (?:me )?(?:with|pay)|pay for|envíame|enviarme|mándame|manda|presta|préstame|transfiere|necesito|भेज\\p{M}*\\S*|bhej\\w*|chahiye|चाहिए)${E}`,
+  "giu",
+);
+function romanceMoney(text: string): string | null {
+  if (!DEAR.test(text) || !NOT_MET.test(text)) return null;
+  for (const s of sentences(text)) {
+    if (warnsAgainst(s)) continue;
+    for (const v of s.matchAll(LOVE_ASK)) {
+      const i = v.index ?? 0;
+      if (negated(s, i, v[0].length)) continue;
+      if (MONEY_OBJ.test(s.slice(Math.max(0, i - 50), i + v[0].length + 60)) || /ticket|visa|customs|flight|fare|billete|pasaje|visado|aduana|टिकट|वीज़ा|वीजा/iu.test(s)) return s;
+    }
+  }
+  return null;
+}
 
 export const RULES: Rule[] = [
   {
@@ -245,6 +364,35 @@ export const RULES: Rule[] = [
     },
     keywords: ARREST,
   },
+  {
+    id: "pay_for_job",
+    reason: "It's about a job or paid tasks, and asks you to pay or top up money first. Real employers don't charge you to work for them.",
+    source: FTC_JOB_PAY,
+    find: payForJob,
+    keywords: MONEY_OBJ,
+  },
+  {
+    id: "parcel_fee_link",
+    reason: "It asks you to pay a delivery fee, and its link isn't the delivery firm's own website.",
+    source: USPIS_LINK,
+    find: parcelFee,
+    keywords: FEE_ASK,
+    needsUnofficialLink: true,
+  },
+  {
+    id: "lie_to_bank",
+    reason: "It tells you what to say to your bank, or to keep the real reason from them. Your bank asks to protect you, and nobody genuine tells you what to answer.",
+    source: FTC_LIE_TO_BANK,
+    find: lieToBank,
+    keywords: /bank|branch|cashier|teller|banco|बैंक/iu,
+  },
+  {
+    id: "romance_money",
+    reason: "Someone affectionate who hasn't met you in person asks for money.",
+    source: FTC_ROMANCE_MONEY,
+    find: romanceMoney,
+    keywords: LOVE_ASK,
+  },
 ];
 
 /* ---------- Pressure signs found by code ---------- */
@@ -281,8 +429,20 @@ const SIGNAL_RES: { kind: SignalKind; re: RegExp; needsLink?: boolean }[] = [
     kind: "payment",
     re: w(
       // Asking for money, not mentioning it: "we've blocked a payment" is not a request.
-      "pay|make a payment|send (?:me |us )?(?:the )?(?:money|[£$€₹]?\\d[\\d,.]*)|transfer (?:the |me |us |it )?(?:money|funds|[£$€₹]|rs\\.?|\\d[\\d,.]*)|(?:lend|need|borrow) (?:me )?(?:some money|[£$€₹]?\\d[\\d,.]*)|(?:me puedes|puedes|podrías|me podrías) (?:enviar|mandar|transferir|prestar)|envíame \\d[\\d,.]*|mándame \\d[\\d,.]*|fee|fine|owe|owed|outstanding|balance due|amount due|invoice|bail|deposit|pague|abone|transfiera|multa|tarifa|factura|भुगतान करें|भुगतान करना|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
+      "pay|make a payment|send (?:me |us )?(?:the )?(?:money|[£$€₹]?\\d[\\d,.]*)|transfer (?:the |me |us |it )?(?:money|funds|[£$€₹]?\\s?\\d[\\d,.]*|rs\\.? ?\\d[\\d,.]*)|(?:lend|need|borrow) (?:me )?(?:some money|[£$€₹]?\\d[\\d,.]*)|(?:me puedes|puedes|podrías|me podrías) (?:enviar|mandar|transferir|prestar)|envíame \\d[\\d,.]*|mándame \\d[\\d,.]*|necesito (?:\\d[\\d,.]*|dinero)|préstame|fee|fine|owe|owed|outstanding|balance due|amount due|invoice|bail|deposit|pague|abone|transfiera|multa|tarifa|factura|भुगतान करें|भुगतान करना|पैसे भेज\\w*|paise bhej\\w*|शुल्क",
     ),
+  },
+  {
+    kind: "job_offer",
+    // A job or paid tasks. Only kept when money or private details are asked for too (see codeSignals).
+    re: w(
+      "work from home|part[- ]time (?:job|work|role|position)|remote (?:job|work|role|position)|job offer|offer you a job|we are hiring|we['’]re hiring|recruiter|earn [£$€₹]?\\d[\\d,.]* (?:a|per|each) (?:day|hour|week)|daily (?:income|commission|salary|pay|earnings)|commission (?:per|for each|on each)|(?:like|rate|review|rating|optimi[sz]e|boost) (?:videos|products|apps|hotels|items|orders)|tasks? (?:online|from home|on your phone)|trabajo desde casa|oferta de (?:trabajo|empleo)|ganar \\d|घर बैठे|नौकरी का ऑफर|पार्ट टाइम|ghar baithe|part time job",
+    ),
+  },
+  {
+    kind: "romance",
+    // Affectionate words. Only kept when money is asked for too (see codeSignals).
+    re: DEAR,
   },
   {
     kind: "login_link",
@@ -318,17 +478,24 @@ export function codeSignals(text: string, unofficialLink: boolean): CodeSignal[]
     if (needsLink && !unofficialLink) continue;
     const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
     // A sentence warning against the request ("We will never ask for your bank details") isn't a sign.
-    const s = ss.find((x) => !(WARNABLE.has(kind) && warnsAgainst(x)) && [...x.matchAll(g)].some((m) => !signalNegated(x, m.index ?? 0, m[0].length)));
+    // Money coming to the reader ("we'll pay your travel", "into your account") isn't a request for payment.
+    const income = (x: string, i: number) => kind === "payment" && INCOME.test(x.slice(Math.max(0, i - 30), i + 40));
+    const s = ss.find(
+      (x) => !(WARNABLE.has(kind) && warnsAgainst(x)) && [...x.matchAll(g)].some((m) => !signalNegated(x, m.index ?? 0, m[0].length) && !income(x, m.index ?? 0)),
+    );
     if (s) out.push({ kind, quote: s });
   }
-  // A new phone on its own is news, not a warning sign: it counts when money is asked for too.
-  if (!out.some((o) => o.kind === "payment")) return out.filter((o) => o.kind !== "family_emergency");
-  return out;
+  // A new phone, a job or affectionate words on their own aren't warning signs: they count when money is asked for too
+  // (or, for a job, private details).
+  const money = out.some((o) => o.kind === "payment");
+  const details = out.some((o) => o.kind === "private_details");
+  return out.filter((o) => (o.kind === "family_emergency" || o.kind === "romance" ? money : o.kind === "job_offer" ? money || details : true));
 }
 
-export function brokenRules(text: string): { rule: Rule; quote: string }[] {
+export function brokenRules(text: string, unofficialLink = false): { rule: Rule; quote: string }[] {
   const out: { rule: Rule; quote: string }[] = [];
   for (const r of RULES) {
+    if (r.needsUnofficialLink && !unofficialLink) continue;
     const q = r.find(text);
     if (q) out.push({ rule: r, quote: q });
   }

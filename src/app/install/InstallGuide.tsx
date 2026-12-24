@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { APPLE_HOME_SCREEN, CHROME_INSTALL } from "@/lib/install-sources";
+import { qrMatrix, qrSvgPath } from "@/lib/qr";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type Kind = "iphone" | "android" | "other";
@@ -24,6 +25,29 @@ const Src = ({ s }: { s: { url: string; title: string; checkedOn: string } }) =>
     (checked {s.checkedOn})
   </p>
 );
+
+const originNow = () => window.location.origin;
+
+/** A QR code for this page, drawn by our own code: the address never goes to a QR service. */
+function InstallQr() {
+  const origin = useSyncExternalStore(noop, originNow, () => "");
+  if (!origin) return null;
+  const url = `${origin}/install`;
+  const { path, size } = qrSvgPath(qrMatrix(url));
+  return (
+    <section aria-labelledby="qr-h" className="card grid justify-items-start gap-3 p-5">
+      <h2 id="qr-h" className="text-[1.4rem] font-bold">On a computer? Open this page on your phone</h2>
+      <p>Point your phone&apos;s camera at this square. Tap the link that appears, then follow the steps for your phone.</p>
+      <svg role="img" aria-label={`QR code for ${url}`} viewBox={`0 0 ${size} ${size}`} width="232" height="232" shapeRendering="crispEdges" className="rounded bg-white">
+        <rect width={size} height={size} fill="#fff" />
+        <path d={path} fill="#000" />
+      </svg>
+      <p className="text-ink-soft">
+        Or type this into your phone&apos;s browser: <span className="font-mono">{url.replace(/^https?:\/\//, "")}</span>
+      </p>
+    </section>
+  );
+}
 
 /** Uses the browser's real install prompt where there is one; otherwise the official steps for that phone. */
 export function InstallGuide() {
@@ -100,7 +124,12 @@ export function InstallGuide() {
           <Src s={CHROME_INSTALL} />
         </section>
       )}
-      {kind === "other" && <p>Open this page on your phone to put HoldLine on it. On a computer, you can keep using it in the browser.</p>}
+      {kind === "other" && (
+        <>
+          <p>Open this page on your phone to put HoldLine on it. On a computer, you can keep using it in the browser.</p>
+          {!chosen && <InstallQr />}
+        </>
+      )}
     </div>
   );
 }

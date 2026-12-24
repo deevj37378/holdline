@@ -4,7 +4,7 @@ import { SiteHeader, SiteFooter } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
   title: "How it works",
-  description: "Four steps: what you show HoldLine, how it's checked, the three answers, and what to do next. And what HoldLine can't do.",
+  description: "Four steps: what you show HoldLine, how it's checked, the answers, and what to do next. And what HoldLine can't do.",
 };
 
 const STEPS: { title: string; body: React.ReactNode }[] = [
@@ -30,6 +30,7 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
   {
     title: "You get one of three answers",
     body: (
+      <>
       <ul className="mt-2 grid gap-2">
         <li>
           <strong>■ Stop.</strong> It asks for something real organisations say they never ask for.
@@ -41,6 +42,13 @@ const STEPS: { title: string; body: React.ReactNode }[] = [
           <strong>● No warning signs found.</strong> We found nothing. That doesn&apos;t mean it&apos;s genuine.
         </li>
       </ul>
+      <p className="mt-2">
+        <strong>◌ Not finished.</strong> Sometimes part of the check can&apos;t run: the AI is busy or has used its free allowance for the day, or Google&apos;s list doesn&apos;t
+        answer. If code found a warning sign anyway, you still get Stop or Check first. If it found nothing, we don&apos;t pretend that&apos;s good news: we say we couldn&apos;t
+        finish, list what was and wasn&apos;t checked, and offer to try again or to ask someone you trust. It&apos;s never a verdict, and never comes with a warning we
+        can&apos;t give a reason for.
+      </p>
+      </>
     ),
   },
   {

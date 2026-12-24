@@ -23,7 +23,7 @@ export type Purpose = (typeof PURPOSE)[number];
 export type Asker = (typeof ASKER)[number];
 export type Ynu = (typeof YNU)[number];
 
-export const FOLLOW_UPS = ["contactedFirst", "gaveDetails", "detailsChanged", "secret", "onPhone", "metInPerson"] as const;
+export const FOLLOW_UPS = ["contactedFirst", "gaveDetails", "detailsChanged", "secret", "lieToBank", "onPhone", "metInPerson"] as const;
 export type FollowUp = (typeof FOLLOW_UPS)[number];
 
 export type PayAnswers = {
@@ -78,12 +78,13 @@ export const FOLLOW_UP_QUESTIONS: Record<FollowUp, string> = {
   contactedFirst: "Did they get in touch with you first?",
   gaveDetails: "Did they give you the account details to pay into?",
   detailsChanged: "Have the account details changed recently, or are they different from last time?",
-  secret: "Did they ask you to keep it secret, or to tell your bank something that isn't true?",
+  secret: "Did they ask you to keep it secret?",
+  lieToBank: "Did they tell you what to say if your bank asks about it, or to give your bank a reason that isn't true?",
   onPhone: "Are they on the phone or messaging you right now?",
   metInPerson: "Have you met them in person?",
 };
 
-export const MAX_FOLLOW_UPS = 4;
+export const MAX_FOLLOW_UPS = 5;
 
 /**
  * The next follow-up, chosen from what's been answered so far, or null when done.
@@ -95,7 +96,8 @@ export function nextFollowUp(a: Partial<PayAnswers>): FollowUp | null {
   const transfer = a.method === "bank_transfer" || a.method === "payment_app" || a.method === "not_sure";
   const wanted: FollowUp[] = [];
   // Someone else wanted this payment: the strongest questions are about them.
-  if (a.asker !== "my_idea" && a.payee !== "own_account") wanted.push("onPhone", "secret");
+  if (a.asker !== "my_idea" && a.payee !== "own_account") wanted.push("onPhone", "secret", "lieToBank");
+  else if (a.asker !== "my_idea") wanted.push("secret", "lieToBank");
   else wanted.push("secret");
   if (a.payee === "met_online" || a.payee === "investment" || (a.payee === "not_sure" && a.asker !== "my_idea")) wanted.push("metInPerson");
   if (transfer && a.payee !== "own_account") {
@@ -195,7 +197,9 @@ export function payFindings(a: PayAnswers): Finding[] {
   if (a.purpose === "investment" && a.contactedFirst === "yes" && !hits.some((h) => h.pattern.id === "recovery_or_investment"))
     f.push({ level: "check_first", kind: "signal", quote: said("an investment, and they got in touch with you first"), signal: "investment", by: "code" });
   if (a.detailsChanged === "yes") f.push({ level: "check_first", kind: "signal", quote: said("the account details changed recently"), signal: "new_bank_details", by: "code" });
-  if (a.secret === "yes") f.push({ level: "check_first", kind: "signal", quote: said("they asked you to keep it secret, or to tell your bank something that isn't true"), signal: "secrecy", by: "code" });
+  if (a.secret === "yes") f.push({ level: "check_first", kind: "signal", quote: said("they asked you to keep it secret"), signal: "secrecy", by: "code" });
+  // Being coached on what to tell the bank is a scam, whoever it is (FTC).
+  if (a.lieToBank === "yes") f.push(rule("lie_to_bank", said("they told you what to say to your bank, or to give it a reason that isn't true")));
   if (a.onPhone === "yes" && someoneAsked)
     f.push({ level: "check_first", kind: "call", quote: "You said they're on the phone or messaging you now. People who stay on the line while you pay stop you checking with anyone else.", signal: "stay_on_line" });
   if (a.purpose === "fix_computer_or_account" && someoneAsked)

@@ -13,7 +13,7 @@ test("your account: history, who sees what, devices, download, and delete after 
   await tap("To keep my money safe");
   await tap("Someone who said they were from my bank, the police or the government");
   await tap("No website");
-  for (const a of ["No", "No", "No", "No"]) {
+  for (const a of ["No", "No", "No", "No", "No"]) {
     await expect(page.locator("legend")).toBeVisible();
     await tap(a);
   }
@@ -38,4 +38,14 @@ test("your account: history, who sees what, devices, download, and delete after 
   await page.getByRole("button", { name: "Delete everything now" }).click();
   await expect(page.getByText("Your account and everything in it has been deleted.")).toBeVisible();
   expect((await page.request.get("/account/download")).status()).toBe(404);
+});
+
+test("signed out, /account is its own 'Your account' page, not 'Start a case'", async ({ page }) => {
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your account");
+  await expect(page.getByText("You're not signed in on this device.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByText(/Start a case/i)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

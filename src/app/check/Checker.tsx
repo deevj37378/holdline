@@ -25,7 +25,18 @@ type Mode = "message" | "call";
 const noopSub = () => () => {};
 
 /** The home screen. Nothing typed or attached is saved; it goes to the server once, for this check. */
-export function Checker({ initialText = "", initialFiles = [], people = [] }: { initialText?: string; initialFiles?: File[]; people?: AskPerson[] }) {
+export function Checker({
+  initialText = "",
+  initialFiles = [],
+  people = [],
+  emailOn = false,
+}: {
+  initialText?: string;
+  initialFiles?: File[];
+  people?: AskPerson[];
+  /** Email forwarding is set up (Resend keys present). */
+  emailOn?: boolean;
+}) {
   const [mode, setMode] = useState<Mode>("message");
   const [text, setText] = useState(initialText);
   const [files, setFiles] = useState<File[]>(initialFiles);
@@ -61,6 +72,20 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
     } else setError(r.error);
   }
 
+  /** "Try again" on an unfinished check: the same words and pictures, checked again. */
+  function retry() {
+    const fd = new FormData();
+    fd.set("text", text);
+    for (const f of files) fd.append("screenshots", f);
+    start(async () => {
+      try {
+        done(await checkMessageAction(fd));
+      } catch {
+        setError(navigator.onLine ? "The check didn't finish. Please try again." : "You're offline, so nothing could be checked. Try again when you're connected.");
+      }
+    });
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -80,7 +105,12 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
   if (view)
     return (
       <div className="grid gap-6">
-        <ResultView view={view} headingRef={headingRef} />
+        <ResultView view={view} headingRef={headingRef} onRetry={mode === "call" ? undefined : retry} retrying={pending} />
+        {error && (
+          <p role="alert" className="font-semibold text-danger">
+            {t(error)}
+          </p>
+        )}
         {alerted.length > 0 && (
           <p role="status" className="card p-4">
             {alerted.map((a) => `${a.name}: ${t(a.status === "sent" ? "told that this said Stop" : a.status === "no_device" ? "couldn't be told (alerts aren't on for them)" : "the alert didn't go through")}`).join(". ")}.
@@ -244,6 +274,11 @@ export function Checker({ initialText = "", initialFiles = [], people = [] }: { 
             </p>
           </div>
         </details>
+        {emailOn && (
+          <Link href="/email" className="inline-flex min-h-12 items-center font-semibold">
+            {t("Forward an email to HoldLine →")}
+          </Link>
+        )}
         <Link href="/install" className="inline-flex min-h-12 items-center font-semibold">
           {t("Put HoldLine on your phone →")}
         </Link>

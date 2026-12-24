@@ -633,3 +633,38 @@ export const protectProgress = pgTable("protect_progress", {
   lastCheckInAt: timestamp("last_check_in_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** "Forward an email": each person's private random address on the Resend receiving domain. Replaceable. */
+export const emailAddress = pgTable("email_address", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** The result of a forwarded email: never the email itself, its subject or who sent it. */
+export const emailCheck = pgTable(
+  "email_check",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    result: text("result").notNull(),
+    /** HoldLine's own words for each reason (no quotes from the email). */
+    reasons: jsonb("reasons").$type<string[]>().notNull(),
+    /** Looked like a payment alert from a bank: asks "Did you mean to make this payment?". */
+    paymentAlert: boolean("payment_alert").notNull().default(false),
+    /** "yes" | "no" once answered. */
+    meant: text("meant"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("email_check_user_idx").on(t.userId)],
+);
+
+/** Webhook deliveries already handled (Svix message ids), so a replayed request does nothing. */
+export const webhookSeen = pgTable("webhook_seen", {
+  id: text("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

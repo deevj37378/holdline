@@ -12,7 +12,7 @@ const off = async (): Promise<AiOutcome> => ({ ran: false, reason: "off" });
 const deps = { ai: off, safeBrowsing: "skip" as const, rdap: "skip" as const };
 const rules = (t: string) => brokenRules(t).map((r) => r.rule.id);
 
-describe("decide: exactly three results, chosen by rule", () => {
+describe("decide: three results (and 'couldn't finish'), chosen by rule", () => {
   const sig: Finding = { level: "check_first", kind: "signal", quote: "today", signal: "urgency", by: "code" };
   const stop: Finding = { level: "stop", kind: "dangerous_link", quote: "x.top", threat: "SOCIAL_ENGINEERING" };
   it("nothing found only when every check ran and found nothing", () => {
@@ -20,9 +20,15 @@ describe("decide: exactly three results, chosen by rule", () => {
     expect(d.result).toBe("nothing_found");
     expect(d.heading).toBe("We found no warning signs. That doesn't mean it's genuine.");
   });
-  it("a failed check turns nothing-found into check first, and says so", () => {
+  it("a failed check with nothing found is 'couldn't finish', never a warning or 'no warning signs'", () => {
     const d = decide([], [{ id: "a", label: "a", status: "failed" }]);
-    expect(d).toMatchObject({ result: "check_first", couldntCheckAll: true });
+    expect(d).toMatchObject({ result: "incomplete", couldntCheckAll: true, reasons: [] });
+    expect(d.heading).toBe("We couldn't finish this check.");
+    expect(d.heading).not.toMatch(/warning|safe|genuine/i);
+  });
+  it("a failed check doesn't hide what code did find", () => {
+    expect(decide([sig], [{ id: "a", label: "a", status: "failed" }]).result).toBe("check_first");
+    expect(decide([stop], [{ id: "a", label: "a", status: "failed" }]).result).toBe("stop");
   });
   it("any stop finding wins, and comes first", () => {
     const d = decide([sig, stop], []);
@@ -149,7 +155,7 @@ describe("runCheck", () => {
       { text: "Your parcel is waiting: evri.com/track", hasImages: false },
       { ai: async () => ({ ran: false, reason: "not_configured" }), safeBrowsing: null, rdap: null },
     );
-    expect(d).toMatchObject({ result: "check_first", couldntCheckAll: true });
+    expect(d).toMatchObject({ result: "incomplete", couldntCheckAll: true, reasons: [] });
   });
   it("an AI quote that isn't in the message is ignored", async () => {
     const ai = async (): Promise<AiOutcome> => ({
@@ -240,7 +246,60 @@ describe("a busy shared connection", () => {
       { ai: async () => ({ ran: false, reason: "busy" }), safeBrowsing: "skip", rdap: "skip" },
     );
     const v = present(d);
-    expect(v.reasons.some((r) => r.text.includes("We didn't use the AI for this check"))).toBe(true);
+    expect(v.result).toBe("incomplete");
+    // The explanation is a note, not a reason: a reason is something wrong with the message.
+    expect(v.reasons).toEqual([]);
+    expect(v.notes.some((n) => n.includes("We didn't use the AI for this check"))).toBe(true);
+    expect(v.heading).not.toMatch(/no warning signs|safe/i);
     expect(v.checks.find((c) => c.id === "ai")?.status).toBe("failed");
+  });
+});
+
+describe("job, parcel-fee and romance requests, found by code (no AI)", () => {
+  const unavailable = async (): Promise<AiOutcome> => ({ ran: false, reason: "allowance" });
+  const noAi = { ai: unavailable, safeBrowsing: "skip" as const, rdap: "skip" as const };
+  const result = async (t: string) => (await runCheck({ text: t, hasImages: false }, noAi)).result;
+  const scams: [string, string][] = [
+    ["pay_for_job", "Part-time job from home: like videos and earn £150 a day. To unlock the next set of tasks you need to deposit 100 USDT."],
+    ["pay_for_job", "Your commission is ready but your balance is negative. Please top up £80 to complete the tasks and withdraw."],
+    ["pay_for_job", "Congratulations, you got the job! There's a £45 registration fee for the training before you start."],
+    ["pay_for_job", "Trabajo desde casa con comisión diaria. Para desbloquear las tareas tiene que depositar 50 USDT."],
+    ["parcel_fee_link", "Test Post: your parcel is on hold. Pay the £1.99 redelivery fee today: testpost-redelivery-fee.com/pay"],
+    ["parcel_fee_link", "USPS: The package has a small unpaid customs duty. Settle it here https://usps-track-parcel.top/fee"],
+    ["romance_money", "My darling, I can't wait to finally meet you. Customs are holding my bag, I need you to send $2,500 so I can fly to see you."],
+    ["romance_money", "Sweetheart, the hospital won't treat me until I pay. Can you transfer £900? Then I can come and be with you at last."],
+  ];
+  for (const [id, t] of scams)
+    it(`${id}: ${t.slice(0, 50)}…`, async () => {
+      const r = await runCheck({ text: t, hasImages: false }, noAi);
+      expect(r.result).toBe("stop");
+      expect(r.reasons.some((x) => x.kind === "rule" && x.ruleId === id && t.includes(x.quote))).toBe(true);
+    });
+  it("a delivery fee on the firm's own site isn't Stop", async () => {
+    expect(await result("Royal Mail: there's a £1.99 fee to pay on your parcel. Pay it at royalmail.com/fee")).not.toBe("stop");
+  });
+  // Genuine messages: none of these may get a warning (code finds nothing, and the AI is unavailable here).
+  const genuine = [
+    "Hi Mrs Patel, thanks for applying. Your interview is on Monday at 10am. Please bring your passport. We'll pay your travel expenses.",
+    "Your salary for December has been paid into your account.",
+    "We will deposit your first wages into your bank account on Friday.",
+    "Royal Mail: we tried to deliver your parcel today. Rearrange delivery at royalmail.com/redelivery",
+    "DPD: your parcel will arrive between 10:00 and 11:00. Track it at dpd.co.uk",
+    "FedEx: your package is out for delivery today. Track it at fedex.com",
+    "Your Amazon order has been dispatched. Delivery is free.",
+    "Love you darling, see you at dinner. Can you pick up bread?",
+    "Hi Grandma! The kids can't wait to see you at Christmas. Love you, darling.",
+    "Mum, there's no fee for the school trip, they changed it.",
+    "The task for this week: please send the minutes to the committee.",
+    "We're hiring at the garden centre! Ask at the till if you'd like a part-time job.",
+    "Mi amor, llego a casa a las ocho. ¿Compras pan?",
+    "There's no registration fee for the volunteer job, just come along on Saturday.",
+  ];
+  for (const t of genuine)
+    it(`genuine, no warning: ${t.slice(0, 50)}…`, async () => {
+      expect(await result(t)).toBe("incomplete");
+    });
+  it("a partner asking for money is Check first, not Stop", async () => {
+    expect(await result("Darling, can you transfer £40 to my account for the electric bill? I'll pay you back tonight.")).toBe("check_first");
   });
 });

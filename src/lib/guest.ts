@@ -31,6 +31,8 @@ export const GUEST_OWNED_COLUMNS: { table: string; column: string }[] = [
   { table: "check_history", column: "user_id" },
   { table: "reminder", column: "user_id" },
   { table: "protect_progress", column: "user_id" },
+  { table: "email_address", column: "user_id" },
+  { table: "email_check", column: "user_id" },
 ];
 
 export async function transferGuestData(fromUserId: string, toUserId: string) {
@@ -50,6 +52,8 @@ export async function transferGuestData(fromUserId: string, toUserId: string) {
         (holder_id = ${fromUserId} and contact_id = ${toUserId}) or (holder_id = ${toUserId} and contact_id = ${fromUserId}))`);
     // One "Protect me" record per person: the account's own wins.
     await tx.execute(sql`delete from protect_progress g where g.user_id = ${fromUserId} and exists (select 1 from protect_progress m where m.user_id = ${toUserId})`);
+    // One forwarding address per person: if the account already has one, it keeps it.
+    await tx.execute(sql`delete from email_address g where g.user_id = ${fromUserId} and exists (select 1 from email_address m where m.user_id = ${toUserId})`);
     for (const t of GUEST_OWNED_COLUMNS) {
       await tx.execute(
         sql`update ${sql.identifier(t.table)} set ${sql.identifier(t.column)} = ${toUserId} where ${sql.identifier(t.column)} = ${fromUserId}`,

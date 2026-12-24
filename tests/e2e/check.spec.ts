@@ -34,10 +34,13 @@ test("a real bank code message isn't Stop, and says what couldn't be checked", a
   const h = page.locator("#result-h");
   await expect(h).toBeVisible();
   await expect(h).not.toHaveText(/Stop/);
-  // No AI is connected in tests, so it must say so rather than claim nothing was found.
-  await expect(h).toHaveText("Check another way first. We couldn't check everything.");
-  await page.getByText("What we checked and couldn't check").click();
-  await expect(page.getByText("Some of our checks didn't run, so this answer is less certain.", { exact: false })).toBeVisible();
+  // No AI is connected in tests, and code found nothing: it says it couldn't finish. Never "no warning signs",
+  // never a warning without a reason, and it offers to try again.
+  await expect(h).toHaveText("We couldn't finish this check.");
+  await expect(page.getByText("No warning signs", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Some of our checks didn't run. The ones that did found nothing", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("Not sure? Ask someone you trust").first()).toBeVisible();
   await expect(page.getByText(/Not checked: We didn't check this today/).first()).toBeVisible();
   await page.screenshot({ path: shot("check-partial", info.project.name), fullPage: true });
 });
@@ -71,8 +74,7 @@ test("a screenshot without the image AI says it couldn't be read", async ({ page
   await page.locator("input[type=file][accept^=image]").setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: png });
   await expect(page.getByText("1 picture added.")).toBeVisible();
   await page.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(page.locator("#result-h")).toHaveText(/We couldn't check everything/);
-  await page.getByText("What we checked and couldn't check").click();
+  await expect(page.locator("#result-h")).toHaveText("We couldn't finish this check.");
   await expect(page.getByText("We couldn't read your picture. Please type or paste the words from it, then check again.")).toBeVisible();
 });
 
@@ -80,7 +82,7 @@ test("evidence page leads with the least flattering numbers, says who wrote each
   await page.goto("/evidence");
   const h2s = await page.locator("main h2").allInnerTexts();
   expect(h2s[0]).toBe("The least flattering numbers first");
-  await expect(page.getByText(/Without the AI, code missed \d+ of \d+ scams/)).toBeVisible();
+  await expect(page.getByText(/Without the AI, code couldn't decide on \d+ of \d+ scams/)).toBeVisible();
   await expect(page.getByText(/10-second limit for \d+ of \d+ messages/)).toBeVisible();
   await expect(page.getByRole("cell", { name: "Not supplied yet, so not run" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "1. The harmful mistakes" })).toBeVisible();

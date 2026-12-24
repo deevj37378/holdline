@@ -3,14 +3,16 @@ import type { Advice, PatternId } from "./patterns";
 
 /**
  * The one place a check's result is chosen. Pure and tested.
- * Exactly three results. Never "safe", never a score.
+ * Three results, never "safe", never a score. One approved exception (Deev, 24 Dec): when part of the check
+ * didn't run and code found nothing, the answer is "incomplete": not a verdict, and never a warning without a reason.
  */
-export type Result = "stop" | "check_first" | "nothing_found";
+export type Result = "stop" | "check_first" | "nothing_found" | "incomplete";
 
 export const HEADINGS: Record<Result, string> = {
   stop: "Stop. Don't click, pay or reply.",
   check_first: "Check another way first.",
   nothing_found: "We found no warning signs. That doesn't mean it's genuine.",
+  incomplete: "We couldn't finish this check.",
 };
 export const COULDNT_CHECK_ALL = "We couldn't check everything";
 
@@ -56,6 +58,9 @@ const RULE_ADVICE: Record<string, Advice> = {
   gift_cards: "gift_or_crypto",
   crypto_or_wire: "gift_or_crypto",
   remote_access: "remote",
+  pay_for_job: "job",
+  parcel_fee_link: "delivery",
+  romance_money: "new_friend",
 };
 
 /** Plain-language order: the most decisive reasons first. */
@@ -79,7 +84,8 @@ export function decide(findings: Finding[], checks: CheckLog[]): Decision {
   const failed = checks.some((c) => c.status === "failed");
   const anyStop = findings.some((f) => f.level === "stop");
   const anyCheck = findings.length > 0;
-  const result: Result = anyStop ? "stop" : anyCheck || failed ? "check_first" : "nothing_found";
+  // Something found decides. Nothing found but part of the check didn't run: we can't say either way.
+  const result: Result = anyStop ? "stop" : anyCheck ? "check_first" : failed ? "incomplete" : "nothing_found";
 
   // One reason per kind of thing (and per rule/signal), most decisive first, at most three.
   const seen = new Set<string>();

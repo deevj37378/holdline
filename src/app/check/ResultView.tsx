@@ -12,9 +12,11 @@ const LOOK = {
   stop: { box: "border-danger bg-danger-bg", ink: "text-danger", shape: "octagon", word: "Stop" },
   check_first: { box: "border-differ bg-differ-bg", ink: "text-differ", shape: "triangle", word: "Check first" },
   nothing_found: { box: "border-line bg-surface", ink: "text-ink", shape: "circle", word: "No warning signs found" },
+  // Not a verdict: neutral, and never the circle used for no warning signs.
+  incomplete: { box: "border-dashed border-line bg-surface", ink: "text-ink", shape: "gap", word: "Not finished" },
 } as const;
 
-function Shape({ kind }: { kind: "octagon" | "triangle" | "circle" }) {
+function Shape({ kind }: { kind: "octagon" | "triangle" | "circle" | "gap" }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 48 48" className="h-12 w-12 shrink-0" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinejoin="round">
       {kind === "octagon" && (
@@ -29,6 +31,12 @@ function Shape({ kind }: { kind: "octagon" | "triangle" | "circle" }) {
           <path d="M24 19v11M24 36v.5" />
         </>
       )}
+      {kind === "gap" && (
+        <>
+          <path d="M24 5a19 19 0 0 1 19 19M43 24a19 19 0 0 1-19 19M24 43A19 19 0 0 1 5 24" />
+          <path d="M18 24h.5M24 24h.5M30 24h.5" />
+        </>
+      )}
       {kind === "circle" && (
         <>
           <circle cx="24" cy="24" r="19" />
@@ -41,7 +49,7 @@ function Shape({ kind }: { kind: "octagon" | "triangle" | "circle" }) {
 
 const STATUS_WORD = { found: "Found something", nothing: "Nothing found", failed: "Not checked", skipped: "Didn't apply" } as const;
 
-export function ResultView({ view, headingRef }: { view: CheckView; headingRef?: React.Ref<HTMLHeadingElement> }) {
+export function ResultView({ view, headingRef, onRetry, retrying }: { view: CheckView; headingRef?: React.Ref<HTMLHeadingElement>; onRetry?: () => void; retrying?: boolean }) {
   const look = LOOK[view.result];
   const t = useT();
   const canSpeak = useSyncExternalStore(noop, () => "speechSynthesis" in window, () => false);
@@ -116,6 +124,16 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
             ))}
           </ul>
         )}
+        {view.notes.map((n, i) => (
+          <p key={i} className="mt-3">
+            {n}
+          </p>
+        ))}
+        {view.result === "incomplete" && onRetry && (
+          <button type="button" className="btn btn-primary btn-big mt-4" onClick={onRetry} disabled={retrying}>
+            {retrying ? t("Checking…") : t("Try again")}
+          </button>
+        )}
         {view.fromScreenshot && <p className="mt-3 text-ink-soft">{t("We read the words in your picture automatically, so a quote may differ slightly from it.")}</p>}
       </div>
 
@@ -135,7 +153,7 @@ export function ResultView({ view, headingRef }: { view: CheckView; headingRef?:
         </p>
       )}
 
-      <details className="fold card p-5">
+      <details className="fold card p-5" open={view.result === "incomplete" || undefined}>
         <summary className="text-[1.2rem] font-bold">{t("What we checked and couldn't check")}</summary>
         <ul className="mt-3 grid gap-2">
           {view.checks.map((c) => (

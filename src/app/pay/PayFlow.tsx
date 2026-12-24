@@ -14,6 +14,7 @@ import {
   ASKER,
   ASKER_LABELS,
   FOLLOW_UP_QUESTIONS,
+  FOLLOW_UPS,
   METHOD,
   METHOD_LABELS,
   nextFollowUp,
@@ -245,7 +246,7 @@ export function PayFlow({ people, vapidKey }: { people: AskPerson[]; vapidKey: s
           </fieldset>
         </form>
       )}
-      {(["contactedFirst", "gaveDetails", "detailsChanged", "secret", "onPhone", "metInPerson"] as FollowUp[]).includes(step as FollowUp) && ynu(step as FollowUp)}
+      {(FOLLOW_UPS as readonly FollowUp[]).includes(step as FollowUp) && ynu(step as FollowUp)}
 
       {pending && <p role="status">{t("Checking your answers…")}</p>}
       {error && (

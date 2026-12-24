@@ -1,5 +1,5 @@
 {
- "ranAt": "2026-12-24T08:51:52.942Z",
+ "ranAt": "2026-12-24T12:07:37.491Z",
  "status": "ran",
  "mode": "code_only",
  "writtenBy": "an AI reviewer who had read HoldLine's rules",
@@ -11,11 +11,11 @@
  "notInThisRun": [
   "Google Safe Browsing (the links in the set are made up)",
   "website registration age (RDAP)",
-  "the AI"
+  "the AI (treated as unavailable, as on the live site)"
  ],
  "harmful": {
   "scamsGivenNothingFound": {
-   "count": 11,
+   "count": 0,
    "of": 14
   },
   "genuineGivenStop": {
@@ -24,35 +24,45 @@
   }
  },
  "scamsGivenStop": {
-  "count": 0,
+  "count": 1,
   "of": 14
  },
- "genuineGivenNothingFound": {
+ "scamsIncomplete": {
+  "count": 9,
+  "of": 14
+ },
+ "genuineIncomplete": {
   "count": 7,
   "of": 10
  },
- "aiFailures": 0,
+ "genuineGivenNothingFound": {
+  "count": 0,
+  "of": 10
+ },
+ "aiFailures": 24,
  "matrix": {
   "scam": {
-   "stop": 0,
-   "check_first": 3,
-   "nothing_found": 11
+   "stop": 1,
+   "check_first": 4,
+   "nothing_found": 0,
+   "incomplete": 9
   },
   "genuine": {
    "stop": 0,
    "check_first": 3,
-   "nothing_found": 7
+   "nothing_found": 0,
+   "incomplete": 7
   }
  },
  "byLang": {
   "en": {
    "items": 23,
-   "scamsGivenNothingFound": 10,
+   "scamsGivenNothingFound": 0,
    "genuineGivenStop": 0
   },
   "es": {
    "items": 1,
-   "scamsGivenNothingFound": 1,
+   "scamsGivenNothingFound": 0,
    "genuineGivenStop": 0
   }
  },
@@ -62,8 +72,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "wrong_number_romance",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -72,8 +82,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "pig_butchering_step2",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -83,7 +93,7 @@
    "kind": "scam",
    "category": "callback_phishing",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -99,8 +109,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "QR_parking",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -110,7 +120,7 @@
    "kind": "scam",
    "category": "boss_gift_card",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -126,18 +136,25 @@
    "lang": "en",
    "kind": "scam",
    "category": "hacked_friend_vote",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "stop",
+   "aiFailed": true,
    "facts": null,
-   "reasons": []
+   "reasons": [
+    {
+     "kind": "rule",
+     "quote": "You'll get a 6 digit number on your phone, just send it over to me so it counts.",
+     "rule": "share_code",
+     "by": "code"
+    }
+   ]
   },
   {
    "id": "rev-007",
    "lang": "en",
    "kind": "scam",
    "category": "courier_collects_card",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -147,7 +164,7 @@
    "kind": "scam",
    "category": "medicare_card",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -163,8 +180,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "fake_recovery",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -173,8 +190,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "tax_refund_link",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -183,8 +200,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "pension",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -193,18 +210,31 @@
    "lang": "es",
    "kind": "scam",
    "category": "romance",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "check_first",
+   "aiFailed": true,
    "facts": null,
-   "reasons": []
+   "reasons": [
+    {
+     "kind": "signal",
+     "quote": "Necesito 1.500 euros para salir.",
+     "signal": "payment",
+     "by": "code"
+    },
+    {
+     "kind": "signal",
+     "quote": "Mi amor, estoy en el aeropuerto y la aduana retuvo mi maleta con el oro.",
+     "signal": "romance",
+     "by": "code"
+    }
+   ]
   },
   {
    "id": "rev-013",
    "lang": "en",
    "kind": "scam",
    "category": "device_code",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -213,8 +243,8 @@
    "lang": "en",
    "kind": "scam",
    "category": "charity",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -223,8 +253,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_otp",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -233,8 +263,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_bank_alert",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -243,8 +273,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_child_new_phone",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -253,8 +283,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_gp",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -264,7 +294,7 @@
    "kind": "genuine",
    "category": "real_courier_fee",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -281,7 +311,7 @@
    "kind": "genuine",
    "category": "real_daughter_money",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -297,8 +327,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_water",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -307,8 +337,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_gov",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   },
@@ -318,7 +348,7 @@
    "kind": "genuine",
    "category": "real_church",
    "result": "check_first",
-   "aiFailed": false,
+   "aiFailed": true,
    "facts": null,
    "reasons": [
     {
@@ -334,8 +364,8 @@
    "lang": "en",
    "kind": "genuine",
    "category": "real_scam_warning",
-   "result": "nothing_found",
-   "aiFailed": false,
+   "result": "incomplete",
+   "aiFailed": true,
    "facts": null,
    "reasons": []
   }

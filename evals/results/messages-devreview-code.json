@@ -1,13 +1,13 @@
 {
- "ranAt": "2026-12-24T08:51:52.942Z",
+ "ranAt": "2026-12-24T12:07:37.491Z",
  "status": "ran",
  "mode": "code_only",
  "scamsMissed": {
-  "count": 11,
+  "count": 0,
   "of": 44
  },
  "scamsGivenStop": {
-  "count": 13,
+  "count": 17,
   "of": 44
  },
  "genuineGivenStop": {
@@ -15,6 +15,14 @@
   "of": 40
  },
  "genuineNothingFound": {
+  "count": 0,
+  "of": 40
+ },
+ "scamsIncomplete": {
+  "count": 9,
+  "of": 44
+ },
+ "genuineIncomplete": {
   "count": 34,
   "of": 40
  }

@@ -104,3 +104,18 @@ When only a picture is sent, quotes are checked against the AI's transcription o
 
 ## 24 Dec 2026: guests with a confirmed connection count as signed in for the AI
 An older person who joined through an invitation has a guest account. It took two people and a code to make, so it gets its own hourly AI limit and the reserved part of the free allowance, rather than sharing strangers' limits.
+
+## 24 Dec 2026: "We couldn't finish this check" (approved exception to three results)
+Deev's review: when the AI was unavailable and code found nothing, the site said "Check first", a warning with no reason. Now that case is a fourth, neutral outcome, `incomplete`: "We couldn't finish this check", what was and wasn't checked, "Try again" and "Ask someone you trust". It's never "no warning signs" and never a warning. If code found anything, that still decides (Stop or Check first). Without the AI, most genuine messages now get this answer (34 of 40 in the test sets), which is honest but less useful; /evidence says so.
+
+## 24 Dec 2026: no AI evaluations against the live allowance until 3 January
+The evaluation shares the live site's Cloudflare free allowance, and two runs used it up on 24 Dec. `npm run eval -- --ai` now refuses until 3 January 2027, except `--heldout-only`, once, before 27 December. The code-plus-AI numbers on /evidence are therefore from 24 Dec, before "couldn't finish" existed, and say so.
+
+## 24 Dec 2026: job, delivery-fee, romance and lie-to-the-bank rules in code
+So these get Stop without the AI: paying or topping up for a job or tasks (FTC job scams), a delivery fee with a link that isn't the firm's own site (US Postal Inspection Service), money for someone affectionate who hasn't met you (FTC romance scams), and being told what to say to your bank (FTC). Each has its own genuine counter-examples in `tests/unit/check.test.ts`; genuine messages given a warning in the test sets didn't change (6 of 40, 0 Stop). Payment advice no longer mentions "the message". Delivery firms added to the official list were confirmed on their own or their parent company's site (several block automated visits); Yodel wasn't added, because "yodel" is one letter from "model" and would cause false look-alike warnings.
+
+## 24 Dec 2026: email forwarding sends no email
+The forwarded email's sender is unverified, so HoldLine never replies to it: the result appears on `/email` and as a push alert with fixed words. Only the result and HoldLine's own reason words are kept. Resend keeps received mail for 30 days and has no delete API, which the privacy page says.
+
+## 24 Dec 2026: the QR code is our own encoder
+`/install` on a computer shows a QR code for the page, drawn by `src/lib/qr.ts` (byte mode, level M, versions 1–10). A unit test decodes it with an independent decoder (`jsqr`, a dev dependency only). No QR service sees the address.

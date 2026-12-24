@@ -31,3 +31,17 @@ test("an email file is read on the phone into the box, then checked", async ({ p
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.locator("#result-h")).toHaveText(/Stop/);
 });
+
+test("on a computer, /install shows a QR code for the page, drawn on the page (no outside service)", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "the QR code is for computers");
+  const outside: string[] = [];
+  page.on("request", (r) => {
+    if (!r.url().startsWith(new URL(page.url() || "http://localhost").origin) && !r.url().startsWith("data:")) outside.push(r.url());
+  });
+  await page.goto("/install");
+  const qr = page.getByRole("img", { name: /^QR code for http:\/\/localhost:\d+\/install$/ });
+  await expect(qr).toBeVisible();
+  expect(await qr.evaluate((el) => el.tagName.toLowerCase())).toBe("svg");
+  expect(outside.filter((u) => !u.includes("localhost"))).toEqual([]);
+  await page.screenshot({ path: "screenshots/install-qr-desktop.png", fullPage: true });
+});

@@ -128,7 +128,7 @@ export async function checkCallAction(answers: unknown): Promise<CheckReply> {
     if (!a.success) return { ok: false, error: "Some answers were missing. Please go back and try again." };
     const d = decideCall(a.data);
     console.info(JSON.stringify({ check: "call", result: d.result }));
-    return { ok: true, view: present(d, (await getT()).t, true), alerted: await afterCheck(userId, "call", d.result) };
+    return { ok: true, view: present(d, (await getT()).t, "call"), alerted: await afterCheck(userId, "call", d.result) };
   } catch {
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
   }
@@ -146,6 +146,7 @@ const PaySchema = z.object({
   gaveDetails: yn,
   detailsChanged: yn,
   secret: yn,
+  lieToBank: yn,
   onPhone: yn,
   metInPerson: yn,
 });
@@ -161,7 +162,7 @@ export async function checkPaymentAction(answers: unknown): Promise<CheckReply> 
     const links = site ? await checkLinks(site, { safeBrowsing: (urls) => safeBrowsingLookup(urls), rdap: (domain) => rdapLookup(domain) }, new Date()) : undefined;
     const d = decidePayment(a.data, links);
     console.info(JSON.stringify({ check: "payment", result: d.result }));
-    return { ok: true, view: present(d, (await getT()).t, true), alerted: await afterCheck(userId, "payment", d.result) };
+    return { ok: true, view: present(d, (await getT()).t, "payment"), alerted: await afterCheck(userId, "payment", d.result) };
   } catch {
     return { ok: false, error: "Something went wrong and the check didn't finish. Please try again." };
   }

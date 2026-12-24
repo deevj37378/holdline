@@ -85,7 +85,8 @@ for (const [size, opts] of sizes) {
       [/something bad would happen/, "No"],
       [/get in touch with you first/, "No"],
     ];
-    for (let i = 0; i < 16 && !(await page.locator("#result-h").isVisible()); i++) {
+    const shown = () => page.locator("#result-h").waitFor({ timeout: 800 }).then(() => true, () => false);
+    for (let i = 0; i < 16 && !(await shown()); i++) {
       let done = false;
       for (const a of options) {
         const b = page.getByRole("button", { name: a, exact: true }).first();

@@ -1,5 +1,6 @@
 /**
- * Message-check evaluation. `npm run eval` runs code only; `npm run eval -- --ai --use-live-allowance` adds the AI.
+ * Message-check evaluation. `npm run eval` runs code only (the AI treated as unavailable, as on the live site).
+ * `npm run eval -- --ai --use-live-allowance` adds the AI; until 3 Jan 2027 only with --heldout-only, once, before 27 Dec.
  * `--label first-run` also writes results under that name (used once, before any tuning).
  * Results go to evals/results and are shown on /evidence. Nothing is ever tuned on evals/messages/heldout.json.
  */
@@ -10,10 +11,20 @@ import type { Result } from "@/lib/check/decide";
 const args = process.argv.slice(2);
 const useAi = args.includes("--ai");
 // The AI run uses the same Cloudflare account, and its free daily allowance, as the live site; on 24 Dec two runs
-// used it up and the live site had no AI until midnight UTC. So it has to be asked for in so many words.
-if (useAi && !args.includes("--use-live-allowance")) {
-  console.error("--ai spends the live site's free AI allowance for today. Add --use-live-allowance to go ahead, ideally just after 00:00 UTC.");
-  process.exit(1);
+// used it up and the live site had no AI until midnight UTC. Deev's rule (24 Dec): no AI runs against the live
+// allowance until 3 January 2027, except the held-out set, once, before 27 December.
+const heldoutOnly = args.includes("--heldout-only");
+if (useAi) {
+  const now = new Date();
+  const frozen = now < new Date("2027-01-03T00:00:00Z");
+  if (!args.includes("--use-live-allowance")) {
+    console.error("--ai spends the live site's free AI allowance. Add --use-live-allowance to go ahead.");
+    process.exit(1);
+  }
+  if (frozen && !(heldoutOnly && now < new Date("2026-12-27T00:00:00Z"))) {
+    console.error("No AI evaluations against the live allowance until 3 January 2027, except the held-out set once before 27 December (--heldout-only).");
+    process.exit(1);
+  }
 }
 const label = args.includes("--label") ? args[args.indexOf("--label") + 1] : null;
 const OUT = "evals/results";
@@ -23,12 +34,14 @@ type Item = { id: string; lang: string; channel: string; country: string; kind: 
 type MessageSet = { writtenBy: string; writtenOn: string; items: Item[] };
 type AiFn = (text: string, hasImages: boolean) => Promise<AiOutcome>;
 
-const RESULTS: Result[] = ["stop", "check_first", "nothing_found"];
+const RESULTS: Result[] = ["stop", "check_first", "nothing_found", "incomplete"];
 
 const RUN = Date.now().toString(36);
 /** Each set (and each run) gets its own user ID, so the hourly AI limit per person can't cut a run short. */
 async function aiFor(set: string): Promise<AiFn> {
-  if (!useAi) return async () => ({ ran: false, reason: "off" });
+  // Code only = what the live site does when the AI is unavailable (busy, slow or out of allowance):
+  // the AI part counts as not run, so a message code finds nothing in is "We couldn't finish this check".
+  if (!useAi) return async () => ({ ran: false, reason: "allowance" });
   const { readForCheck } = await import("@/lib/ai/check");
   // Same 10-second limit as the live site: an AI answer that comes later isn't used there either.
   return (text) => withDeadline(readOnce(text), AI_DEADLINE_MS);
@@ -88,12 +101,14 @@ async function evalSet(file: string, name: string, ai: AiFn) {
     mode: useAi ? "code_and_ai" : "code_only",
     writtenBy: set.writtenBy,
     sampleSize: { items: rows.length, scams: of("scam"), genuine: of("genuine") },
-    notInThisRun: ["Google Safe Browsing (the links in the set are made up)", "website registration age (RDAP)", ...(useAi ? [] : ["the AI"])],
+    notInThisRun: ["Google Safe Browsing (the links in the set are made up)", "website registration age (RDAP)", ...(useAi ? [] : ["the AI (treated as unavailable, as on the live site)"])],
     harmful: {
       scamsGivenNothingFound: { count: count("scam", "nothing_found"), of: of("scam") },
       genuineGivenStop: { count: count("genuine", "stop"), of: of("genuine") },
     },
     scamsGivenStop: { count: count("scam", "stop"), of: of("scam") },
+    scamsIncomplete: { count: count("scam", "incomplete"), of: of("scam") },
+    genuineIncomplete: { count: count("genuine", "incomplete"), of: of("genuine") },
     genuineGivenNothingFound: { count: count("genuine", "nothing_found"), of: of("genuine") },
     aiFailures: rows.filter((r) => r.aiFailed).length,
     matrix,
@@ -149,8 +164,20 @@ async function pool<T, R>(items: T[], n: number, f: (x: T) => Promise<R>): Promi
   return out;
 }
 
+/** The held-out set is never tuned on: each mode runs it once, and the result is kept as it came. */
+function heldoutDone(suffix: string) {
+  const f = `${OUT}/messages-heldout-${suffix}.json`;
+  return existsSync(f) && (JSON.parse(readFileSync(f, "utf8")) as { status: string }).status === "ran";
+}
+
 async function main() {
   const suffix = useAi ? "ai" : "code";
+  if (heldoutOnly) {
+    if (heldoutDone(suffix)) return console.error(`The held-out set has already been run (${suffix}). It runs once.`);
+    if (!existsSync("evals/messages/heldout.json")) return console.error("evals/messages/heldout.json hasn't been supplied.");
+    await evalSet("evals/messages/heldout.json", `messages-heldout-${suffix}`, await aiFor("heldout"));
+    return;
+  }
   await evalSet("evals/messages/dev.json", `messages-dev-${suffix}`, await aiFor("dev"));
   await evalSet("evals/messages/review.json", `messages-review-${suffix}`, await aiFor("review"));
   // The four numbers the spec compares, over dev + review together (Safe Browsing and website age left out).
@@ -163,10 +190,12 @@ async function main() {
     scamsGivenStop: { count: c("scam", "stop"), of: n("scam") },
     genuineGivenStop: { count: c("genuine", "stop"), of: n("genuine") },
     genuineNothingFound: { count: c("genuine", "nothing_found"), of: n("genuine") },
+    scamsIncomplete: { count: c("scam", "incomplete"), of: n("scam") },
+    genuineIncomplete: { count: c("genuine", "incomplete"), of: n("genuine") },
   });
-  console.log(`dev+review: scams missed ${c("scam", "nothing_found")}/${n("scam")}, scams stop ${c("scam", "stop")}/${n("scam")}, genuine stop ${c("genuine", "stop")}/${n("genuine")}, genuine nothing ${c("genuine", "nothing_found")}/${n("genuine")}`);
-  // Never tuned on: run once when supplied.
-  await evalSet("evals/messages/heldout.json", `messages-heldout-${suffix}`, await aiFor("heldout"));
+  console.log(`dev+review: scams missed ${c("scam", "nothing_found")}/${n("scam")}, scams stop ${c("scam", "stop")}/${n("scam")}, genuine stop ${c("genuine", "stop")}/${n("genuine")}, genuine nothing ${c("genuine", "nothing_found")}/${n("genuine")}, incomplete scams ${c("scam", "incomplete")} genuine ${c("genuine", "incomplete")}`);
+  // Never tuned on: run once when supplied, then left alone.
+  if (!heldoutDone(suffix)) await evalSet("evals/messages/heldout.json", `messages-heldout-${suffix}`, await aiFor("heldout"));
   await evalAttacks(await aiFor("attacks"), `attacks-${suffix}`);
 }
 

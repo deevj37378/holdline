@@ -75,7 +75,7 @@ function decodePart(h: Map<string, string>, body: string) {
 }
 
 /** HTML to readable text, keeping link addresses visible (they're checked, never opened). */
-function htmlToText(html: string) {
+export function htmlToText(html: string) {
   return html
     .replace(/<(script|style|head)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<a\s[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi, (_, href: string, inner: string) => `${inner} (${href})`)

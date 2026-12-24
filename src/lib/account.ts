@@ -69,9 +69,14 @@ export async function exportData(userId: string) {
     answersIGave: answered,
     protectMe: (await getProtect(userId)) ?? null,
     reminders: await db.select({ dueAt: s.reminder.dueAt, sentAt: s.reminder.sentAt }).from(s.reminder).where(eq(s.reminder.userId, userId)),
+    forwardedEmails: await db
+      .select({ result: s.emailCheck.result, reasons: s.emailCheck.reasons, meant: s.emailCheck.meant, at: s.emailCheck.createdAt })
+      .from(s.emailCheck)
+      .where(eq(s.emailCheck.userId, userId)),
+    forwardingAddress: (await db.select({ token: s.emailAddress.token }).from(s.emailAddress).where(eq(s.emailAddress.userId, userId))).length > 0,
     alertDevices: (await db.select({ at: s.pushSubscription.createdAt }).from(s.pushSubscription).where(eq(s.pushSubscription.userId, userId))).length,
     cases,
-    notIncluded: "Messages you checked were never saved, so they aren't here.",
+    notIncluded: "Messages and emails you checked were never saved, so they aren't here.",
   };
 }
 

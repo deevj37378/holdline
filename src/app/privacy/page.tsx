@@ -76,7 +76,24 @@ export default function PrivacyPage() {
 
         <section>
           <h2 className="text-[1.3rem] font-bold">Email</h2>
-          <p className="mt-2">HoldLine doesn&apos;t receive email. Forwarding emails to HoldLine isn&apos;t switched on.</p>
+          <p className="mt-2">
+            If you choose <a href="/email">Forward an email</a>, you get a private random address. An email you forward there is received by our email service, Resend, which
+            tells HoldLine it has arrived. HoldLine then fetches it, checks it the same way as a pasted message, and keeps only the result: the date, the answer, and our own
+            words for each reason. Not the email, its subject or who sent it. If it looks like a payment alert, your answer to &ldquo;Did you mean to make this payment?&rdquo; is
+            kept with the result.
+          </p>
+          <p className="mt-2">
+            Resend keeps email data for 30 days (&ldquo;Resend retains email data for 30 days across all plans&rdquo;, Resend&apos;s{" "}
+            <a href="https://resend.com/docs/knowledge-base/account-quotas-and-limits" target="_blank" rel="noopener noreferrer">
+              account quotas and limits
+            </a>
+            , checked 24 December 2026). Resend has no way for us to delete a received email sooner, so it stays there for those 30 days. HoldLine never replies by email: the
+            result appears only on your Forward an email page, and as an alert on your phone if you turned alerts on. The alert says only that the email has been checked.
+          </p>
+          <p className="mt-2">
+            Anyone who learns your address could send things to it, so keep it to yourself, and get a new one if you need to: the old one stops working at once. Up to 10 a day
+            per person.
+          </p>
         </section>
 
         <section>

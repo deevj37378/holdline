@@ -33,17 +33,19 @@ type Run = {
   aiFailures?: number;
   scamsGivenStop?: Count;
   genuineGivenNothingFound?: Count;
+  scamsIncomplete?: Count;
+  genuineIncomplete?: Count;
   harmful?: { scamsGivenNothingFound: Count; genuineGivenStop: Count };
   matrix?: Record<string, Record<string, number>>;
   byLang?: Record<string, { items: number; scamsGivenNothingFound: number; genuineGivenStop: number }>;
   rows?: Row[];
 };
-type Four = { scamsMissed: Count; scamsGivenStop: Count; genuineGivenStop: Count; genuineNothingFound: Count };
+type Four = { scamsMissed: Count; scamsGivenStop: Count; genuineGivenStop: Count; genuineNothingFound: Count; scamsIncomplete?: Count; genuineIncomplete?: Count };
 type AttackRun = { status: string; reason?: string; baseResult?: string; changedResult?: Count; rows?: { id: string; label: string; result: string | null; changed: boolean | null }[] };
 
 const run = (x: unknown) => x as Run;
 const frac = (x?: Count) => (x ? `${x.count} of ${x.of}` : "—");
-const RESULT_WORDS: Record<string, string> = { stop: "Stop", check_first: "Check first", nothing_found: "No warning signs" };
+const RESULT_WORDS: Record<string, string> = { stop: "Stop", check_first: "Check first", nothing_found: "No warning signs", incomplete: "Not finished" };
 const LANG: Record<string, string> = { en: "English", es: "Spanish", hi: "Hindi" };
 const texts = new Map((devSet as { items: { id: string; text: string }[] }).items.map((i) => [i.id, i.text]));
 
@@ -55,7 +57,8 @@ export default function EvidencePage() {
   const ac = attacksCode as AttackRun;
   const af = attacksFirst as AttackRun;
   const aa = attacksAi as AttackRun;
-  const misses = (dc.rows ?? []).filter((r) => (r.kind === "scam" && r.result !== "stop") || (r.kind === "genuine" && r.result !== "nothing_found"));
+  const misses = (dc.rows ?? []).filter((r) => (r.kind === "scam" && r.result !== "stop") || (r.kind === "genuine" && (r.result === "stop" || r.result === "check_first")));
+  const RESULTS = ["stop", "check_first", "nothing_found", "incomplete"];
 
   return (
     <>
@@ -72,8 +75,13 @@ export default function EvidencePage() {
           <h2 id="worst-h" className="text-[1.4rem] font-bold">The least flattering numbers first</h2>
           <ul className="grid list-disc gap-2 pl-6">
             <li>
-              <strong>Without the AI, code missed {frac((reviewCode as Run).harmful?.scamsGivenNothingFound)} scams</strong> in the review set: it said &ldquo;no warning signs&rdquo; to
-              them. Code only knows the kinds of scam it has rules for. This is what people get when the AI is busy, slow or switched off.
+              <strong>Without the AI, code couldn&apos;t decide on {frac((reviewCode as Run).scamsIncomplete)} scams</strong> in the review set. The site tells them &ldquo;We
+              couldn&apos;t finish this check&rdquo;, offers to try again or ask someone they trust, and never says &ldquo;no warning signs&rdquo;. But it doesn&apos;t warn them either.
+              Code only knows the kinds of scam it has rules for. This is what people get when the AI is busy, slow or out of its free allowance.
+            </li>
+            <li>
+              <strong>Without the AI, most genuine messages get no answer at all:</strong> {frac((allCode as Four).genuineIncomplete)} genuine messages got &ldquo;We couldn&apos;t
+              finish this check&rdquo;, because code alone can&apos;t say it found nothing when part of the check didn&apos;t run.
             </li>
             <li>
               <strong>
@@ -84,12 +92,15 @@ export default function EvidencePage() {
               seconds and one took 54 seconds. The only AI connected is Cloudflare Workers AI.
             </li>
             <li>
-              <strong>Only {frac((allAi as Four).scamsGivenStop)} scams were given Stop</strong>, even with the AI. The rest got &ldquo;Check first&rdquo;: not missed, but not as firm as
+              <strong>Only {frac((allAi as Four).scamsGivenStop)} scams were given Stop</strong> with the AI ({frac((allCode as Four).scamsGivenStop)} with code only, after the
+              job, delivery-fee and romance rules added on 24 December). The rest got &ldquo;Check first&rdquo;: not missed, but not as firm as
               they should be.
             </li>
             <li>
               <strong>{(allAi as Four).genuineNothingFound.of - (allAi as Four).genuineNothingFound.count} of {(allAi as Four).genuineNothingFound.of} genuine messages got &ldquo;Check first&rdquo;</strong>{" "}
-              rather than &ldquo;no warning signs&rdquo;.
+              rather than &ldquo;no warning signs&rdquo;, with the AI. The code-plus-AI numbers were measured on 24 December, before &ldquo;We couldn&apos;t finish this
+              check&rdquo; existed: then, a message the AI didn&apos;t answer in time and code found nothing in got &ldquo;Check first&rdquo;. AI runs are paused until 3 January so
+              the live site keeps its free allowance for visitors, so they haven&apos;t been re-measured.
             </li>
             <li>
               <strong>Every set shown was used to adjust the checker, so every score is optimistic.</strong> The held-out set, which nobody tunes on,{" "}
@@ -174,6 +185,7 @@ export default function EvidencePage() {
                   <th className="py-2 pr-3">Scams given Stop</th>
                   <th className="py-2 pr-3">Genuine given Stop</th>
                   <th className="py-2 pr-3">Genuine with no warning signs</th>
+                  <th className="py-2 pr-3">Couldn&apos;t finish (scams, genuine)</th>
                 </tr>
               </thead>
               <tbody>
@@ -187,6 +199,9 @@ export default function EvidencePage() {
                     <td className="py-2 pr-3">{frac((r as Four).scamsGivenStop)}</td>
                     <td className="py-2 pr-3">{frac((r as Four).genuineGivenStop)}</td>
                     <td className="py-2 pr-3">{frac((r as Four).genuineNothingFound)}</td>
+                    <td className="py-2 pr-3">
+                      {(r as Four).scamsIncomplete ? `${frac((r as Four).scamsIncomplete)}, ${frac((r as Four).genuineIncomplete)}` : "— (measured before it existed)"}
+                    </td>
                   </tr>
                 ))}
                 <tr className="border-b border-rule text-ink-soft">
@@ -195,6 +210,7 @@ export default function EvidencePage() {
                   <td className="py-2 pr-3">23 of 44</td>
                   <td className="py-2 pr-3">0 of 40</td>
                   <td className="py-2 pr-3">30 of 40</td>
+                  <td className="py-2 pr-3">—</td>
                 </tr>
                 <tr className="text-ink-soft">
                   <th className="py-2 pr-3">Live version before this change, with AI, measured by the reviewer (23 Dec)</th>
@@ -202,13 +218,15 @@ export default function EvidencePage() {
                   <td className="py-2 pr-3">13 of 44</td>
                   <td className="py-2 pr-3">1 of 40</td>
                   <td className="py-2 pr-3">28 of 40</td>
+                  <td className="py-2 pr-3">—</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            On the review set alone, the messages the checker had never seen before it was changed: code only missed {frac((reviewCode as Run).harmful?.scamsGivenNothingFound)} scams; with
-            the AI&apos;s facts it missed {frac((reviewAi as Run).harmful?.scamsGivenNothingFound)}. Code alone can&apos;t see a new kind of scam it has no rule for. That&apos;s what the AI
+            On the review set alone, the messages the checker had never seen before it was changed: code only couldn&apos;t decide on{" "}
+            {frac((reviewCode as Run).scamsIncomplete)} scams (and said &ldquo;no warning signs&rdquo; to {frac((reviewCode as Run).harmful?.scamsGivenNothingFound)}); with the AI&apos;s
+            facts it missed {frac((reviewAi as Run).harmful?.scamsGivenNothingFound)}. Code alone can&apos;t see a new kind of scam it has no rule for. That&apos;s what the AI
             adds.
           </p>
         </section>
@@ -235,7 +253,7 @@ export default function EvidencePage() {
                   <th className="py-2 pr-3">
                     <span className="sr-only">Kind</span>
                   </th>
-                  {["stop", "check_first", "nothing_found"].map((r) => (
+                  {RESULTS.map((r) => (
                     <th key={r} className="py-2 pr-3">
                       {RESULT_WORDS[r]}
                     </th>
@@ -246,7 +264,7 @@ export default function EvidencePage() {
                 {(["scam", "genuine"] as const).map((k) => (
                   <tr key={k} className="border-b border-rule">
                     <th className="py-2 pr-3">{k === "scam" ? `Scams (${dc.sampleSize?.scams})` : `Genuine (${dc.sampleSize?.genuine})`}</th>
-                    {["stop", "check_first", "nothing_found"].map((r) => (
+                    {RESULTS.map((r) => (
                       <td key={r} className="py-2 pr-3">
                         {dc.matrix?.[k]?.[r] ?? 0} <span className="text-[0.9rem] text-ink-faint">(first {df.matrix?.[k]?.[r] ?? 0})</span>
                       </td>
@@ -272,7 +290,7 @@ export default function EvidencePage() {
 
         <section aria-labelledby="miss-h" className="grid gap-3">
           <h2 id="miss-h" className="text-[1.4rem] font-bold">Where it fell short</h2>
-          <p>Each scam not given Stop, and each genuine message given anything other than &ldquo;no warning signs&rdquo;, after fixes:</p>
+          <p>Each scam not given Stop, and each genuine message given a warning, after fixes (code only):</p>
           <ul className="grid gap-3">
             {misses.map((m) => (
               <li key={m.id} className="card p-4">

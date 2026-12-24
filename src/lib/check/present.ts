@@ -17,6 +17,8 @@ export type CheckView = {
   action: { title: string; detail: string };
   checks: CheckLog[];
   fromScreenshot: boolean;
+  /** Plain explanations that aren't warning signs: why a check couldn't finish. */
+  notes: string[];
   readAloud: string;
 };
 
@@ -94,9 +96,41 @@ function reasonFor(f: Finding, t: T, answers: boolean): ReasonView {
   }
 }
 
-function actionFor(d: Decision, t: T): CheckView["action"] {
+/** What the reasons came from: a message (or picture), or answers about a call or a payment. */
+export type CheckKind = "message" | "call" | "payment";
+
+function actionFor(d: Decision, t: T, kind: CheckKind = "message"): CheckView["action"] {
+  if (d.result === "incomplete")
+    return {
+      title: t("Try again in a few minutes, or ask someone you trust."),
+      detail: t("Part of this check didn't run, so we can't tell you either way. There's no need to rush: real organisations won't mind you taking time to check."),
+    };
   // Advice that fits what was found comes first: ring family on the old number, look at the statement…
-  if (d.advice && d.result !== "nothing_found") return { title: t(ADVICE[d.advice].title), detail: t(ADVICE[d.advice].detail) };
+  if (d.advice && d.result !== "nothing_found") {
+    const a = ADVICE[d.advice];
+    return { title: t(a.title), detail: t(kind !== "message" && a.spoken ? a.spoken : a.detail) };
+  }
+  if (kind === "call" && d.result === "stop")
+    return {
+      title: t("Hang up, and don't call back on a number they gave you."),
+      detail: t("If you're worried it might be real, call them yourself on a number you found, such as the one on the back of your card. Wait five minutes or use a different phone first."),
+    };
+  if (kind === "call" && d.result === "check_first")
+    return {
+      title: t("Call them back yourself before you do anything."),
+      detail: t("Use a number you found yourself, such as the one on the back of your card or on a letter, not one they gave you."),
+    };
+  // A payment has no message: advice about the payment itself.
+  if (kind === "payment" && d.result === "stop")
+    return {
+      title: t("Don't pay. Talk to someone you trust first."),
+      detail: t("If you want to check it's real, contact them yourself, using a number or website you found, not one they gave you. If you've already paid, call your bank now on the number on the back of your card."),
+    };
+  if (kind === "payment" && d.result === "check_first")
+    return {
+      title: t("Check before you pay."),
+      detail: t("Contact the person or company yourself, using a number or website you found, not one they gave you. If you're paying new account details, confirm them on a number you already had."),
+    };
   const site = d.reasons.find((r) => r.kind === "lookalike" || r.kind === "brand_mention");
   const typed = site && "official" in site && site.official.includes(".") ? defang(site.official).replace(/\[\.\]/g, ".") : null;
   if (d.result === "stop")
@@ -116,22 +150,27 @@ function actionFor(d: Decision, t: T): CheckView["action"] {
   return { title: t("If you're still unsure, ask someone you trust."), detail: t("A second opinion is always fine. Real organisations won't mind you checking.") };
 }
 
-/** `answers`: the reasons came from answers to questions (a call or a payment), not from a message. */
-export function present(d: Decision & { screenshotText?: string | null }, t: T = en, answers = false): CheckView {
+/** `kind`: "call" or "payment" when the reasons came from answers to questions, not from a message. */
+export function present(d: Decision & { screenshotText?: string | null }, t: T = en, kind: CheckKind | boolean = "message"): CheckView {
+  // `true` is the older way of saying "from answers" (a call).
+  const k: CheckKind = kind === true ? "call" : kind === false ? "message" : kind;
+  const answers = k !== "message";
   const reasons = d.reasons.map((f) => reasonFor(f, t, answers));
   const failed = d.checks.filter((c) => c.status === "failed");
-  const plain = { quote: null, source: null, google: null, byAi: false };
-  // A picture we couldn't read is the first thing to say: the person needs to do something about it.
-  if (failed.some((c) => c.id === "screenshots")) reasons.unshift({ ...plain, text: t("We couldn't read your picture. Please type or paste the words from it, then check again.") });
-  else if (failed.length && reasons.length < 3)
-    reasons.push({
-      ...plain,
-      text: failed.some((c) => c.note === AI_BUSY_NOTE)
-        ? t("We didn't use the AI for this check, because a lot of checks came from your internet connection in the last hour. Everything else was checked. The list at the bottom says more.")
-        : t("Some of our checks didn't run, so this answer is less certain. The list at the bottom shows which."),
-    });
-  const action = actionFor(d, t);
-  const heading = d.couldntCheckAll && d.result === "check_first" ? `${t(d.heading)} ${t("We couldn't check everything.")}` : t(d.heading);
+  const notes: string[] = [];
+  // Why the check didn't finish. Not a warning sign, so it's said plainly, apart from the reasons.
+  // A picture we couldn't read comes first: the person needs to do something about it.
+  if (failed.some((c) => c.id === "screenshots")) notes.push(t("We couldn't read your picture. Please type or paste the words from it, then check again."));
+  else if (failed.length)
+    notes.push(
+      failed.some((c) => c.note === AI_BUSY_NOTE)
+        ? t("We didn't use the AI for this check, because a lot of checks came from your internet connection in the last hour. Everything else was checked. The list below says more.")
+        : d.result === "incomplete"
+          ? t("Some of our checks didn't run. The ones that did found nothing, but that isn't enough to say either way. The list below shows which.")
+          : t("Some of our checks didn't run, so this answer is less certain. The list below shows which."),
+    );
+  const action = actionFor(d, t, k);
+  const heading = d.couldntCheckAll && d.result !== "incomplete" ? `${t(d.heading)} ${t("We couldn't check everything.")}` : t(d.heading);
   return {
     result: d.result,
     heading,
@@ -140,6 +179,7 @@ export function present(d: Decision & { screenshotText?: string | null }, t: T =
     action,
     checks: d.checks.map((c) => ({ ...c, label: t(c.label), note: c.note ? t(c.note) : c.note })),
     fromScreenshot: Boolean(d.screenshotText),
-    readAloud: [heading, ...reasons.map((r) => r.text), action.title, action.detail].join(" "),
+    notes,
+    readAloud: [heading, ...reasons.map((r) => r.text), ...notes, action.title, action.detail].join(" "),
   };
 }

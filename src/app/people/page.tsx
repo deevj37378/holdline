@@ -32,6 +32,7 @@ const RESULT: Record<string, string> = {
   stop: "Stop",
   check_first: "Check first",
   nothing_found: "No warning signs",
+  incomplete: "Not finished",
 };
 const day = (d: Date, lang = "en-GB") =>
   d.toLocaleDateString(lang === "en" ? "en-GB" : lang, {
