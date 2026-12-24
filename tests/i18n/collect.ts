@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { HEADINGS } from "@/lib/check/decide";
 import { present } from "@/lib/check/present";
-import { runCheck, TRICK_WORDS, AI_SLOW_NOTE, AI_BUSY_NOTE } from "@/lib/check/run";
+import { runCheck, TRICK_WORDS, AI_SLOW_NOTE, AI_BUSY_NOTE, AI_ALLOWANCE_NOTE } from "@/lib/check/run";
 import { RULES } from "@/lib/check/rules";
 import { ADVICE, PATTERNS } from "@/lib/check/patterns";
 import { THREAT_WORDS } from "@/lib/check/google-words";
@@ -106,7 +106,7 @@ export async function dynamicKeys(): Promise<Set<string>> {
   };
   const add = (...xs: (string | undefined | null)[]) => xs.forEach((x) => x && keys.add(x));
 
-  add(...Object.values(HEADINGS), AI_SLOW_NOTE, AI_BUSY_NOTE, ...Object.values(TRICK_WORDS), ...RULES.map((r) => r.reason), ...PATTERNS.map((p) => p.name));
+  add(...Object.values(HEADINGS), AI_SLOW_NOTE, AI_BUSY_NOTE, AI_ALLOWANCE_NOTE, ...Object.values(TRICK_WORDS), ...RULES.map((r) => r.reason), ...PATTERNS.map((p) => p.name));
   for (const a of Object.values(ADVICE)) add(a.title, a.detail);
   for (const w of Object.values(THREAT_WORDS)) add(w.label);
   add(...Object.values(CALLER_LABELS), ...Object.values(ASK_LABELS));

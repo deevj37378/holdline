@@ -2,6 +2,7 @@ import type { Dict } from "./core";
 
 /** Hindi. Machine translated, not yet reviewed by a person. Keys are the English text. */
 export const hi: Dict = {
+  "HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was.": "HoldLine आज का मुफ़्त AI कोटा इस्तेमाल कर चुका है, इसलिए यह हिस्सा जाँचा नहीं गया। बाकी सब जाँचा गया।",
   "Loading…": "लोड हो रहा है…",
   "1 picture added.": "1 तस्वीर जोड़ी गई।",
   "159 connects customers of most UK retail banks and cannot be spoofed.": "159 ब्रिटेन के ज़्यादातर रिटेल बैंकों के ग्राहकों को जोड़ता है और इसकी नकल नहीं की जा सकती।",

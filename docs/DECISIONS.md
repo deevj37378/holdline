@@ -89,3 +89,6 @@ English text is the key; Spanish and Hindi dictionaries hold only translations, 
 
 ## 24 Dec 2026: the evaluation uses the live AI time limit
 The evaluation used to wait as long as the AI took. The live site stops waiting after 10 seconds and shows the code-only answer. The evaluation now does the same (two calls at a time), so its AI numbers are what people get. This exposed that Cloudflare Workers AI misses the limit on about 3 in 10 messages; it's the first thing the evidence page and README say, rather than raising the limit past the 10-second promise.
+
+## 24 Dec 2026: a Cloudflare 429 ends AI checks for the day
+Two AI evaluation runs on 24 Dec used up the Cloudflare account's free daily allowance. The live site counts only its own use, so it kept calling, got 429 every time and said "This part didn't work just now". Now a 429 from Cloudflare marks the rest of the UTC day as used, later checks skip the call straight away, and the result says "HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was." The AI evaluation must be asked for with `--use-live-allowance`. The code-only answer, every quote and the next step still show.

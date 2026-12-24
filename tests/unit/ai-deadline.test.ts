@@ -26,4 +26,13 @@ describe("the code result never waits more than the deadline for the AI", () => 
   it("an AI that throws counts as failed, not as a crash", async () => {
     expect(await withDeadline(Promise.reject(new Error("x")), 10_000)).toEqual({ ran: false, reason: "failed" });
   });
+
+  it("when today's free AI allowance is used up, it says so plainly and the code result stands", async () => {
+    const d = await runCheck(
+      { text: "Your bank's fraud team: move your savings to a safe account today.", hasImages: false },
+      { ai: async () => ({ ran: false, reason: "allowance" }), safeBrowsing: "skip", rdap: "skip" },
+    );
+    expect(d.result).toBe("stop");
+    expect(d.checks.find((c) => c.id === "ai")?.note).toBe("HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was.");
+  });
 });

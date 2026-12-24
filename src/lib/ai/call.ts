@@ -2,7 +2,7 @@ import "server-only";
 import type { z } from "zod";
 import type { Provider } from "./config";
 import { usableProviders } from "./availability";
-import { allowAiCall, hit, recordSpend, releaseNeurons, reserveNeurons } from "./guard";
+import { allowAiCall, hit, markNeuronsUsedUp, recordSpend, releaseNeurons, reserveNeurons } from "./guard";
 import { CF_TEXT_MODEL, CF_VISION_MODEL, neuronsFor } from "./config";
 import type { ContentKind } from "./policy";
 import { callClaude } from "./claude";
@@ -84,6 +84,7 @@ export async function callStructured<S extends z.ZodType>(opts: {
     if (est) await reserveNeurons(est);
     const r = await tryProvider(provider, parts, opts).finally(() => (est ? releaseNeurons(est) : undefined));
     if (r.ok) return r;
+    if (provider === "cloudflare" && r.reason === "quota") await markNeuronsUsedUp().catch(() => {});
     worst = r.reason;
     if (r.reason === "refusal" || r.reason === "too_long") return r; // Another model wouldn't help.
   }

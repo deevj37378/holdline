@@ -1,5 +1,5 @@
 /**
- * Message-check evaluation. `npm run eval` runs code only; `npm run eval -- --ai` adds the AI.
+ * Message-check evaluation. `npm run eval` runs code only; `npm run eval -- --ai --use-live-allowance` adds the AI.
  * `--label first-run` also writes results under that name (used once, before any tuning).
  * Results go to evals/results and are shown on /evidence. Nothing is ever tuned on evals/messages/heldout.json.
  */
@@ -9,6 +9,12 @@ import type { Result } from "@/lib/check/decide";
 
 const args = process.argv.slice(2);
 const useAi = args.includes("--ai");
+// The AI run uses the same Cloudflare account, and its free daily allowance, as the live site; on 24 Dec two runs
+// used it up and the live site had no AI until midnight UTC. So it has to be asked for in so many words.
+if (useAi && !args.includes("--use-live-allowance")) {
+  console.error("--ai spends the live site's free AI allowance for today. Add --use-live-allowance to go ahead, ideally just after 00:00 UTC.");
+  process.exit(1);
+}
 const label = args.includes("--label") ? args[args.indexOf("--label") + 1] : null;
 const OUT = "evals/results";
 mkdirSync(OUT, { recursive: true });

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { addEvent, createCaseFromDraft, deleteCase, getCaseView, listCases, recheckClaim, updateFacts } from "@/lib/cases/repo";
 import { requireCaseAccess } from "@/lib/cases/access";
@@ -323,5 +323,15 @@ describe("neuron reservation", async () => {
     expect(await neuronsToday()).toBe(before + 120);
     await releaseNeurons(120);
     expect(await neuronsToday()).toBe(before);
+  });
+
+  it("after Cloudflare says no (429), the rest of the day counts as used, so nobody waits on calls that will fail", async () => {
+    const { markNeuronsUsedUp, neuronsLeft } = await import("@/lib/ai/guard");
+    const day = new Date().toISOString().slice(0, 10);
+    await markNeuronsUsedUp();
+    await markNeuronsUsedUp(); // twice is the same as once
+    expect(await neuronsLeft(true)).toBe(false);
+    expect(await neuronsLeft(false)).toBe(false);
+    await db.delete(schema.aiSpend).where(and(eq(schema.aiSpend.day, day), eq(schema.aiSpend.model, "@used_up")));
   });
 });

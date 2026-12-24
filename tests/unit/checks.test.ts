@@ -37,6 +37,9 @@ describe("domains", () => {
     expect(compareToOfficial("paypal-secure.example").kind).toBe("brand_mention");
     expect(compareToOfficial("xn--pypal-4ve.com").kind).toBe("lookalike"); // pаypal with Cyrillic а
     expect(compareToOfficial("rnicrosoft.com").kind).toBe("lookalike");
+    // The name disguised inside other words is a look-alike, not a mention.
+    expect(compareToOfficial("paypa1-account-verify.com")).toMatchObject({ kind: "lookalike", reason: 'Spelled to look like "paypal".' });
+    expect(compareToOfficial("secure-rnicrosoft-login.com").kind).toBe("lookalike");
   });
   it("recognises official and unrelated addresses", () => {
     expect(compareToOfficial("gov.uk").kind).toBe("official");

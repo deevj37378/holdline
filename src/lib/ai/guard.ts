@@ -59,6 +59,16 @@ export async function reserveNeurons(n: number): Promise<void> {
     .values({ day: today(), model: "@reserve", microUsd: 0, neurons: n, calls: 0 })
     .onConflictDoUpdate({ target: [schema.aiSpend.day, schema.aiSpend.model], set: { neurons: sql`${schema.aiSpend.neurons} + ${n}` } });
 }
+/**
+ * Cloudflare said no (429): its free allowance is shared with anything else on the account, so our own count
+ * can be behind. Count the rest of today as used, so nobody waits on calls that will fail.
+ */
+export async function markNeuronsUsedUp(): Promise<void> {
+  await db
+    .insert(schema.aiSpend)
+    .values({ day: today(), model: "@used_up", microUsd: 0, neurons: CF_DAILY_NEURONS, calls: 0 })
+    .onConflictDoNothing();
+}
 export async function releaseNeurons(n: number): Promise<void> {
   await db
     .update(schema.aiSpend)

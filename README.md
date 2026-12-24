@@ -73,7 +73,7 @@ The checker works without any keys (code only). Add `CLOUDFLARE_ACCOUNT_ID` and 
 | --- | --- |
 | `npm run ci` | typecheck, lint, unit and integration tests |
 | `npm run e2e` | Playwright at 375px and 1280px, screenshots in `screenshots/` |
-| `npm run eval` | code-only evaluation into `evals/results` (`-- --ai` adds the AI) |
+| `npm run eval` | code-only evaluation into `evals/results` (`-- --ai --use-live-allowance` adds the AI, and uses the same free daily AI allowance as the live site) |
 
 ## Test results (24 December 2026)
 
@@ -89,7 +89,7 @@ The checker works without any keys (code only). Add `CLOUDFLARE_ACCOUNT_ID` and 
 ## Limits
 
 - No check can prove a message is genuine. The numbers above come from test messages, not real losses prevented.
-- The only AI connected is Cloudflare Workers AI. It's often slow: about 3 in 10 checks fall back to code only.
+- The only AI connected is Cloudflare Workers AI, on its free daily allowance. It's often slow (about 3 in 10 checks fall back to code only), and when the allowance runs out the site is code-only until 00:00 UTC. That happened on 24 December, when two evaluation runs used it up.
 - Emergency contacts cover the UK, US, Australia, India and Singapore, each taken from an official page with the date it was checked. India's emergency number isn't listed, because no official page confirming it was found.
 - Push alerts and Android sharing haven't been tested on real phones yet.
 - Email forwarding isn't switched on.

@@ -25,7 +25,7 @@ Emergency contacts and protection steps: only what was read on the official page
 - `npm run ci` — typecheck + lint + unit and integration tests
 - `npm run e2e` — Playwright (phone 375px + desktop 1280px), screenshots in `screenshots/`
 - `npm run db:generate` / `npm run db:migrate` — Drizzle migrations (committed in `drizzle/`)
-- `npm run eval` — code-only evaluation into `evals/results` (shown on `/evidence`); `-- --ai` runs the AI parts
+- `npm run eval` — code-only evaluation into `evals/results` (shown on `/evidence`); `-- --ai --use-live-allowance` runs the AI parts (spends the live site's free daily AI allowance)
 
 ## Layout
 - `src/lib/ai/` — every AI call, prompt and schema. `call.ts` is the only way to a provider; order Claude → Cloudflare Workers AI → Groq. `availability.ts` picks usable providers (policy, spend cap, shared neuron allowance with ~20% kept for signed-in people). Never loosen `policy.ts`.

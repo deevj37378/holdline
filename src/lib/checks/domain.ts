@@ -78,6 +78,11 @@ export function compareToOfficial(registrable: string, officials = OFFICIAL_DOMA
     }
     const tokens = sk.split(/[^a-z0-9]+/).filter(Boolean);
     const rawTokens = label.split(/[-_.]/).filter(Boolean);
+    // "paypa1-account-verify": one word is the name with letters swapped for look-alikes (1 for l, 0 for o).
+    // Real organisations don't disguise their own name, so this is a look-alike, not just a mention.
+    if (oLabel.length >= 4 && rawTokens.some((t) => t !== oLabel && skeleton(t) === oSk)) {
+      return { kind: "lookalike", official: o, reason: `Spelled to look like "${oLabel}".` };
+    }
     // "paypal-secure-help", "icicibank", "microsoftonline": the name plus other words. Real organisations
     // own many addresses like this, so it's only "can't confirm", never a contradiction on its own.
     if (oLabel.length >= 4 && (rawTokens.some((t) => skeleton(t) === oSk) || (tokens[0]?.includes(oSk) && sk !== oSk))) {

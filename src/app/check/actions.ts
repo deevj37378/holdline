@@ -82,6 +82,7 @@ export async function checkMessageAction(form: FormData): Promise<CheckReply> {
       const r = await readForCheck({ text: t, images: shots.images, userId, signedIn, ip });
       if (r.ok) return { ran: true, reading: r.data };
       if (r.reason === "unavailable" || r.reason === "private" || r.reason === "region") return { ran: false, reason: "not_configured", message: r.message };
+      if (r.reason === "cap" || r.reason === "quota") return { ran: false, reason: "allowance", message: r.message };
       return { ran: false, reason: "failed", message: r.message };
     };
     const ai = async (t: string): Promise<AiOutcome> =>

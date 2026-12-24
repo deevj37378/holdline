@@ -2,6 +2,7 @@ import type { Dict } from "./core";
 
 /** Spanish. Machine translated, not yet reviewed by a person. Keys are the English text. */
 export const es: Dict = {
+  "HoldLine has used today's free AI allowance, so this part wasn't checked. Everything else was.": "HoldLine ha agotado la cuota gratuita de IA de hoy, así que esta parte no se comprobó. Todo lo demás sí.",
   "Loading…": "Cargando…",
   "1 picture added.": "1 imagen añadida.",
   "159 connects customers of most UK retail banks and cannot be spoofed.": "El 159 conecta con los clientes de la mayoría de los bancos minoristas del Reino Unido y no se puede suplantar.",

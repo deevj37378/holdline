@@ -5,7 +5,8 @@ import { mayReceivePrivate, policyBlock } from "@/lib/ai/policy";
 let country: string | null = "IN";
 vi.mock("next/headers", () => ({ headers: async () => new Headers(country ? { "x-vercel-ip-country": country } : {}) }));
 let neuronsOk = true;
-vi.mock("@/lib/ai/guard", () => ({ capReached: async () => false, neuronsLeft: async () => neuronsOk, allowAiCall: async () => true, recordSpend: async () => {}, hit: async () => true, reserveNeurons: async () => {}, releaseNeurons: async () => {} }));
+vi.mock("@/lib/ai/guard", () => ({ capReached: async () => false, neuronsLeft: async () => neuronsOk, allowAiCall: async () => true, recordSpend: async () => {}, hit: async () => true, reserveNeurons: async () => {}, releaseNeurons: async () => {}, markNeuronsUsedUp: async () => { usedUp++; } }));
+let usedUp = 0;
 
 describe("policyBlock", () => {
   it("never lets private text go to the free tier, wherever the visitor is", () => {
@@ -128,8 +129,10 @@ describe("callStructured with private text", () => {
     vi.stubEnv("GROQ_ZDR_CONFIRMED", "true");
     vi.stubEnv("GEMINI_API_KEY", "g");
     sent.mockImplementation(async (u: string) => (new URL(u).host === "api.groq.com" ? chat(200, '{"line":"Hey"}') : chat(429)));
+    usedUp = 0;
     expect(await run()).toMatchObject({ ok: true, provider: "groq" });
     expect(hosts()).toEqual(["api.cloudflare.com", "api.groq.com"]);
+    expect(usedUp).toBe(1); // Cloudflare's 429 marks today's allowance used, so later checks skip it
   });
   it("skips Workers AI when today's shared allowance is used up", async () => {
     vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", "acct");
