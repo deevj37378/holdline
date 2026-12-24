@@ -6,7 +6,7 @@ Live: https://holdline-pi.vercel.app · How well it works: https://holdline-pi.v
 
 HoldLine is for an older person and the one to three people they trust. It does four things:
 
-- **Check.** Paste a message or link, add a screenshot, or answer five questions about a phone call or a payment. You get one of three answers: **Stop**, **Check first**, or **We found no warning signs** ("That doesn't mean it's genuine"). Every reason quotes the exact words it's about. There's no sign-up, and nothing you check is saved.
+- **Check.** Paste a message or link, add a screenshot, or answer five questions about a phone call or a payment. You get one of three answers: **Stop**, **Check first**, or **We found no warning signs** ("That doesn't mean it's genuine"). If part of the check couldn't run and code found nothing, it says **We couldn't finish this check** instead, with what was and wasn't checked and a way to try again: never "no warning signs", and never a warning without a reason. Every reason quotes the exact words it's about. There's no sign-up, and nothing you check is saved. Signed-in people can also forward an email to a private HoldLine address.
 - **Ask.** One tap sends a check to someone you trust: "Looks fine to me", "Don't do it" or "I'll call you". If the first person doesn't answer within 10 minutes, the next is asked. "Is it really you?" asks a relative whether the person messaging you is really them.
 - **Protect.** A short, personal list of jobs (two-step sign-in, removing remote-control apps, checking whether a password has leaked), one at a time, kept on the phone.
 - **Recover.** "Something has already happened": the urgent steps in order, the bank's fraud line for your country, what to say on the call, and a record for the bank and the police. It works offline.
@@ -73,15 +73,15 @@ The checker works without any keys (code only). Add `CLOUDFLARE_ACCOUNT_ID` and 
 | --- | --- |
 | `npm run ci` | typecheck, lint, unit and integration tests |
 | `npm run e2e` | Playwright at 375px and 1280px, screenshots in `screenshots/` |
-| `npm run eval` | code-only evaluation into `evals/results` (`-- --ai --use-live-allowance` adds the AI, and uses the same free daily AI allowance as the live site) |
+| `npm run eval` | code-only evaluation into `evals/results` (`-- --ai --use-live-allowance` adds the AI and uses the live site's free daily AI allowance, so until 3 January 2027 it only runs `--heldout-only`, once, before 27 December) |
 
 ## Test results (24 December 2026)
 
-- `npm run ci`: 251 tests passed (29 files).
-- `npm run e2e`: 79 passed, 7 skipped. The skipped tests are phone-only or desktop-only. Coverage includes axe accessibility on every main page, 200% text, keyboard-only use, no JavaScript, offline, and permissions.
+- `npm run ci`: 298 tests passed (31 files).
+- `npm run e2e`: 86 passed, 8 skipped. The skipped tests are phone-only or desktop-only. Coverage includes axe accessibility on every main page, 200% text, keyboard-only use, no JavaScript, offline, and permissions.
 - **Evaluation**, the least flattering numbers first (the full list is on `/evidence`):
-  - Without the AI, code missed **11 of 14** scams in the review set.
-  - With the AI, 0 of 44 scams were missed, but only **20 of 44** got Stop, and **11 of 40** genuine messages got "Check first".
+  - Without the AI, code couldn't decide on **9 of 14** scams in the review set: they get "We couldn't finish this check", not a warning. Most genuine messages (34 of 40) get that too without the AI.
+  - Code alone gives Stop to 17 of 44 scams. With the AI (measured on 24 December, before "couldn't finish" existed), 0 of 44 scams were missed, but only **20 of 44** got Stop, and **11 of 40** genuine messages got "Check first".
   - The AI missed the live 10-second limit on **13 of 44** messages.
   - 0 of 40 genuine messages got Stop. 0 of 17 disguise attacks changed the result.
   - All sets were made up for testing and used to adjust the checker. The held-out set hasn't been supplied, so it hasn't been run.
@@ -92,7 +92,7 @@ The checker works without any keys (code only). Add `CLOUDFLARE_ACCOUNT_ID` and 
 - The only AI connected is Cloudflare Workers AI, on its free daily allowance. It's often slow (about 3 in 10 checks fall back to code only), and when the allowance runs out the site is code-only until 00:00 UTC. That happened on 24 December, when two evaluation runs used it up.
 - Emergency contacts cover the UK, US, Australia, India and Singapore, each taken from an official page with the date it was checked. India's emergency number isn't listed, because no official page confirming it was found.
 - Push alerts and Android sharing haven't been tested on real phones yet.
-- Email forwarding isn't switched on.
+- Email forwarding sends no email back: the result appears on `/email` and as an alert. Resend keeps received email for 30 days and can't be asked to delete it sooner.
 - Not legal, medical or financial advice.
 
 ## Credit

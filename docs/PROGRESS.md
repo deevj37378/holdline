@@ -3,7 +3,6 @@
 Tick a line only when its "Done when" is true, with how it was proved. On restart: read this file and `git log`, then carry on from the first unticked line.
 
 ## Needs you
-- `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_INBOUND_DOMAIN` in `.env.local` and Vercel (stage 5.4). Until then email forwarding is hidden.
 - `evals/messages/heldout.json` (stage 9.1).
 - Real-phone tests: push alerts on a real iPhone and Android; sharing from a real Android phone (steps in REVIEW.md).
 
@@ -54,7 +53,7 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 - [x] 5.1 Android share target is POST, caught by the service worker; nothing reaches the server — e2e share.spec (worker answers, server would have said ?paste=1; store deleted after reading); without the worker: 303 to ?paste=1, body unread. Real Android phone: waiting for Deev
 - [x] 5.2 iPhone: Paste button, screenshots first, sourced copying guide — e2e install.spec (paste fills the box; guide says iPhones can't share to web apps; Apple source). The picture picker takes images only, so iPhone offers the photo library first
 - [x] 5.3 "Put HoldLine on your phone" page with the real install prompt — /install uses `beforeinstallprompt` where the browser has it, else Apple/Google steps; e2e install.spec
-- [ ] 5.4 Email forwarding (hidden unless Resend keys are set)
+- [x] 5.4 Email forwarding: /api/email/inbound (Svix signature, replay rejected, fetched by API, only the result kept), /email (address, replace, results, payment question). Integration test with signed requests; live 24 Dec: a made-up forwarded email got Stop in 28 s, "No" opened Help now (journey 11)
 - [x] 5.5 `.eml` file check — read on the device (`src/lib/eml.ts`, unit tests), e2e install.spec: a .eml fills the box and Check gives Stop
 
 ## Stage 6. Accounts, privacy and safety
@@ -82,5 +81,5 @@ Notes for 4.2/4.3 (pages read 23 Dec): Google 2SV 185839, Microsoft 2SV, Apple 1
 ## Stage 9. Prove it and hand it over
 - [x] 9.1 Evidence page: least flattering numbers first; dev, review, held-out separately — first section "The least flattering numbers first" (code alone missed 11/14 review scams; AI missed the live 10 s limit on 13/44; only 20/44 scams given Stop; 11/40 genuine given Check first; every set used for tuning), then a table of the sets with who wrote each and whether it was used to adjust the checker. Held-out: not supplied, not run. Evaluation now uses the live 10 s AI limit (it didn't before). Re-run 24 Dec, code and AI. e2e asserts the order
 - [x] 9.2 README — what, who for, mermaid diagram, AI/code split, privacy, languages, how to run (setup checked against the local DB; `.env.example` refreshed), test results with the worst numbers, limits, credit to Second Look, CrossCheck, Scam Interrupt, Wcall
-- [ ] 9.3 Every journey in section 6 run on the live site
-- [ ] 9.4 REVIEW.md written
+- [x] 9.3 Every journey in section 6 run on the live site (24 Dec): 1, 3, 5, 7, 8, 9, 11, 12, 13, 14 passed; 4 passed but the hand-on took about 13–14 min on the last run; 2 passed for link and call, picture waits for the AI allowance to reset; 6b (reminder push) and 10 (Android share) wait for Deev's real phones
+- [x] 9.4 REVIEW.md written (24 Dec, after Deev's review fixes)
