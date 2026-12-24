@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { removePushAction, savePushAction, testPushAction } from "@/app/people/actions";
 import { useT } from "./LangProvider";
 
-type State = "loading" | "unsupported" | "ios_needs_home" | "denied" | "off" | "on" | "working";
+type State = "loading" | "server_off" | "unsupported" | "ios_needs_home" | "denied" | "off" | "on" | "working";
 
 function b64ToBytes(b64: string) {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -27,6 +27,8 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
 
   useEffect(() => {
     (async () => {
+      // Nothing this phone can do will help if HoldLine itself can't send alerts: say that first.
+      if (!vapidKey) return setState("server_off");
       const supported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
       if (!supported) return setState(isIos() && !isStandalone() ? "ios_needs_home" : "unsupported");
       if (Notification.permission === "denied") return setState("denied");
@@ -34,7 +36,7 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
       const sub = await reg?.pushManager.getSubscription();
       setState(sub ? "on" : "off");
     })().catch(() => setState("unsupported"));
-  }, []);
+  }, [vapidKey]);
 
   async function turnOn() {
     if (!vapidKey) return setMsg("Alerts aren't set up on HoldLine's side yet. Use the WhatsApp or text message link instead.");
@@ -105,6 +107,7 @@ export function PushSetup({ vapidKey, who }: { vapidKey: string | null; who: "ho
           <p className="text-ink-soft">{t("This needs iOS 16.4 or later. Until then, the WhatsApp and text message links still work.")}</p>
         </div>
       )}
+      {state === "server_off" && <p>{t("Alerts aren't set up on HoldLine's side yet. Use the WhatsApp or text message link instead.")}</p>}
       {state === "unsupported" && <p>{t("This browser can't show alerts. The WhatsApp and text message links still work.")}</p>}
       {state === "denied" && (
         <p>

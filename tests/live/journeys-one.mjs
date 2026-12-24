@@ -95,6 +95,11 @@ for (const [size, opts] of sizes) {
           break;
         }
       }
+      if (!done && (await page.getByText("How much is it?", { exact: true }).isVisible().catch(() => false))) {
+        await page.locator("main input").first().fill("£2,400");
+        await page.getByRole("button", { name: "Next", exact: true }).click();
+        done = true;
+      }
       if (!done) {
         const q = await page.locator("main").innerText();
         const hit = yesNo.find(([re]) => re.test(q));

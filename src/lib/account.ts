@@ -95,6 +95,8 @@ export async function deleteAccount(userId: string) {
     await tx.update(s.activity).set({ actorId: null, actorName: "Someone who has left" }).where(eq(s.activity.actorId, userId));
     await tx.update(s.task).set({ assigneeUserId: null }).where(eq(s.task.assigneeUserId, userId));
     await tx.delete(s.peopleInvite).where(eq(s.peopleInvite.createdBy, userId));
+    // An invitation someone else sent, that this person accepted: it stays the sender's, without this person's ID.
+    await tx.update(s.peopleInvite).set({ usedBy: null }).where(eq(s.peopleInvite.usedBy, userId));
     await tx.delete(s.user).where(eq(s.user.id, userId));
   });
 

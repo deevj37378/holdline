@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { accountOverview, deleteAccount, deviceName, exportData, signOutEverywhere } from "@/lib/account";
 
@@ -26,6 +26,8 @@ beforeAll(async () => {
     { caseId: annasCase, userId: mum.id, role: "helper", displayName: "Mum" },
   ]);
   await db.insert(schema.note).values({ id: randomUUID(), caseId: annasCase, authorId: mum.id, authorName: "Mum", text: "Made-up note by Mum" });
+  // Anna's invitation, which Mum accepted.
+  await db.insert(schema.peopleInvite).values({ id: randomUUID(), kind: "holder_invite", tokenHash: randomUUID(), createdBy: anna.id, fromName: "Anna", toName: "Mum", expiresAt: new Date(Date.now() + 86_400_000), usedAt: t, usedBy: mum.id });
 });
 afterAll(async () => {
   await db.delete(schema.caseTable).where(inArray(schema.caseTable.id, [myCase, annasCase]));
@@ -61,5 +63,13 @@ describe("Your account", () => {
     expect(await db.select().from(schema.trustedContact).where(eq(schema.trustedContact.holderId, mum.id))).toHaveLength(0);
     expect(await db.select().from(schema.session).where(eq(schema.session.userId, mum.id))).toHaveLength(0);
     expect(await signOutEverywhere(mum.id)).toBe(0);
+    // Nothing anywhere still holds her ID: every text column of every table.
+    const cols = await db.execute<{ table_name: string; column_name: string }>(sql`select table_name, column_name from information_schema.columns where table_schema = 'public' and data_type = 'text'`);
+    const left: string[] = [];
+    for (const c of cols) {
+      const [{ n }] = await db.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(c.table_name)} where ${sql.identifier(c.column_name)} = ${mum.id}`);
+      if (n) left.push(`${c.table_name}.${c.column_name}`);
+    }
+    expect(left).toEqual([]);
   });
 });
