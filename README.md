@@ -2,6 +2,8 @@
 
 **Before you click, pay or reply, check with HoldLine.**
 
+![HoldLine: paste a message or link to check it](docs/screenshot.png)
+
 Live: https://holdline-pi.vercel.app · How well it works: https://holdline-pi.vercel.app/evidence
 
 HoldLine is for an older person and the one to three people they trust. It does four things:
@@ -105,3 +107,7 @@ HoldLine joins up ideas that earlier projects each did one part of. It doesn't c
 - **Wcall**: confirm a relative is real by contacting them on their saved number.
 
 Official sources used for each rule and contact are listed with their links in the app and in `src/lib/check/rules.ts` and `src/lib/emergency/packs.ts`.
+
+## License
+
+[MIT](LICENSE)

@@ -46,3 +46,6 @@ next-env.d.ts
 /screenshots
 !.env.example
 .next-e2e/
+
+# Local prompt files
+*_PROMPT.md

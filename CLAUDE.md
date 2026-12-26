@@ -1,6 +1,6 @@
 # HoldLine
 
-Before you click, pay or reply, check with HoldLine. For an older person and the one to three people they trust: Check, Ask, Protect, Recover. Spec: `FINAL_PROMPT.md` (replaces `PRODUCT_PROMPT.md` and `BUILD_PROMPT.md` where they disagree). Progress: `docs/PROGRESS.md`. Finish by 26 Dec 2026 12:00 IST.
+Before you click, pay or reply, check with HoldLine. For an older person and the one to three people they trust: Check, Ask, Protect, Recover. Progress: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`. Finish by 26 Dec 2026 12:00 IST.
 
 Live: https://holdline-pi.vercel.app (GitHub deevj37378/holdline, public; a push to `main` deploys production). Before every push: `npm run ci`, `npm run build`, `npm run e2e`.
 
